@@ -13,6 +13,13 @@ class LanPolicyTests(unittest.TestCase):
             with self.subTest(ip=ip):
                 self.assertTrue(control.is_lan_peer(ip))
 
+    def test_private_lan_excludes_loopback(self):
+        # M2 prints only private LAN addresses for the phone to type (no 127.x hint).
+        self.assertTrue(control.is_private_lan("192.168.43.5"))
+        self.assertFalse(control.is_private_lan("127.0.0.1"))
+        self.assertFalse(control.is_private_lan("8.8.8.8"))
+        self.assertFalse(control.is_private_lan(""))
+
     def test_accepts_loopback_for_the_local_test(self):
         self.assertTrue(control.is_lan_peer("127.0.0.1"))
         self.assertTrue(control.is_lan_peer("::1"))

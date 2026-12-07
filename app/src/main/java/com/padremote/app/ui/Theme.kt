@@ -18,6 +18,11 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFB6B6C2),
 )
 
+// Status pill dots (PLAN.md Section 7: green connected, amber connecting, red disconnected).
+val StatusGreen = Color(0xFF4CAF50)
+val StatusAmber = Color(0xFFFFB300)
+val StatusRed = Color(0xFFEF5350)
+
 @Composable
 fun PadRemoteTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = DarkColors, content = content)

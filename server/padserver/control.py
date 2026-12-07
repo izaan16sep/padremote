@@ -191,6 +191,17 @@ class ControlServer:
             _quiet_close(old.writer)
 
 
+def is_private_lan(ip: str) -> bool:
+    """True for IPv4 addresses inside Section 8's private ranges (no loopback)."""
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if address.version != 4:
+        return False
+    return any(address in network for network in _LAN_NETWORKS)
+
+
 def is_lan_peer(ip: str) -> bool:
     """Section 8: 10/8, 172.16/12 and 192.168/16 only.
 
@@ -202,9 +213,7 @@ def is_lan_peer(ip: str) -> bool:
         return False
     if address.is_loopback:
         return True
-    if address.version != 4:
-        return False
-    return any(address in network for network in _LAN_NETWORKS)
+    return is_private_lan(ip)
 
 
 def _peer_ip(writer: asyncio.StreamWriter) -> str:

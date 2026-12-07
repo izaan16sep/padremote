@@ -7,6 +7,7 @@ import asyncio
 import atexit
 import logging
 import signal
+import socket
 import sys
 import threading
 
@@ -62,7 +63,43 @@ def start_debug_printer(receiver: udp_receiver.UdpReceiver, stop: threading.Even
     threading.Thread(target=loop, name="debug-stats", daemon=True).start()
 
 
-def print_banner(pin: str, dry_run: bool, tcp_port: int, udp_port: int, pointer: str) -> None:
+def local_ipv4_addresses() -> list[str]:
+    """Private IPv4 addresses of this PC: what the phone types in (M2 manual pairing)."""
+    found: list[str] = []
+
+    # A UDP connect() only picks the outgoing interface; it sends no packet.
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.0.2.1", 9))
+            found.append(probe.getsockname()[0])
+    except OSError:
+        pass
+
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.append(info[4][0])
+    except OSError:
+        pass
+
+    unique: list[str] = []
+    for ip in found:
+        if control.is_private_lan(ip) and ip not in unique:
+            unique.append(ip)
+    return unique
+
+
+def format_lan_ips(addresses: list[str]) -> str:
+    return ", ".join(addresses) if addresses else "none found - run ipconfig"
+
+
+def print_banner(
+    pin: str,
+    dry_run: bool,
+    tcp_port: int,
+    udp_port: int,
+    pointer: str,
+    lan_ips: list[str],
+) -> None:
     mode = (
         "DRY RUN (no SendInput, no Windows changes)"
         if dry_run
@@ -72,12 +109,14 @@ def print_banner(pin: str, dry_run: bool, tcp_port: int, udp_port: int, pointer:
     print("  PadRemote server")
     print("  " + "-" * 46)
     print(f"  PC name   : {config.PC_NAME}")
+    print(f"  LAN IP    : {format_lan_ips(lan_ips)}")
     print(f"  TCP       : {tcp_port}")
     print(f"  UDP       : {udp_port}")
     print(f"  PIN       : {pin}")
     print(f"  Injection : {mode}")
     print(f"  Pointer   : {pointer}")
     print("  " + "-" * 46)
+    print("  On the phone: tap the status pill, type the LAN IP and the PIN.")
     print("  Test tool : python tools/udp_test.py --host 127.0.0.1 --pin " + pin)
     if dry_run:
         print("  Dry run: no SendInput and no Windows pointer setting is changed.")
@@ -168,7 +207,14 @@ def main(argv: list[str] | None = None) -> int:
 
     pointer = configure_pointer(args.dry_run)
 
-    print_banner(pin, args.dry_run, args.tcp_port, args.udp_port, pointer)
+    print_banner(
+        pin,
+        args.dry_run,
+        args.tcp_port,
+        args.udp_port,
+        pointer,
+        local_ipv4_addresses(),
+    )
 
     receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
     receiver.start()

@@ -178,5 +178,70 @@ class PointerTests(ServerTestCase):
             writer2.close()
 
 
+class PingTests(ServerTestCase):
+    """M2: the phone measures RTT with UDP PING/PONG after the TCP welcome."""
+
+    async def test_udp_ping_echoes_the_phone_clock(self):
+        reader, writer, reply = await self.hello()
+        session = reply["session"]
+        try:
+            self.udp.settimeout(1.0)
+            self.udp.send(protocol.pack_ping(1, session, 4242))
+            data = await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+
+            vtype, seq, echo_session, t, _ = protocol.decode(data)
+            self.assertEqual(vtype, protocol.TYPE_PONG)
+            self.assertEqual(seq, 1)
+            self.assertEqual(echo_session, session)
+            self.assertEqual(t, 4242)
+        finally:
+            writer.close()
+
+    async def test_udp_ping_round_trip_is_fast_on_localhost(self):
+        reader, writer, reply = await self.hello()
+        session = reply["session"]
+        try:
+            self.udp.settimeout(1.0)
+            loop = asyncio.get_running_loop()
+            start = loop.time()
+            self.udp.send(protocol.pack_ping(1, session, 1))
+            await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+            rtt_ms = (loop.time() - start) * 1000.0
+
+            # Section 11 asks for a median under 8 ms on Wi-Fi; localhost must be far below.
+            self.assertLess(rtt_ms, 100.0)
+        finally:
+            writer.close()
+
+    async def test_pings_are_counted(self):
+        reader, writer, reply = await self.hello()
+        session = reply["session"]
+        try:
+            for seq in range(1, 4):
+                self.udp.send(protocol.pack_ping(seq, session, seq))
+            self.assertTrue(await self.wait_for(lambda: self.receiver.stats.pings == 3))
+        finally:
+            writer.close()
+
+    async def test_udp_ping_with_the_wrong_session_gets_no_pong(self):
+        reader, writer, reply = await self.hello()
+        try:
+            self.udp.settimeout(0.3)
+            self.udp.send(protocol.pack_ping(1, reply["session"] ^ 0xFFFF, 7))
+            self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
+            with self.assertRaises(OSError):
+                await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+            self.assertEqual(self.receiver.stats.pings, 0)
+        finally:
+            writer.close()
+
+    async def test_udp_ping_needs_a_hello_first(self):
+        self.udp.settimeout(0.3)
+        self.udp.send(protocol.pack_ping(1, 1, 7))
+        self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
+        with self.assertRaises(OSError):
+            await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+
+
 if __name__ == "__main__":
     unittest.main()

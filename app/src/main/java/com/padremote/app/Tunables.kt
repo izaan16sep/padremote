@@ -31,4 +31,12 @@ object Tunables {
 
     const val HEARTBEAT_S = 2
     const val TIMEOUT_S = 6
+
+    // --- Connection (M2, Section 4) ---
+    const val TCP_PORT = 48650
+    const val UDP_PORT = 48651          // fallback until the welcome says otherwise
+    const val PIN_DIGITS = 6            // same as the server's config.PIN_DIGITS
+    const val CONNECT_TIMEOUT_MS = 5000
+    const val RTT_INTERVAL_MS = 1000L
+    const val RTT_TIMEOUT_MS = 1000
 }

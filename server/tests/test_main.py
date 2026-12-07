@@ -15,10 +15,17 @@ from padserver import __main__ as entry
 from padserver import config, mouse_settings
 
 
-def banner_text(dry_run: bool, pointer: str = "not touched (--dry-run)") -> str:
+def banner_text(
+    dry_run: bool,
+    pointer: str = "not touched (--dry-run)",
+    lan_ips: list[str] | None = None,
+) -> str:
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
-        entry.print_banner("123456", dry_run, 48650, 48651, pointer)
+        entry.print_banner(
+            "123456", dry_run, 48650, 48651, pointer,
+            ["192.168.43.5"] if lan_ips is None else lan_ips,
+        )
     return buffer.getvalue()
 
 
@@ -91,6 +98,35 @@ class BannerTests(unittest.TestCase):
         self.assertNotIn("no Windows changes", text)
         self.assertIn("restored when the server stops", text)
 
+    def test_banner_shows_the_lan_ip_for_manual_pairing(self):
+        text = banner_text(dry_run=False, lan_ips=["192.168.43.5", "10.0.0.7"])
+
+        self.assertIn("LAN IP    : 192.168.43.5, 10.0.0.7", text)
+        self.assertIn("type the LAN IP and the PIN", text)
+
+    def test_banner_says_what_to_do_without_a_lan_ip(self):
+        text = banner_text(dry_run=False, lan_ips=[])
+
+        self.assertIn("none found - run ipconfig", text)
+
+
+class LanAddressTests(unittest.TestCase):
+    def test_format_joins_addresses(self):
+        self.assertEqual(entry.format_lan_ips(["192.168.43.5"]), "192.168.43.5")
+        self.assertEqual(entry.format_lan_ips(["10.0.0.2", "192.168.1.4"]), "10.0.0.2, 192.168.1.4")
+
+    def test_format_falls_back_to_ipconfig_hint(self):
+        self.assertEqual(entry.format_lan_ips([]), "none found - run ipconfig")
+
+    def test_local_addresses_are_private_and_unique(self):
+        addresses = entry.local_ipv4_addresses()
+
+        self.assertIsInstance(addresses, list)
+        self.assertEqual(len(addresses), len(set(addresses)))
+        for ip in addresses:
+            with self.subTest(ip=ip):
+                self.assertTrue(entry.control.is_private_lan(ip))
+
 
 class MainWiringTests(unittest.TestCase):
     """main() itself must honour --dry-run, not just the helper."""
@@ -107,7 +143,11 @@ class MainWiringTests(unittest.TestCase):
                 mock.patch.object(mouse_settings, "apply") as apply, \
                 mock.patch.object(mouse_settings, "restore") as restore, \
                 mock.patch.object(entry, "install_stop_handlers") as handlers, \
-                mock.patch.object(entry.atexit, "register") as register:
+                mock.patch.object(entry.atexit, "register") as register, \
+                mock.patch.object(
+                    entry, "local_ipv4_addresses", return_value=["192.168.43.5"]
+                ) as local_ips, \
+                mock.patch.object(entry, "print_banner") as banner:
             code = entry.main(argv)
         return code, {
             "inject_init": inject_init,
@@ -117,6 +157,8 @@ class MainWiringTests(unittest.TestCase):
             "handlers": handlers,
             "register": register,
             "receiver": receiver,
+            "banner": banner,
+            "local_ips": local_ips,
         }
 
     def test_dry_run_main_touches_nothing(self):
@@ -129,6 +171,7 @@ class MainWiringTests(unittest.TestCase):
         calls["register"].assert_not_called()
         calls["inject_init"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
+        self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
 
     def test_live_main_applies_and_restores(self):
         code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
@@ -138,6 +181,7 @@ class MainWiringTests(unittest.TestCase):
         calls["restore"].assert_called_once_with()
         calls["inject_init"].assert_called_once_with()
         self.assertFalse(calls["receiver"].call_args.kwargs["dry_run"])
+        calls["local_ips"].assert_called_once_with()
 
 
 if __name__ == "__main__":
