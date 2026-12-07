@@ -5,3 +5,10 @@ dist/
 *.spec
 .venv/
 venv/
+
+# Android (M0)
+build/
+.gradle/
+local.properties
+*.apk
+.idea/

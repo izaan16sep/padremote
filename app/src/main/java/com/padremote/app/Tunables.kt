@@ -1,0 +1,34 @@
+package com.padremote.app
+
+/**
+ * Every tunable number on the phone lives here (rule 10, PLAN.md Section 11).
+ * No logic yet: M3 uses the speed curve values, M4 the gesture and scroll values.
+ */
+object Tunables {
+    const val SEND_HZ = 125
+
+    const val SPEED_BASE_SLOW = 0.8
+    const val SPEED_BASE_NORMAL = 1.3
+    const val SPEED_BASE_FAST = 1.8
+    const val SPEED_BASE_FASTER = 2.6
+
+    const val ACCEL_A = 2.0
+    const val V0 = 0.05            // dp per ms
+    const val V1 = 1.2             // dp per ms
+    const val V_SMOOTH = 0.5
+
+    const val TAP_MAX_MS = 250L
+    const val TAP_SLOP_DP = 8f
+    const val LONGPRESS_MS = 400L
+
+    const val SCROLL_UNITS_PER_DP = 6f
+    const val SCROLL_SLOW = 0.6f
+    const val SCROLL_NORMAL = 1.0f
+    const val SCROLL_FAST = 1.6f
+    const val AXIS_LOCK_MS = 80L
+    const val INERTIA_FRICTION = 0.95f
+    const val INERTIA_MIN_UNITS = 1.0f
+
+    const val HEARTBEAT_S = 2
+    const val TIMEOUT_S = 6
+}

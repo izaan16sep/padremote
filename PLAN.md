@@ -12,8 +12,8 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 
 | Milestone | Status |
 | --- | --- |
-| M0 | Not started (needs C-01 steps: GitHub repo and workflow) |
-| M1 | Complete, commit pending (Git not installed). Code complete, 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
+| M0 | code complete, waiting for green GitHub Actions build and APK install |
+| M1 | Complete. Commit 235f195, pushed to github.com/izaan16sep/padremote. 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
 | M2 – M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
