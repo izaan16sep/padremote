@@ -1,0 +1,235 @@
+"""TCP control channel (Section 4.2): newline-delimited JSON, one object per message.
+
+M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat that keeps
+UDP admission open. Button, key, power, stats, media and app messages belong to later
+milestones and are only logged here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import json
+import logging
+import secrets
+import socket
+import time
+
+from . import config, pairing
+
+log = logging.getLogger(__name__)
+
+_LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS)
+
+
+class _Conn:
+    __slots__ = ("writer", "ip", "session", "last_rx")
+
+    def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
+        self.writer = writer
+        self.ip = ip
+        self.session = 0
+        self.last_rx = time.monotonic()
+
+    async def send(self, message: dict) -> None:
+        self.writer.write(json.dumps(message, separators=(",", ":")).encode() + b"\n")
+        await self.writer.drain()
+
+
+class ControlServer:
+    def __init__(
+        self,
+        udp,
+        pin: str,
+        host: str = "0.0.0.0",
+        tcp_port: int = config.TCP_PORT,
+        udp_port: int = config.UDP_PORT,
+    ) -> None:
+        self.udp = udp
+        self.pin = pin
+        self.host = host
+        self.tcp_port = tcp_port
+        self.udp_port = udp_port
+        self._server: asyncio.AbstractServer | None = None
+        self._current: _Conn | None = None
+        self.bound_port = 0
+
+    async def start(self) -> None:
+        self._server = await asyncio.start_server(self._handle, self.host, self.tcp_port)
+        if self._server.sockets:
+            self.bound_port = self._server.sockets[0].getsockname()[1]
+        log.info("TCP listening on %s:%d", self.host, self.bound_port)
+
+    async def close(self) -> None:
+        if self._current is not None:
+            self._current.writer.close()
+            self._current = None
+        if self._server is not None:
+            self._server.close()
+            await self._server.wait_closed()
+            self._server = None
+
+    # --- connection lifecycle ---
+    async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        ip = _peer_ip(writer)
+        conn = _Conn(writer, ip)
+        beat: asyncio.Task | None = None
+        connected = False
+        try:
+            _set_nodelay(writer)
+            if not is_lan_peer(ip):
+                await conn.send(_denied("peer is not on a private network"))
+                log.warning("refused control connection from public address %s", ip)
+                return
+
+            reason = await self._handshake(reader, conn)
+            if reason is None:
+                log.info("%s hung up before hello", ip)
+                return
+            if reason:
+                await conn.send(_denied(reason))
+                log.info("denied %s: %s", ip, reason)
+                return
+
+            conn.session = self._new_session()
+            conn.last_rx = time.monotonic()
+            self._replace_current(conn)
+            self.udp.set_peer(conn.session, ip)
+            connected = True
+            await conn.send(
+                {
+                    "t": "welcome",
+                    "session": conn.session,
+                    "pc": config.PC_NAME,
+                    "udp_port": self.udp_port,
+                }
+            )
+            log.info("phone %s connected, session %08x", ip, conn.session)
+
+            beat = asyncio.create_task(self._heartbeat(conn))
+            await self._pump(reader, conn)
+        except asyncio.TimeoutError:
+            log.info("handshake timed out for %s", ip)
+        except (ConnectionError, OSError) as exc:
+            log.info("connection with %s lost: %s", ip, exc)
+        except ValueError:
+            log.info("connection with %s sent an over-long line", ip)
+        finally:
+            if beat is not None:
+                beat.cancel()
+            if connected:
+                self.udp.clear_peer(conn.session)
+                if self._current is conn:
+                    self._current = None
+                log.info("phone %s disconnected, session %08x", ip, conn.session)
+            _quiet_close(writer)
+
+    async def _handshake(self, reader: asyncio.StreamReader, conn: _Conn) -> str | None:
+        """None to close silently, "" on success, otherwise the reason to send in `denied`."""
+        raw = await asyncio.wait_for(reader.readline(), config.HELLO_TIMEOUT_S)
+        if not raw:
+            return None
+        try:
+            message = json.loads(raw)
+        except ValueError:
+            return "malformed hello"
+        if not isinstance(message, dict) or message.get("t") != "hello":
+            return "expected hello"
+        if message.get("proto") != config.PROTO_VERSION:
+            return f"proto {message.get('proto')!r} not supported"
+        if not pairing.check_pin(self.pin, message.get("pin")):
+            return "wrong PIN"
+        return ""
+
+    async def _pump(self, reader: asyncio.StreamReader, conn: _Conn) -> None:
+        while True:
+            line = await reader.readline()
+            if not line:
+                return
+            conn.last_rx = time.monotonic()
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(message, dict):
+                continue
+
+            kind = message.get("t")
+            if kind == "ping":
+                await conn.send({"t": "pong"})
+            elif kind == "pong":
+                pass
+            else:
+                log.debug("ignoring %r: not part of M1", kind)
+
+    async def _heartbeat(self, conn: _Conn) -> None:
+        try:
+            while True:
+                await asyncio.sleep(config.HEARTBEAT_S)
+                if time.monotonic() - conn.last_rx > config.TIMEOUT_S:
+                    log.info("heartbeat timeout, session %08x", conn.session)
+                    conn.writer.close()
+                    return
+                await conn.send({"t": "ping"})
+        except asyncio.CancelledError:
+            raise
+        except (ConnectionError, OSError):
+            return
+
+    # --- helpers ---
+    def _new_session(self) -> int:
+        span = config.SESSION_MAX - config.SESSION_MIN + 1
+        return config.SESSION_MIN + secrets.randbelow(span)
+
+    def _replace_current(self, conn: _Conn) -> None:
+        """A second phone wins: the old session is dropped so nothing is left half-open."""
+        old = self._current
+        self._current = conn
+        if old is not None:
+            log.info("session %08x replaced by a new connection", old.session)
+            self.udp.clear_peer(old.session)
+            _quiet_close(old.writer)
+
+
+def is_lan_peer(ip: str) -> bool:
+    """Section 8: 10/8, 172.16/12 and 192.168/16 only.
+
+    Loopback is allowed on top of those so the M1 acceptance test can run on this machine.
+    """
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if address.is_loopback:
+        return True
+    if address.version != 4:
+        return False
+    return any(address in network for network in _LAN_NETWORKS)
+
+
+def _peer_ip(writer: asyncio.StreamWriter) -> str:
+    peer = writer.get_extra_info("peername")
+    if not peer:
+        return ""
+    ip = peer[0]
+    return ip[7:] if ip.startswith("::ffff:") else ip
+
+
+def _set_nodelay(writer: asyncio.StreamWriter) -> None:
+    sock = writer.get_extra_info("socket")
+    if sock is not None:
+        try:
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except OSError:
+            pass
+
+
+def _quiet_close(writer: asyncio.StreamWriter) -> None:
+    try:
+        writer.close()
+    except OSError:
+        pass
+
+
+def _denied(reason: str) -> dict:
+    return {"t": "denied", "reason": reason}

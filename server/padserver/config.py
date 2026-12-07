@@ -1,0 +1,65 @@
+"""Every tunable and path on the PC side lives here (Rule 10). No magic numbers elsewhere."""
+
+from __future__ import annotations
+
+import os
+import socket
+from pathlib import Path
+
+APP_NAME = "PadRemote"
+
+# --- Ports and protocol (Section 3, Section 4.1) ---
+TCP_PORT = 48650
+UDP_PORT = 48651
+PROTO_VERSION = 1
+
+# --- Paths (Section 4.3, Section 8) ---
+DATA_DIR = Path(os.environ.get("APPDATA") or Path.home()) / APP_NAME
+LOG_PATH = DATA_DIR / "log.txt"
+TOKENS_PATH = DATA_DIR / "tokens.json"
+APPS_PATH = DATA_DIR / "apps.json"
+
+LOG_MAX_BYTES = 1_000_000
+LOG_BACKUPS = 3
+
+PC_NAME = socket.gethostname()
+
+# --- Automatic pointer settings (Section 5.6.1, C-02) ---
+MOUSE_AUTOFIX = True           # turn off Enhance pointer precision while the server runs
+MOUSE_SPEED_TARGET = 10        # 6th of 11 positions = 1:1, no Windows pointer scaling
+MOUSE_BACKUP_PATH = DATA_DIR / "mouse_backup.json"
+
+# --- Datagram handling (Section 4.1, Section 5.6) ---
+MAX_DATAGRAM = 1400
+SO_RCVBUF_BYTES = 65536  # small on purpose: a deep buffer only adds queueing delay
+DRAIN_MAX = 256          # cap on extra packets summed into one SendInput
+SEQ_MOD = 1 << 16
+SEQ_HALF = 1 << 15
+
+# --- Heartbeat (Section 4.2) ---
+HEARTBEAT_S = 2.0
+TIMEOUT_S = 6.0
+HELLO_TIMEOUT_S = 5.0
+
+# --- Pairing (Section 4.3) ---
+PIN_DIGITS = 6
+SESSION_MIN = 1
+SESSION_MAX = (1 << 32) - 1
+
+# --- Peer policy (Section 8: private ranges only) ---
+LAN_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+
+# --- PC tab power buttons (Section 7.2) ---
+POWER_DELAY_S = 30
+HOLD_MS = 1000
+
+# --- Debug overlay output (Section 8, Section 11) ---
+DEBUG_INTERVAL_S = 1.0
+JITTER_WINDOW = 1024
+
+# --- tools/udp_test.py defaults (M1 acceptance test) ---
+TEST_SEND_HZ = 125
+TEST_SECONDS = 5.0
+TEST_RADIUS_PX = 200
+TEST_REVOLUTIONS = 3.0
+TEST_SPIN_S = 0.0015     # sleep until this close to the deadline, then spin

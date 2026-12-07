@@ -1,0 +1,65 @@
+{
+  "note": "UDP packet vectors shared by the Python server tests (server/tests/test_protocol.py) and the Kotlin encoder (M3). Byte-for-byte identity is the contract.",
+  "proto": 1,
+  "layout": "ver u8, type u8, seq u16, session u32, payload. Little-endian. 12 bytes per packet.",
+  "payloads": {
+    "1": "dx i16, dy i16 (MOVE)",
+    "2": "dx i16, dy i16 (SCROLL)",
+    "3": "t u32 (PING)",
+    "4": "t u32 (PONG)"
+  },
+  "cases": [
+    {
+      "name": "move",
+      "type": 1,
+      "seq": 1,
+      "session": 168496141,
+      "dx": 100,
+      "dy": -50,
+      "hex": "010101000d0c0b0a6400ceff"
+    },
+    {
+      "name": "move_negative_edges",
+      "type": 1,
+      "seq": 65535,
+      "session": 3735928559,
+      "dx": -1,
+      "dy": -32768,
+      "hex": "0101ffffefbeaddeffff0080"
+    },
+    {
+      "name": "move_positive_edges",
+      "type": 1,
+      "seq": 0,
+      "session": 1,
+      "dx": 32767,
+      "dy": 1,
+      "hex": "0101000001000000ff7f0100"
+    },
+    {
+      "name": "scroll",
+      "type": 2,
+      "seq": 4660,
+      "session": 1,
+      "dx": 120,
+      "dy": -120,
+      "hex": "0102341201000000780088ff"
+    },
+    {
+      "name": "ping",
+      "type": 3,
+      "seq": 7,
+      "session": 16909060,
+      "t": 266,
+      "hex": "01030700040302010a010000"
+    },
+    {
+      "name": "pong",
+      "type": 4,
+      "seq": 0,
+      "session": 4294967295,
+      "t": 4294967295,
+      "hex": "01040000ffffffffffffffff"
+    }
+  ]
+}

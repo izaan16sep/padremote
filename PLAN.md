@@ -1,0 +1,462 @@
+# PadRemote: Android Mouse Pad for Windows – Build Plan
+
+Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2 · 7 Dec 2026
+
+## 0. How to use this plan
+
+1. Save this file as `PLAN.md` in the project root. Start every OpenCode session with: *Read PLAN.md fully. Do only Milestone M3.* (Replace `M3` with the real milestone number, e.g. `M0`, `M1`. Never write the letters `Mx` literally.)
+2. Build one milestone at a time (Section 10). Don't start the next until the acceptance test passes on your real phone and PC.
+3. Every change goes through Section 13. This file is the source of truth, not the chat history.
+
+## 0.1 Project status (update after every milestone)
+
+| Milestone | Status |
+| --- | --- |
+| M0 | Not started (needs C-01 steps: GitHub repo and workflow) |
+| M1 | Complete, commit pending (Git not installed). Code complete, 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
+| M2 – M10 | Not started |
+
+Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
+
+Measured on this PC during C-02: the display runs at 150% scaling (DPI 144). Windows' pointer speed 10 is 1:1 in logical pixels, so the same MOVE values produce 1.5x device pixels (300 logical px = 450 device px).
+
+**(C-04) Decision:** "final PC pixels" in Section 4.1 means **logical** pixels (Windows scaled coordinates), the unit `SendInput`'s relative move takes. On this PC, 300 units giving 300 logical pixels (450 device pixels at 150% scaling) is correct. No code and no plan section compensates for display scaling, and `SPEED_BASE` stays only the user's speed preference (rule 14). M3 targets logical pixels.
+
+## 1. Goal, assumptions, scope
+
+**Goal:** an Android app that turns the phone into a wireless trackpad for a Windows PC on the same Wi-Fi. The cursor must feel like a laptop touchpad: no stutter, no lag, no jumps. The app also has the PC-control screens shown in the reference screenshots.
+
+**Assumptions** (tell me if any is wrong):
+
+- A1. PC runs Windows 10/11. Phone runs Android 8+ (Android 10+ recommended: the low-latency Wi-Fi mode needs it).
+- A2. Both are on the same router, 5 GHz preferred. No internet is needed for the app itself.
+- A3. The PC companion (server) is Python 3.11+, packaged as an .exe at the end.
+- A4. The screenshots fully specify **Pad** (trackpad, Left, Right, keyboard button) and **PC** (CPU/GPU/RAM tiles, Lock/Sleep/Restart/Shutdown, trackpad speed, scroll speed, PC music on the lock screen). **Now / Apps / Modes** are inferred from their icons (Section 7) and built last.
+- A5. One phone is paired with one PC at a time.
+- A6. (C-01) Android Studio is NOT installed on the PC. The Android app is built by GitHub Actions in the cloud; the user downloads the APK from GitHub and installs it on the phone.
+
+**Non-goals (v1):** control over the internet, several PCs, Mac/Linux server, screen mirroring, file transfer, Play Store release.
+
+## 2. Rules for the AI builder (non-negotiable)
+
+1. Follow this document literally. If something is unclear or missing, stop and ask. Don't invent behaviour.
+2. One milestone per session. Build, run and test before saying done. Commit after each milestone (`Mx: summary`, with the real number). If Git is missing, say so and give the commit commands; do not try to install software yourself.
+3. Use only the versions and libraries named in Sections 8 and 9. Don't add or upgrade anything without asking.
+4. **Server: never use `pyautogui`, `pynput` or `time.sleep` in the input path.** Call `SendInput` through `ctypes`. (pyautogui adds built-in pauses that ruin smoothness.)
+5. **App: no allocation per touch event or per packet** in the hot path (reuse buffers and arrays). No logging there.
+6. No network I/O on the main thread. Pointer packets leave from a dedicated thread (Section 5).
+7. Movement goes over UDP. Anything that must not be lost goes over TCP (Section 4).
+8. The phone sends only intents (key, click, app ID, power action), never commands or file paths. The server runs only what its own config allows.
+9. Keep files under ~300 lines, one job per file. Comment only what is non-obvious.
+10. Every tunable number lives in one `Tunables` object/file (Section 11). No magic numbers elsewhere.
+11. Unit-test the pure logic: speed curve, accumulator, packet encode/decode (share test vectors between Kotlin and Python).
+12. End each milestone with: what was built, how to run it, how it was tested, known issues.
+13. (C-03) Do not run long-running or blocking commands in the shell (servers, watchers, installers). If a command shows no output for more than 60 seconds, stop it and report. Do not install system software (Git, Python, JDK, Android tools) yourself; tell the user what to install.
+14. (C-03) Never compensate for a Windows setting by changing an app tunable. Windows pointer behaviour is handled by the server (Section 5.6); `SPEED_BASE` is only the user's speed preference.
+
+## 3. Architecture
+
+```
+Android phone                                Windows PC
+┌─────────────────────────┐            ┌───────────────────────────┐
+│ TouchpadView            │            │ padserver (Python)        │
+│  → GestureEngine        │  UDP 48651 │  UdpReceiver (own thread) │
+│  → Accumulator + Curve  │ ─────────► │   → SendInput via ctypes  │
+│  → SenderThread ~125 Hz │ move,scroll│                           │
+│                         │            │                           │
+│ ControlClient (TCP)     │  TCP 48650 │  ControlServer (asyncio)  │
+│  clicks, keys, power,   │ ◄────────► │   keys, power, stats,     │
+│  settings, media, apps  │ JSON lines │   media, apps, pairing    │
+│ NsdManager / QR scanner │ ◄─ mDNS ─► │  zeroconf + QR + tray     │
+└─────────────────────────┘            └───────────────────────────┘
+```
+
+Ports are configurable; the numbers above are defaults.
+
+## 4. Protocol
+
+### 4.1 UDP: pointer data (best effort)
+
+Little-endian. 8-byte header: `ver u8` (=1), `type u8`, `seq u16`, `session u32`.
+
+| Type | Name | Payload |
+| --- | --- | --- |
+| 0x01 | MOVE | `dx i16, dy i16` – final PC **logical** pixels (Windows scaled coordinates), already accelerated |
+| 0x02 | SCROLL | `dx i16, dy i16` – 1/120 notch units (Windows WHEEL_DELTA convention: positive dy = scroll up, positive dx = scroll right) |
+| 0x03 | PING | `t u32` phone clock in ms |
+| 0x04 | PONG | `t u32`, echoed to the sender's address |
+
+Rules: MOVE deltas are logical pixels, the unit `SendInput`'s relative move takes; nothing compensates for display scaling, so at 150% scaling 300 logical px lands as 450 device px and that is correct (C-04, rule 14). Never send an all-zero MOVE/SCROLL. The server drops a datagram if `session` isn't the active one, the source IP isn't the authenticated TCP peer, or `seq` is older than the newest seen (wrap-aware). The server counts loss and out-of-order packets for the debug overlay. No retransmission: the next packet supersedes a lost one.
+
+### 4.2 TCP: control channel (reliable)
+
+Newline-delimited UTF-8 JSON, one object per line, field `t` = message type. `TCP_NODELAY` on both ends.
+
+| Direction | `t` | Fields |
+| --- | --- | --- |
+| phone→PC | `hello` | `proto`, `token` or `pin`, `device` |
+| PC→phone | `welcome` | `session`, `pc`, `udp_port`, `token` (only after PIN pairing; filled in from M7) |
+| PC→phone | `denied` | `reason` |
+| phone→PC | `btn` | `b` (l/r/m), `s` (down/up) |
+| phone→PC | `key` | `k` (key name), `s` (down/up/tap), `mods` (list) |
+| phone→PC | `text` | `s` – Unicode text to type |
+| phone→PC | `media` | `a` (playpause/next/prev/mute/volup/voldown) or `vol` 0–100 |
+| phone→PC | `power` | `a` (lock/sleep/restart/shutdown/cancel) |
+| phone→PC | `app` / `mode` | `id` from the server's own lists |
+| phone→PC | `sub` | `stats` true/false (only while the PC tab is visible) |
+| PC→phone | `stats` | `cpu`, `gpu` (null if unknown), `ram` – every 1 s while subscribed |
+| PC→phone | `now` | `title`, `artist`, `status`, `pos`, `dur`, `vol`, `art` (base64 JPEG, only on track change) |
+| PC→phone | `apps` | list of `id`, `name` |
+| both | `ping` / `pong` | every 2 s; 6 s of silence = disconnected |
+
+**Safety:** on disconnect or heartbeat timeout the server releases every held button and key. The phone also sends `btn up` whenever the app is paused.
+
+**Second phone (decided in M1):** a new authenticated connection replaces the old one (so a half-dead socket can't lock the user out). Revisit only if the user asks for `denied: busy`.
+
+### 4.3 Pairing and discovery
+
+- First time: PC tray menu → *Pair phone* shows a QR code holding the PC's IP, TCP port and a one-time 6-digit PIN. The phone scans it (Google code scanner library) or the user types IP + PIN. The server replies with a random 32-byte token; the phone stores it in DataStore. Later `hello` messages use the token only.
+- Tokens live in `%APPDATA%\PadRemote\tokens.json` on the PC. Tray menu *Forget all phones* clears them.
+- The server advertises `_padremote._tcp` with `zeroconf`; the phone lists PCs with `NsdManager`. On launch the phone tries the last known IP first (faster; mDNS is sometimes blocked), then falls back to NSD.
+
+## 5. Smoothness engineering (the core of the app)
+
+Smooth means: small, steady deltas at a high fixed rate; no buffering; low Wi-Fi latency; no GC or thread stalls.
+
+### 5.1 Touch capture (phone)
+
+- Use a custom `TouchpadView : View` hosted in Compose with `AndroidView`, not Compose `pointerInput`. It gives direct access to `MotionEvent` historical samples.
+- On `ACTION_MOVE`, loop over every historical sample plus the current one, compute the delta from the previous position of that pointer, and add it to shared `rawDx/rawDy` accumulators (tiny `synchronized` block).
+- Call `requestUnbufferedDispatch(event)` on `ACTION_DOWN` so touch events aren't batched to vsync.
+- Call `setSystemGestureExclusionRects` (API 29+) with the pad bounds so edge swipes don't trigger Back.
+- The cursor moves from the first pixel of finger travel. A tap is only recognised if total travel stays under the slop and the touch is short (Section 6).
+- Track each pointer by its ID so a thumb on the Left button never disturbs a finger on the pad.
+
+### 5.2 Fixed-rate sender thread
+
+- One dedicated thread, `THREAD_PRIORITY_URGENT_DISPLAY`, ticking at `SEND_HZ` (default 125 Hz = 8 ms) against absolute deadlines using `LockSupport.parkNanos`. Don't use `delay(8)`: it drifts.
+- Each tick: take and zero the raw accumulators → convert to dp → apply the speed curve (5.3) → add the fractional remainder from the last tick → round to integers → keep the new remainder → if either integer is non-zero, write one MOVE packet. The remainder carry is what removes stair-stepping at slow speeds.
+- Reuse one `ByteBuffer`; send through a `DatagramChannel` that is `connect()`ed to the PC.
+- When no finger is down and the accumulators are empty, park until the next touch (saves battery).
+- Don't add position smoothing or filters. They add lag.
+
+### 5.3 Speed curve (pointer acceleration)
+
+Work in dp so the feel is identical on every phone: `dpDx = rawPx / density`.
+
+```
+v     = hypot(dxDp, dyDp) / dtMs           // finger speed, dp per ms
+vS    = V_SMOOTH*v + (1 - V_SMOOTH)*vS     // smooths the speed estimate only, not position
+t     = smoothstep(V0, V1, vS)             // 0..1
+gain  = SPEED_BASE * (1 + ACCEL_A * t)
+out   = dpDelta * gain
+```
+
+`SPEED_BASE` comes from the Trackpad speed setting (Slow 0.8, Normal 1.3, Fast 1.8, Faster 2.6). Starting values: `ACCEL_A` 2.0, `V0` 0.05 dp/ms, `V1` 1.2 dp/ms, `V_SMOOTH` 0.5. These are first guesses; tune on the real phone (Section 11).
+
+### 5.4 Scroll
+
+- Two-finger movement produces SCROLL packets from the same tick: `units = dyDp * SCROLL_UNITS_PER_DP * scrollMultiplier` (start 6 units per dp, so about 20 dp = one notch; multipliers Slow 0.6, Normal 1.0, Fast 1.6).
+- The server sends arbitrary wheel values (not just multiples of 120), which gives pixel-smooth scrolling in browsers and modern apps.
+- Natural scrolling (content follows fingers) is on by default, with a toggle.
+- Axis lock: after 80 ms, if one axis is more than twice the other, drop the weaker axis.
+- Inertia: when the fingers lift with release velocity above a threshold (use `VelocityTracker`), keep emitting scroll and multiply the velocity by `INERTIA_FRICTION` (0.95) each tick until it falls below 1 unit per tick. Any new touch cancels it instantly.
+
+### 5.5 Network
+
+- Acquire a `WifiManager` lock while the Pad screen is visible and connected: `WIFI_MODE_FULL_LOW_LATENCY` on API 29+, `WIFI_MODE_FULL_HIGH_PERF` below. Release it otherwise. Needs the `WAKE_LOCK` permission. Also set `FLAG_KEEP_SCREEN_ON` on the Pad screen.
+- **Bind the process to the Wi-Fi network** (`ConnectivityManager.requestNetwork` with `TRANSPORT_WIFI`, then `bindProcessToNetwork`). Without this, Android may send traffic over mobile data when the router has no internet, which breaks or lags the connection.
+- UDP socket: set the traffic class to low-delay (`0x10`). It is harmless if the router ignores it.
+- PC-side advice for the README: use 5 GHz or Ethernet on the PC; in Device Manager untick *Allow the computer to turn off this device* on the Wi-Fi adapter; use the Balanced or High performance power plan.
+
+### 5.6 Injection (PC)
+
+- UDP receiver on its own thread: blocking `recvfrom`, no queue, parse and inject immediately.
+- **Drain and sum:** after one packet arrives, read any other packets already waiting (non-blocking), drop stale `seq`, add up the MOVE deltas and make one `SendInput` call. After a Wi-Fi hiccup this catches up in a single step.
+- At startup call `timeBeginPeriod(1)` (winmm) and raise the process priority to ABOVE_NORMAL.
+- MOVE: `MOUSEEVENTF_MOVE` (relative). Windows applies its own pointer speed and acceleration to relative input, which makes the cursor travel about 1.6x too far and adds a second acceleration on top of the phone's curve. **(C-02) The server fixes this itself** (see 5.6.1). The manual advice (turn off *Enhance pointer precision*, set pointer speed to 6/11) stays in the README only as a fallback.
+- Scroll: `MOUSEEVENTF_WHEEL` and `MOUSEEVENTF_HWHEEL` with the signed value as `mouseData`.
+- Buttons: LEFTDOWN/UP, RIGHTDOWN/UP, MIDDLEDOWN/UP.
+- Text: `KEYEVENTF_UNICODE` so any script (Urdu, emoji) types correctly.
+
+#### 5.6.1 Automatic pointer settings (C-02)
+
+While the server runs it turns off *Enhance pointer precision* and sets the Windows pointer speed to the 1:1 position, then restores the user's original values when it stops. Implemented in `mouse_settings.py` with `apply()` and `restore()`.
+
+- Use `SystemParametersInfoW` via `ctypes`. Read the originals with `SPI_GETMOUSE` (array of 3 ints; the third is the acceleration flag) and `SPI_GETMOUSESPEED`. Set the acceleration value to 0 with `SPI_SETMOUSE` and the speed to `MOUSE_SPEED_TARGET` (10, the 6th of 11 positions, which is 1:1) with `SPI_SETMOUSESPEED`.
+- Use `SPIF_SENDCHANGE` only. **Never** use `SPIF_UPDATEINIFILE`: nothing is saved permanently, so a reboot always restores the user's settings.
+- Before changing anything, save the originals to `%APPDATA%\PadRemote\mouse_backup.json`. On startup, if that file exists (the last run crashed), restore from it first, then continue. Delete the file after a successful restore.
+- Call `restore()` on normal exit, Ctrl+C, SIGTERM/console close and via `atexit`.
+- If *Enhance pointer precision* is already off at startup, record that and leave it off when restoring (never turn it on if the user had it off).
+- Config: `MOUSE_AUTOFIX` (default True) and `MOUSE_SPEED_TARGET` (default 10) in `config.py`. When `MOUSE_AUTOFIX` is False the server does not touch Windows settings.
+- (C-04) With `--dry-run` the server calls neither `apply()` nor `restore()` and registers no exit handler, so it changes no Windows mouse setting at all; nothing is left behind for a later restore. `MOUSE_AUTOFIX` behaves as described above for every normal run.
+- Side effect to document: the physical mouse also loses acceleration while the server runs. It is restored on exit.
+
+### 5.7 Latency budget
+
+Target touch-to-cursor ≤ 15 ms median on 5 GHz: touch sampling 4–8 ms + sender tick 0–8 ms + Wi-Fi 2–6 ms + server under 1 ms.
+
+## 6. Gestures (Pad screen)
+
+| Gesture | Action |
+| --- | --- |
+| One-finger drag | Move cursor |
+| One-finger tap (under 250 ms, under 8 dp travel) | Left click, sent immediately on lift (never delayed) |
+| Two-finger tap | Right click |
+| Two-finger drag | Scroll, with inertia |
+| Hold still 400 ms, then drag | Left button held while dragging (select/drag), light haptic tick on activation, released on lift |
+| Left / Right buttons below the pad | Press = down, release = up; work simultaneously with a finger on the pad |
+| Three-finger swipe up / down / left / right (phase 2) | Task View (Win+Tab) / Show desktop (Win+D) / previous and next virtual desktop (Ctrl+Win+Left/Right) |
+| Two-finger pinch (phase 2) | Ctrl + wheel zoom |
+
+## 7. Screens
+
+Global: dark theme, rounded glassy cards, bottom navigation **Now · Pad · Apps · Modes · PC** as in the screenshots. A pill at the top shows the PC name with a status dot (green connected, amber connecting, red disconnected); tapping it opens pairing and the PC list. Long-press on the pill toggles the debug overlay.
+
+### 7.1 Pad (build first)
+
+- Large rounded trackpad filling the space above the buttons. Feedback is a cheap, subtle touch highlight only; no heavy animation.
+- Bottom row: **Left**, **Right**, and a keyboard button. The keyboard button opens the soft keyboard plus a special-keys bar (Esc, Tab, Ctrl, Alt, Shift, Win, arrows, Del, Ctrl+C, Ctrl+V). Characters go out as `text`; Backspace, Enter and arrows go out as `key`.
+- Screen stays on, Wi-Fi lock held, gesture exclusion set.
+
+### 7.2 PC
+
+- Header with the PC name.
+- Three tiles: CPU, GPU, RAM (percent, refreshed every second). A tile turns amber at 80% or more and red at 92% or more.
+- Power: **Lock** and **Sleep** act immediately. **Restart** and **Shutdown** (red) need a 1 s press-and-hold with a progress ring and a haptic tick. The PC then runs the command with a 30 s delay. The phone shows a banner with a **Cancel** button that sends `power cancel`.
+- Caption under the buttons: Restart and Shutdown wait 30 seconds on the PC, so you can save your work. Hold to use them.
+- **Trackpad speed:** segmented control Slow · Normal · Fast · Faster (default Normal).
+- **Scroll speed:** Slow · Normal · Fast (default Normal). Caption: how far the pointer moves for a finger's move, and how many lines two-finger scroll.
+- **PC music on the lock screen:** On/Off. On means the phone's lock screen shows a media notification (title, artist, art, play/pause/next/previous) that controls the PC's player. *This is my reading of the setting; confirm in Section 13.*
+- All settings persist in DataStore and apply instantly.
+
+### 7.3 Now (inferred)
+
+Now-playing from the PC: album art, title, artist, progress, play/pause, previous/next, volume slider, mute. Backed by a foreground service for the lock-screen notification.
+
+### 7.4 Apps (inferred)
+
+Grid of tiles from the server's `apps.json` (id, name, target). Tap launches on the PC. In v1 the list is edited on the PC only.
+
+### 7.5 Modes (inferred)
+
+Switchable control layouts that replace the area under the pad: **Presentation** (previous, next, start F5, blank B, end Esc), **Media** (play/pause, volume, seek), **Browser/PDF** (back, forward, new tab, zoom in/out, page up/down). Hard-coded in the app for v1.
+
+## 8. PC server spec (Python 3.11+, Windows)
+
+```
+server/
+  padserver/
+    __main__.py        entry point, starts everything
+    config.py          ports, paths, tunables
+    protocol.py        UDP encode/decode, shared wire format (added in M1; shared test vectors with Kotlin)
+    inject.py          ctypes SendInput: move, wheel, buttons, keys, unicode text
+    mouse_settings.py  (C-02) turns off Enhance pointer precision, sets pointer speed 1:1, restores on exit
+    udp_receiver.py    hot path (Section 5.6)
+    control.py         asyncio TCP server, JSON messages, session and auth
+    pairing.py         PIN, tokens, QR window, tray icon
+    discovery.py       zeroconf advertisement
+    stats.py           CPU/RAM via psutil; GPU via NVML, else PDH counter, else null
+    power.py           lock, sleep, restart, shutdown, cancel
+    media.py           Windows media session (now playing, controls); volume via pycaw
+    apps.py            launches only entries from apps.json
+  tools/
+    udp_test.py        circle generator (M1 acceptance test)
+  tests/
+  requirements.txt
+  build_exe.bat        PyInstaller, one file, windowed
+```
+
+- Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only.
+- Power commands: lock = `user32.LockWorkStation()`; sleep = `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` (hibernates instead if hibernation is on; document `powercfg /h off` for true sleep); restart = `shutdown /r /t 30`; shutdown = `shutdown /s /t 30`; cancel = `shutdown /a`.
+- Firewall: on first run, if missing, add inbound allow rules for the TCP and UDP ports on the Private profile (needs admin; otherwise print the exact `netsh advfirewall` commands). The Wi-Fi network must be marked Private in Windows. (Implemented in M7/M10. Until then, if the phone cannot connect in M2, click Allow on the Windows Firewall prompt for Python on Private networks.)
+- Only accept peers from private address ranges (10/8, 172.16/12, 192.168/16) plus loopback (needed for local tests).
+- Never log typed text. Log to `%APPDATA%\PadRemote\log.txt` (rotating). A `--debug` flag prints once per second: packets/s, loss, out-of-order, inter-arrival jitter p50/p99. A `--dry-run` flag receives and counts packets without moving the cursor and without changing any Windows mouse setting (C-04).
+- Tray menu: Pair phone, Forget all phones, Start with Windows (registry Run key), Quit.
+- Limits to document: input cannot reach elevated (admin) windows unless the server runs as administrator, and cannot type on the lock screen.
+
+## 9. Android app spec
+
+**Step 0 (C-01, done by the AI in M0):** there is no Android Studio on the PC, so the AI writes the Gradle project by hand and GitHub Actions builds it. To avoid version guessing, use exactly these pinned versions (first guesses from a known-compatible set; if the first build fails on a version, stop and ask, do not change versions yourself):
+
+- Gradle 8.9, Android Gradle Plugin 8.7.3, Kotlin 2.0.21 with the Compose compiler Gradle plugin (`org.jetbrains.kotlin.plugin.compose`), Compose BOM 2024.10.01.
+- Project name `PadRemote`, package `com.padremote.app`, minSdk 26, compileSdk and targetSdk 35, Kotlin DSL (`build.gradle.kts`), single `app` module, version catalog optional.
+- Add `.github/workflows/build.yml` (below) which builds the debug APK on every push. The build must be green in GitHub Actions before M0 counts as done.
+- The AI cannot build the Android app locally. A milestone that changes the Android code is accepted only when the GitHub Actions build is green and the user has installed the APK on the phone.
+
+**GitHub setup (done by the user, once):** create a free GitHub account and a repository `padremote`; install Git for Windows (git-scm.com, default options); push the project folder (with `PLAN.md`) to the repository. Each milestone is then: the AI commits, the user pushes, the user waits for the green tick on the **Actions** tab (about 3 to 6 minutes), downloads the **app-debug** artifact (a zip containing the APK), and installs the APK on the phone.
+
+Workflow file `.github/workflows/build.yml`:
+
+```yaml
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+```
+
+**Stack and dependencies**
+
+- Kotlin, Jetpack Compose, Material 3, single Activity, ViewModel + StateFlow, coroutines. Tab switching with plain state, no navigation library.
+- Allowed dependencies: Compose BOM, `activity-compose`, `lifecycle-viewmodel-compose`, `datastore-preferences`, `kotlinx-coroutines-android`, `play-services-code-scanner`. Use built-in `org.json` for JSON and the framework `MediaSession` + `Notification.MediaStyle` for the lock-screen controls.
+- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `VIBRATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
+
+```
+app/src/main/java/com/padremote/app/
+  MainActivity.kt   Tunables.kt
+  net/      UdpSender  ControlClient  Discovery  NetworkBinder  Protocol
+  input/    TouchpadView  GestureEngine  SpeedCurve  PointerAccumulator  ScrollInertia  SenderThread
+  data/     SettingsStore  PairedPcStore
+  service/  MediaNotificationService
+  ui/       AppScaffold  PadScreen  PcScreen  NowScreen  AppsScreen  ModesScreen  PairScreen  Theme
+```
+
+- Lifecycle: on pause, send `btn up` for anything held, release the Wi-Fi lock and park the sender thread. On resume, reconnect.
+- Reconnect with backoff 0.5 s → 4 s. Expose `StateFlow<ConnState>`: Disconnected, Connecting, Connected(pcName, rttMs).
+
+## 10. Milestones and acceptance tests
+
+| # | Build | Accept when |
+| --- | --- | --- |
+| M0 | Android project by hand (Section 9 Step 0) + GitHub Actions workflow + skeleton: dark theme, five-tab navigation with placeholder screens | GitHub Actions build is green; the APK installs on the phone; tabs switch |
+| M1 | Server core: `inject.py`, `udp_receiver.py`, `control.py` hello/welcome (PIN printed in the console), `mouse_settings.py` (C-02). Test tool `tools/udp_test.py` sends a circle of MOVE packets at 125 Hz | Cursor draws a smooth circle about 2 x radius wide (about 300 px for radius 150), zero loss on localhost; while the server runs, Enhance pointer precision is off, and it is back to the original after the server stops |
+| M2 | Phone connects: manual IP + PIN screen, TCP hello, UDP socket, status pill, UDP ping/RTT | Pill turns green; RTT shown |
+| M3 | **Pad movement (critical):** TouchpadView, accumulator, sender thread, speed curve, Wi-Fi lock, network binding | All targets in Section 11 met |
+| M4 | Left/Right buttons, tap, two-finger tap, long-press drag, two-finger scroll + inertia, natural-scroll toggle; server `release_all()` on disconnect | Can select text by dragging, scroll a web page smoothly, and no button stays stuck when the app is backgrounded mid-drag |
+| M5 | Soft keyboard + special-keys bar | Text, Backspace, Enter, Ctrl+C/V work; Unicode text types correctly |
+| M6 | PC tab: stats tiles, power buttons with hold and 30 s cancel, speed settings saved | Lock works; Restart shows the cancel banner and Cancel aborts it; speed changes apply instantly |
+| M7 | QR pairing, mDNS discovery, token auth, auto-reconnect, tray app, firewall rules | Pair once, then the phone reconnects by itself after restarting either side |
+| M8 | Now tab + lock-screen media notification | Controls work from the lock screen |
+| M9 | Apps + Modes | Launch an app; Presentation mode advances slides |
+| M10 | Packaging: PyInstaller .exe, signed release APK, README with the PC-side advice from 5.5 and the fallback advice from 5.6. The README must state that the server turns Enhance pointer precision off and sets pointer speed to 10 by itself, puts both back when it exits, and that the physical mouse loses acceleration while the server runs (C-02) | Fresh PC and phone can follow the README end to end |
+
+For every milestone the AI delivers code, the tests it ran, and the Rule 12 summary.
+
+## 11. Targets and tunables
+
+**Targets** (5 GHz Wi-Fi, same router):
+
+- UDP RTT median ≤ 8 ms, p99 ≤ 30 ms.
+- At least 100 move packets per second during a continuous drag; server inter-arrival jitter p99 ≤ 25 ms; loss under 1%.
+- Slow, fine movements show no stair-stepping; fast flicks show no jitter or overshoot.
+- Zero stuck buttons after: app backgrounded, phone Wi-Fi off, server killed.
+- Sender thread parked when no finger is down.
+
+**Debug overlay** (phone) shows RTT, send Hz and loss. A debug-build-only **Tuning screen** has sliders for `SPEED_BASE`, `ACCEL_A`, `V0`, `V1`, `SEND_HZ` and the scroll constants so you can tune live.
+
+| Tunable | Start value |
+| --- | --- |
+| `SEND_HZ` | 125 |
+| `SPEED_BASE` (Slow/Normal/Fast/Faster) | 0.8 / 1.3 / 1.8 / 2.6 |
+| `ACCEL_A`, `V0`, `V1`, `V_SMOOTH` | 2.0, 0.05 dp/ms, 1.2 dp/ms, 0.5 |
+| `TAP_MAX_MS`, `TAP_SLOP_DP`, `LONGPRESS_MS` | 250, 8, 400 |
+| `SCROLL_UNITS_PER_DP` and multipliers (Slow/Normal/Fast) | 6; 0.6 / 1.0 / 1.6 |
+| `INERTIA_FRICTION`, `INERTIA_MIN_UNITS` | 0.95 per tick, 1.0 |
+| `HEARTBEAT_S`, `TIMEOUT_S` | 2, 6 |
+| `POWER_DELAY_S`, `HOLD_MS` | 30, 1000 |
+| `MOUSE_AUTOFIX`, `MOUSE_SPEED_TARGET` (server) | True, 10 |
+
+## 12. Security and troubleshooting
+
+**Security:** LAN only; token auth after one-time PIN pairing; UDP accepted only from the authenticated peer; the phone cannot run arbitrary commands; typed text is never logged; the server never writes permanent Windows settings (C-02 uses session-only changes with a crash-recovery backup).
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| Phone can't find the PC | Router AP/client isolation or guest Wi-Fi; Windows network set to Public; missing firewall rule (click Allow for Python on Private networks); mDNS blocked (use QR or manual IP) |
+| Laggy or bursty cursor | 2.4 GHz or weak signal; PC Wi-Fi power saving on; phone battery saver; phone routing over mobile data (check network binding) |
+| Cursor feels too fast or uneven | The server normally turns off Enhance pointer precision itself (C-02). If `MOUSE_AUTOFIX` is off or it failed, turn it off manually and set pointer speed to 6/11 in Windows mouse settings. Do not "fix" it with `SPEED_BASE` |
+| Mouse feels wrong after a server crash | Start the server again and quit it normally (it restores from `mouse_backup.json`), or restore *Enhance pointer precision* manually in Windows mouse settings. A reboot also restores everything |
+| Can't click or type in some windows | Target window is elevated; run the server as administrator |
+| APK build fails on GitHub | Open the failed run in the Actions tab, copy the error at the end of the log, and report it. Do not change pinned versions without asking |
+
+## 13. Change workflow and open questions
+
+**Change workflow**
+
+1. Describe the change in plain words.
+2. Add a line to the Changelog below: ID, date, what changes, which milestones it touches. Update the affected sections of this file first.
+3. Tell the AI: *Read PLAN.md. Apply change C-xx only. Update the affected code and tests.*
+4. Re-run the acceptance test of every affected milestone.
+
+**Open questions** (defaults in brackets):
+
+1. PC is Windows? [yes]
+2. What do Now / Apps / Modes do in the app the screenshots came from? [as in Section 7]
+3. Does *PC music on the lock screen* mean the phone's lock screen shows PC player controls? [yes]
+4. Need a gyro air-mouse or laser-pointer mode? [no, later]
+5. Single PC or several? [single]
+6. Start the server with Windows? [optional, via tray menu]
+
+**Changelog**
+
+- C-00, 7 Dec 2026: initial plan.
+- C-01, 7 Dec 2026: no Android Studio on the PC. The AI creates the Gradle project by hand with pinned versions; GitHub Actions builds the APK. Touches M0, M10, Sections 1 (A6), 9, 10, 12.
+- C-02, 7 Dec 2026: the server turns off *Enhance pointer precision* and sets pointer speed to 6/11 while it runs, and restores both on exit, crash or disconnect. Touches M1, Sections 5.6, 5.6.1, 8, 10, 11, 12 and the M10 README.
+- C-03, 7 Dec 2026: process rules after M1: Section 0 placeholder fixed (no literal `Mx`); new rules 13 (no long-running commands, no system installs by the AI) and 14 (never compensate for Windows settings with `SPEED_BASE`); M1 decisions recorded (extra `protocol.py`, new connection replaces old, loopback allowed, `--dry-run` flag); status table added. Touches Sections 0, 0.1, 2, 4.2, 8.
+- C-04, 7 Dec 2026: two parts. (1) `--dry-run` now also skips the pointer settings: the server calls neither `apply()` nor `restore()`, registers no exit handler and changes no Windows mouse setting; the banner says so and the tests cover it. `MOUSE_AUTOFIX` is unchanged for normal runs. (2) "final PC pixels" in Section 4.1 means logical (Windows scaled) pixels: on this PC 300 units = 300 logical px = 450 device px at 150% scaling, and that is correct; nothing compensates for display scaling (rule 14). Touches M1, Sections 0.1, 4.1, 5.6.1, 8.
+
+## Appendix A: Hot-path pseudocode
+
+Phone, every tick:
+
+```
+(rx, ry) = takeAndZero(rawDxPx, rawDyPx)
+dxDp = rx / density;  dyDp = ry / density
+v  = hypot(dxDp, dyDp) / dtMs
+vS = V_SMOOTH*v + (1 - V_SMOOTH)*vS
+t  = smoothstep(V0, V1, vS)
+gain = speedBase * (1 + ACCEL_A * t)
+fx = dxDp*gain + remX;  fy = dyDp*gain + remY
+ix = round(fx);  iy = round(fy)
+remX = fx - ix;  remY = fy - iy
+if (ix != 0 || iy != 0) sendMove(ix, iy)
+when the finger lifts: vS = 0, remX = 0, remY = 0
+```
+
+Server, UDP thread:
+
+```
+loop:
+  pkt = recvfrom()                       # blocking
+  dx, dy = parse(pkt)
+  while another packet is waiting:       # non-blocking read
+      if seq is newer: dx += pdx; dy += pdy
+  SendInput(MOVE, dx, dy)
+```
+
+## Appendix B: Kickoff prompts for OpenCode
+
+**M0 (needs the GitHub repo and Git installed first):**
+
+```
+You are building PadRemote: an Android app plus a Windows Python server that turns a phone into a smooth wireless trackpad over the same Wi-Fi. Read PLAN.md in full, including the rules in Section 2. Do Milestone M0 only. Do not start any other milestone. There is no Android Studio on this PC: create the Gradle project by hand exactly as described in Section 9 Step 0, with the pinned versions, and add the GitHub Actions workflow. You cannot build the app locally, so do not try to install Android tools or run Gradle; commit, then tell me what to push and what to check in the Actions tab. Report: what you built, how to run it, how you tested it, known issues. If anything in PLAN.md is unclear or missing, stop and ask me instead of guessing.
+```
+
+**Any other milestone:**
+
+```
+Read PLAN.md fully. Do only Milestone M<number>. Do not start any other milestone. Build it, run its tests, commit as "M<number>: summary", then report: what you built, how to run it, how you tested it, known issues. Follow Section 2 rules 13 and 14. If anything is unclear or missing, stop and ask me instead of guessing.
+```
+
+Replace `<number>` with the real number before sending.
+
+**Change request:**
+
+```
+Read PLAN.md. Apply change C-<number> only. Update the affected code and tests. Do not start any other milestone.
+```
