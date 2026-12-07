@@ -96,7 +96,9 @@ class ControlClient {
             else -> throw IOException("Unexpected reply from the PC: ${welcome.optString("t")}")
         }
 
-        val session = welcome.getInt("session")
+        // The server issues 1..2^32-1; org.json returns a Long above 2^31-1, so getInt
+        // would throw. The two's-complement Int still encodes the correct u32 on the wire.
+        val session = welcome.getLong("session").toInt()
         val pcName = welcome.optString("pc", "PC")
         val pinger = UdpPing(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         udp = pinger
