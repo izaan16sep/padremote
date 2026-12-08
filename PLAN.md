@@ -14,7 +14,7 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | --- | --- |
 | M0 | Complete. Green GitHub Actions build, installed and verified on the phone (7 Dec 2026) |
 | M1 | Complete. Commit 235f195, pushed to github.com/izaan16sep/padremote. 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
-| M2 | code complete, waiting for green build and phone test |
+| M2 | Complete. Verified on the phone over hotspot: green pill, RTT 3 ms (7 Dec 2026) |
 | M3 – M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
@@ -30,7 +30,7 @@ Measured on this PC during C-02: the display runs at 150% scaling (DPI 144). Win
 **Assumptions** (tell me if any is wrong):
 
 - A1. PC runs Windows 10/11. Phone runs Android 8+ (Android 10+ recommended: the low-latency Wi-Fi mode needs it).
-- A2. Both are on the same router, 5 GHz preferred. No internet is needed for the app itself.
+- A2. Both are on the same router, 5 GHz preferred; the phone's Wi-Fi hotspot with the PC as its client also works (C-06, Section 5.5). No internet is needed for the app itself.
 - A3. The PC companion (server) is Python 3.11+, packaged as an .exe at the end.
 - A4. The screenshots fully specify **Pad** (trackpad, Left, Right, keyboard button) and **PC** (CPU/GPU/RAM tiles, Lock/Sleep/Restart/Shutdown, trackpad speed, scroll speed, PC music on the lock screen). **Now / Apps / Modes** are inferred from their icons (Section 7) and built last.
 - A5. One phone is paired with one PC at a time.
@@ -87,7 +87,7 @@ Little-endian. 8-byte header: `ver u8` (=1), `type u8`, `seq u16`, `session u32`
 | 0x03 | PING | `t u32` phone clock in ms |
 | 0x04 | PONG | `t u32`, echoed to the sender's address |
 
-Rules: MOVE deltas are logical pixels, the unit `SendInput`'s relative move takes; nothing compensates for display scaling, so at 150% scaling 300 logical px lands as 450 device px and that is correct (C-04, rule 14). Never send an all-zero MOVE/SCROLL. The server drops a datagram if `session` isn't the active one, the source IP isn't the authenticated TCP peer, or `seq` is older than the newest seen (wrap-aware). The server counts loss and out-of-order packets for the debug overlay. No retransmission: the next packet supersedes a lost one.
+Rules: MOVE deltas are logical pixels, the unit `SendInput`'s relative move takes; nothing compensates for display scaling, so at 150% scaling 300 logical px lands as 450 device px and that is correct (C-04, rule 14). Never send an all-zero MOVE/SCROLL. (C-08) Clamp each MOVE axis to ±32767 and take the remainder from the clamped value, never by wrapping; if one accumulated tick exceeds 2000 px, treat it as a stall: drop the excess and reset both remainders. (C-07) One UDP socket carries MOVE and PING with **one** `seq` counter, owned by the sender thread (5.2); a second socket with its own counter would look stale to the server's per-session sequence check. The server drops a datagram if `session` isn't the active one, the source IP isn't the authenticated TCP peer, or `seq` is older than the newest seen (wrap-aware). The server counts loss and out-of-order packets for the debug overlay. No retransmission: the next packet supersedes a lost one.
 
 ### 4.2 TCP: control channel (reliable)
 
@@ -132,11 +132,12 @@ Smooth means: small, steady deltas at a high fixed rate; no buffering; low Wi-Fi
 - Call `setSystemGestureExclusionRects` (API 29+) with the pad bounds so edge swipes don't trigger Back.
 - The cursor moves from the first pixel of finger travel. A tap is only recognised if total travel stays under the slop and the touch is short (Section 6).
 - Track each pointer by its ID so a thumb on the Left button never disturbs a finger on the pad.
+- (C-08) M3 follows the first pointer only: on any change to the pointer count, re-anchor the tracked position and produce no delta for that event, so a second finger cannot jerk the cursor.
 
 ### 5.2 Fixed-rate sender thread
 
-- One dedicated thread, `THREAD_PRIORITY_URGENT_DISPLAY`, ticking at `SEND_HZ` (default 125 Hz = 8 ms) against absolute deadlines using `LockSupport.parkNanos`. Don't use `delay(8)`: it drifts.
-- Each tick: take and zero the raw accumulators → convert to dp → apply the speed curve (5.3) → add the fractional remainder from the last tick → round to integers → keep the new remainder → if either integer is non-zero, write one MOVE packet. The remainder carry is what removes stair-stepping at slow speeds.
+- One dedicated thread, `THREAD_PRIORITY_URGENT_DISPLAY`, ticking at `SEND_HZ` (default 125 Hz = 8 ms) against absolute deadlines using `LockSupport.parkNanos`. Don't use `delay(8)`: it drifts. (C-07) This thread owns the single UDP socket and the single `seq` counter used for both MOVE and PING, so neither side needs a lock in the hot path.
+- Each tick: take and zero the raw accumulators → convert to dp → apply the speed curve (5.3) → add the fractional remainder from the last tick → round to integers → keep the new remainder → if either integer is non-zero, write one MOVE packet. The remainder carry is what removes stair-stepping at slow speeds. (C-08) `dtMs` is measured per tick with `System.nanoTime`, clamped to 1–100 ms, and reset to the nominal 8 ms on the first tick after a park, so the first tick of a new drag is not under-accelerated.
 - Reuse one `ByteBuffer`; send through a `DatagramChannel` that is `connect()`ed to the PC.
 - When no finger is down and the accumulators are empty, park until the next touch (saves battery).
 - Don't add position smoothing or filters. They add lag.
@@ -150,10 +151,12 @@ v     = hypot(dxDp, dyDp) / dtMs           // finger speed, dp per ms
 vS    = V_SMOOTH*v + (1 - V_SMOOTH)*vS     // smooths the speed estimate only, not position
 t     = smoothstep(V0, V1, vS)             // 0..1
 gain  = SPEED_BASE * (1 + ACCEL_A * t)
-out   = dpDelta * gain
+out   = dpDelta * gain * PC_PX_PER_DP + rem   // logical px; round, then keep the new rem
 ```
 
 `SPEED_BASE` comes from the Trackpad speed setting (Slow 0.8, Normal 1.3, Fast 1.8, Faster 2.6). Starting values: `ACCEL_A` 2.0, `V0` 0.05 dp/ms, `V1` 1.2 dp/ms, `V_SMOOTH` 0.5. These are first guesses; tune on the real phone (Section 11).
+
+(C-08) Order of operations in one tick: `delta × gain × PC_PX_PER_DP + remainder`, then round, then keep the new remainder (Appendix A). `PC_PX_PER_DP` (1.0, Section 11) is what turns the phone's dp into the PC's logical pixels (C-04), so the same finger travel moves the cursor the same distance on every phone; it is a unit conversion on the phone, not a compensation for a Windows setting (rule 14). The remainder is a `Float` in logical pixels, never an `Int`, and a tick returns 0 when `density <= 0` (a divide by zero would poison the remainder with NaN and freeze the cursor).
 
 ### 5.4 Scroll
 
@@ -165,8 +168,8 @@ out   = dpDelta * gain
 
 ### 5.5 Network
 
-- Acquire a `WifiManager` lock while the Pad screen is visible and connected: `WIFI_MODE_FULL_LOW_LATENCY` on API 29+, `WIFI_MODE_FULL_HIGH_PERF` below. Release it otherwise. Needs the `WAKE_LOCK` permission. Also set `FLAG_KEEP_SCREEN_ON` on the Pad screen.
-- **Bind the process to the Wi-Fi network** (`ConnectivityManager.requestNetwork` with `TRANSPORT_WIFI`, then `bindProcessToNetwork`). Without this, Android may send traffic over mobile data when the router has no internet, which breaks or lags the connection.
+- Acquire a `WifiManager` lock while the Pad screen is visible and connected: `WIFI_MODE_FULL_LOW_LATENCY` on API 29+, `WIFI_MODE_FULL_HIGH_PERF` below. Release it otherwise. Needs the `WAKE_LOCK` permission. Also set `FLAG_KEEP_SCREEN_ON` on the Pad screen. (C-06) Treat the lock as optional: if it cannot be acquired (Wi-Fi off, tethering, vendor restriction), keep the screen-on flag and carry on; never fail the connection or crash because of it.
+- **Bind the process to the Wi-Fi network** (`ConnectivityManager.requestNetwork` with `TRANSPORT_WIFI`, then `bindProcessToNetwork`). Without this, Android may send traffic over mobile data when the router has no internet, which breaks or lags the connection. (C-06) Binding is **best-effort**: wait at most 3 s for the callback, never block or delay the connection on it, and connect normally when the callback does not arrive. Unregister the callback when leaving the Pad screen, and never bind while a session is already live. This also covers the phone-as-hotspot case, where the phone is not a Wi-Fi client so the request normally never satisfies: binding is not needed there, because the PC's address is on the hotspot's own subnet and such traffic cannot leak to mobile data.
 - UDP socket: set the traffic class to low-delay (`0x10`). It is harmless if the router ignores it.
 - PC-side advice for the README: use 5 GHz or Ethernet on the PC; in Device Manager untick *Allow the computer to turn off this device* on the Wi-Fi adapter; use the Balanced or High performance power plan.
 
@@ -304,7 +307,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle testDebugUnitTest assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
@@ -314,19 +317,21 @@ jobs:
 **Stack and dependencies**
 
 - Kotlin, Jetpack Compose, Material 3, single Activity, ViewModel + StateFlow, coroutines. Tab switching with plain state, no navigation library.
-- Allowed dependencies: Compose BOM, `activity-compose`, `lifecycle-viewmodel-compose`, `datastore-preferences`, `kotlinx-coroutines-android`, `play-services-code-scanner`. Use built-in `org.json` for JSON and the framework `MediaSession` + `Notification.MediaStyle` for the lock-screen controls.
+- Allowed dependencies: Compose BOM, `activity-compose`, `lifecycle-viewmodel-compose`, `datastore-preferences`, `kotlinx-coroutines-android`, `play-services-code-scanner`. Use built-in `org.json` for JSON and the framework `MediaSession` + `Notification.MediaStyle` for the lock-screen controls. (C-05) The only allowed **test** dependency is `testImplementation("junit:junit:4.13.2")`; it never ships in the APK. Kotlin unit tests live under `app/src/test/java/...`, and the shared packet vectors are embedded as Kotlin constants (do not parse `vectors.json` with `org.json` in a JVM test: that class is a stub there).
 - Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `VIBRATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`.
 
 ```
 app/src/main/java/com/padremote/app/
   MainActivity.kt   Tunables.kt
-  net/      UdpSender  ControlClient  Discovery  NetworkBinder  Protocol
+  net/      UdpSender (C-07: owns the one UDP socket and seq for MOVE + PING)
+            ControlClient  Discovery  NetworkBinder  Protocol
   input/    TouchpadView  GestureEngine  SpeedCurve  PointerAccumulator  ScrollInertia  SenderThread
   data/     SettingsStore  PairedPcStore
   service/  MediaNotificationService
   ui/       AppScaffold  PadScreen  PcScreen  NowScreen  AppsScreen  ModesScreen  PairScreen  Theme
 ```
 
+- (C-05) Unit tests: `app/src/test/java/com/padremote/app/` holds `SpeedCurveTest`, `PointerAccumulatorTest` and `ProtocolMoveTest`; they run on the JVM in GitHub Actions, so no Android Studio is needed. Keep `SpeedCurve`, `PointerAccumulator` and `Protocol` free of `android.*` imports (pass `density` and the clock in as parameters) so they stay testable.
 - Lifecycle: on pause, send `btn up` for anything held, release the Wi-Fi lock and park the sender thread. On resume, reconnect.
 - Reconnect with backoff 0.5 s → 4 s. Expose `StateFlow<ConnState>`: Disconnected, Connecting, Connected(pcName, rttMs).
 
@@ -337,8 +342,8 @@ app/src/main/java/com/padremote/app/
 | M0 | Android project by hand (Section 9 Step 0) + GitHub Actions workflow + skeleton: dark theme, five-tab navigation with placeholder screens | GitHub Actions build is green; the APK installs on the phone; tabs switch |
 | M1 | Server core: `inject.py`, `udp_receiver.py`, `control.py` hello/welcome (PIN printed in the console), `mouse_settings.py` (C-02). Test tool `tools/udp_test.py` sends a circle of MOVE packets at 125 Hz | Cursor draws a smooth circle about 2 x radius wide (about 300 px for radius 150), zero loss on localhost; while the server runs, Enhance pointer precision is off, and it is back to the original after the server stops |
 | M2 | Phone connects: manual IP + PIN screen, TCP hello, UDP socket, status pill, UDP ping/RTT | Pill turns green; RTT shown |
-| M3 | **Pad movement (critical):** TouchpadView, accumulator, sender thread, speed curve, Wi-Fi lock, network binding | All targets in Section 11 met |
-| M4 | Left/Right buttons, tap, two-finger tap, long-press drag, two-finger scroll + inertia, natural-scroll toggle; server `release_all()` on disconnect | Can select text by dragging, scroll a web page smoothly, and no button stays stuck when the app is backgrounded mid-drag |
+| M3 | **Pad movement (critical):** (C-05) JUnit tests for the pure logic; TouchpadView, accumulator, sender thread, speed curve, Wi-Fi lock, best-effort network binding (C-06); debug overlay and debug-only Tuning screen (C-09) | (C-09) A smooth drag (no stutter, jump or stair-stepping); at least 100 MOVE packets per second during a continuous drag; the sender thread is parked when idle; the debug overlay shows RTT, send Hz, last `dx`/`dy` and session |
+| M4 | Left/Right buttons, tap, two-finger tap, long-press drag, two-finger scroll + inertia, natural-scroll toggle; server `release_all()` on disconnect | Can select text by dragging, scroll a web page smoothly, and (C-09) no button stays stuck after the app is backgrounded, phone Wi-Fi is turned off, or the server is killed |
 | M5 | Soft keyboard + special-keys bar | Text, Backspace, Enter, Ctrl+C/V work; Unicode text types correctly |
 | M6 | PC tab: stats tiles, power buttons with hold and 30 s cancel, speed settings saved | Lock works; Restart shows the cancel banner and Cancel aborts it; speed changes apply instantly |
 | M7 | QR pairing, mDNS discovery, token auth, auto-reconnect, tray app, firewall rules | Pair once, then the phone reconnects by itself after restarting either side |
@@ -355,15 +360,16 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 - UDP RTT median ≤ 8 ms, p99 ≤ 30 ms.
 - At least 100 move packets per second during a continuous drag; server inter-arrival jitter p99 ≤ 25 ms; loss under 1%.
 - Slow, fine movements show no stair-stepping; fast flicks show no jitter or overshoot.
-- Zero stuck buttons after: app backgrounded, phone Wi-Fi off, server killed.
+- Zero stuck buttons after: app backgrounded, phone Wi-Fi off, server killed (checked at M4, C-09).
 - Sender thread parked when no finger is down.
 
-**Debug overlay** (phone) shows RTT, send Hz and loss. A debug-build-only **Tuning screen** has sliders for `SPEED_BASE`, `ACCEL_A`, `V0`, `V1`, `SEND_HZ` and the scroll constants so you can tune live.
+(C-09) **Debug overlay** (phone, long-press the status pill) shows RTT, send Hz, the last sent `dx`/`dy` and the session id. Loss cannot be measured on the phone in M3 (UDP runs phone→PC only), so read it on the PC console with `--debug`. (C-09) The debug-build-only **Tuning screen** is part of M3: sliders for `SPEED_BASE`, `ACCEL_A`, `V0`, `V1` and `SEND_HZ`, so the curve can be tuned on the real phone; the scroll constants are added with M4.
 
 | Tunable | Start value |
 | --- | --- |
 | `SEND_HZ` | 125 |
 | `SPEED_BASE` (Slow/Normal/Fast/Faster) | 0.8 / 1.3 / 1.8 / 2.6 |
+| `PC_PX_PER_DP` (C-08) | 1.0 |
 | `ACCEL_A`, `V0`, `V1`, `V_SMOOTH` | 2.0, 0.05 dp/ms, 1.2 dp/ms, 0.5 |
 | `TAP_MAX_MS`, `TAP_SLOP_DP`, `LONGPRESS_MS` | 250, 8, 400 |
 | `SCROLL_UNITS_PER_DP` and multipliers (Slow/Normal/Fast) | 6; 0.6 / 1.0 / 1.6 |
@@ -379,7 +385,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 | Symptom | Likely cause and fix |
 | --- | --- |
 | Phone can't find the PC | Router AP/client isolation or guest Wi-Fi; Windows network set to Public; missing firewall rule (click Allow for Python on Private networks); mDNS blocked (use QR or manual IP) |
-| Laggy or bursty cursor | 2.4 GHz or weak signal; PC Wi-Fi power saving on; phone battery saver; phone routing over mobile data (check network binding) |
+| Laggy or bursty cursor | 2.4 GHz or weak signal; PC Wi-Fi power saving on; phone battery saver; phone routing over mobile data (check network binding). (C-06) Binding is best-effort: if it was skipped because the callback did not arrive, the app still connects; on the phone's own hotspot it is skipped by design, so this cause does not apply there |
 | Cursor feels too fast or uneven | The server normally turns off Enhance pointer precision itself (C-02). If `MOUSE_AUTOFIX` is off or it failed, turn it off manually and set pointer speed to 6/11 in Windows mouse settings. Do not "fix" it with `SPEED_BASE` |
 | Mouse feels wrong after a server crash | Start the server again and quit it normally (it restores from `mouse_backup.json`), or restore *Enhance pointer precision* manually in Windows mouse settings. A reboot also restores everything |
 | Can't click or type in some windows | Target window is elevated; run the server as administrator |
@@ -410,6 +416,11 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 - C-02, 7 Dec 2026: the server turns off *Enhance pointer precision* and sets pointer speed to 6/11 while it runs, and restores both on exit, crash or disconnect. Touches M1, Sections 5.6, 5.6.1, 8, 10, 11, 12 and the M10 README.
 - C-03, 7 Dec 2026: process rules after M1: Section 0 placeholder fixed (no literal `Mx`); new rules 13 (no long-running commands, no system installs by the AI) and 14 (never compensate for Windows settings with `SPEED_BASE`); M1 decisions recorded (extra `protocol.py`, new connection replaces old, loopback allowed, `--dry-run` flag); status table added. Touches Sections 0, 0.1, 2, 4.2, 8.
 - C-04, 7 Dec 2026: two parts. (1) `--dry-run` now also skips the pointer settings: the server calls neither `apply()` nor `restore()`, registers no exit handler and changes no Windows mouse setting; the banner says so and the tests cover it. `MOUSE_AUTOFIX` is unchanged for normal runs. (2) "final PC pixels" in Section 4.1 means logical (Windows scaled) pixels: on this PC 300 units = 300 logical px = 450 device px at 150% scaling, and that is correct; nothing compensates for display scaling (rule 14). Touches M1, Sections 0.1, 4.1, 5.6.1, 8.
+- C-05, 7 Dec 2026: Kotlin unit tests are allowed. The only test dependency is `testImplementation("junit:junit:4.13.2")` (never in the APK); tests live under `app/src/test/java/...`; the GitHub Actions step becomes `gradle testDebugUnitTest assembleDebug --no-daemon`; the shared packet vectors are embedded as Kotlin constants because `org.json` is a stub in JVM tests. Touches M3, Sections 9 and 10.
+- C-06, 7 Dec 2026: network binding is best-effort: `requestNetwork(TRANSPORT_WIFI)` waits at most 3 s, never blocks or delays the connection, the Wi-Fi lock is non-fatal, the callback is unregistered on leaving the Pad screen, and the phone-as-hotspot case is supported this way (the request normally never satisfies there, and binding is not needed). Touches Sections 1 (A2), 5.5 and 12.
+- C-07, 7 Dec 2026: one UDP socket and one `seq` counter carry both MOVE and PING, owned by the sender thread, so the server's per-session stale check cannot reject half the traffic. Touches Sections 4.1, 5.2 and 9.
+- C-08, 7 Dec 2026: closes the dp-to-logical-pixel gap and the accumulator edge cases. New tunable `PC_PX_PER_DP` = 1.0 (Section 11). One tick is `delta × gain × PC_PX_PER_DP + remainder`, then round, then keep the new remainder (`Float`, never `Int`; a tick returns 0 if `density <= 0`). Each axis is clamped to ±32767 and the remainder is taken from the clamped value. Stall guard: an accumulated tick over 2000 px drops the excess and resets the remainders. `dtMs` is measured with `System.nanoTime`, clamped to 1–100 ms, reset to 8 ms after a park. M3 follows the first pointer only and re-anchors on any pointer-count change. Touches M3, Sections 4.1, 5.1, 5.3 and Appendix A.
+- C-09, 7 Dec 2026: M3 acceptance is now concrete: a smooth drag, at least 100 MOVE packets per second during a drag, the sender parked when idle, and a debug overlay showing RTT, send Hz, last `dx`/`dy` and session (loss is read on the PC console). "Zero stuck buttons" moves to M4. The debug-only Tuning screen with sliders (`SPEED_BASE`, `ACCEL_A`, `V0`, `V1`, `SEND_HZ`) stays in M3. Touches Sections 10 and 11.
 
 ## Appendix A: Hot-path pseudocode
 
@@ -417,16 +428,20 @@ Phone, every tick:
 
 ```
 (rx, ry) = takeAndZero(rawDxPx, rawDyPx)
+if density <= 0: send nothing this tick         # C-08: no NaN in the remainder
 dxDp = rx / density;  dyDp = ry / density
-v  = hypot(dxDp, dyDp) / dtMs
+v  = hypot(dxDp, dyDp) / dtMs                   # dtMs measured (1..100 ms), 8 ms after a park
 vS = V_SMOOTH*v + (1 - V_SMOOTH)*vS
 t  = smoothstep(V0, V1, vS)
 gain = speedBase * (1 + ACCEL_A * t)
-fx = dxDp*gain + remX;  fy = dyDp*gain + remY
-ix = round(fx);  iy = round(fy)
-remX = fx - ix;  remY = fy - iy
+fx = dxDp*gain*PC_PX_PER_DP + remX              # remX is Float in logical px, never Int
+fy = dyDp*gain*PC_PX_PER_DP + remY
+ix = clamp(round(fx), -32767, 32767);  iy = clamp(round(fy), -32767, 32767)
+remX = fx - ix;  remY = fy - iy                 # from the clamped value: no wrap, no drift
+stall guard: if one accumulated tick exceeds 2000 px, drop the excess, reset remX/remY
 if (ix != 0 || iy != 0) sendMove(ix, iy)
 when the finger lifts: vS = 0, remX = 0, remY = 0
+when the pointer count changes: re-anchor, no delta this event      # C-08, first pointer only
 ```
 
 Server, UDP thread:
