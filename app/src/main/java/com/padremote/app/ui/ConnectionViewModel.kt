@@ -27,7 +27,7 @@ class ConnectionViewModel : ViewModel() {
     /** The session's single UDP socket (C-07), available once `welcome` has arrived. */
     fun udpLink(): UdpSender? = client.udpLink
 
-    /** Called by the sender thread when a PONG arrives, so the pill shows a live RTT. */
+    /** Called by the sender thread at most 4 times a second (C-12) for the pill's RTT. */
     fun onRtt(rttMs: Int) = client.updateRtt(rttMs)
 
     fun disconnect() {

@@ -5,22 +5,24 @@ import android.os.SystemClock
 import com.padremote.app.DebugStats
 import com.padremote.app.Tunables
 import com.padremote.app.Tuning
+import com.padremote.app.net.RttStats
 import com.padremote.app.net.UdpSender
 import java.util.concurrent.locks.LockSupport
 
 /**
  * The fixed-rate sender (Section 5.2). It owns the session's single UDP socket and seq
  * counter (C-07) and is the only thread that touches them: MOVE ticks at SEND_HZ and
- * PING goes out on the same socket every second.
+ * PING goes out on the same socket every KEEPALIVE_MS (C-12).
  *
  * Parked only when no finger is down and nothing moved (Section 11): it wakes for a
- * touch, or once a second for the ping. While a finger is down it keeps ticking even if
- * the finger is still, so the first movement is never delayed by a long park.
- * `dtMs` is measured per tick and reset to the nominal 8 ms after a park.
+ * touch, or for the keepalive ping every KEEPALIVE_MS (C-12). While a finger is down it
+ * keeps ticking even if the finger is still, so the first movement is never delayed by a
+ * long park. `dtMs` is measured per tick and reset to the nominal 8 ms after a park.
  *
- * RTT is measured when the PONG is read, so while a PING is outstanding the thread
- * sleeps in short slices (0.5 ms) instead of one long park; otherwise it would measure
- * its own sleep instead of the network.
+ * RTT is stateless (C-12): the PONG echoes its 32-bit stamp, so several pings may be in
+ * flight. While the latest PING has not been answered the thread sleeps in short slices
+ * (0.5 ms) so the PONG is read as soon as it arrives; otherwise it would measure its own
+ * sleep instead of the network.
  */
 class SenderThread(
     private val link: UdpSender,
@@ -32,6 +34,8 @@ class SenderThread(
     private val accumulator = PointerAccumulator()
     private val raw = FloatArray(2)
     private val out = IntArray(2)
+    private val rttOut = IntArray(RTT_BATCH)
+    private val rttStats = RttStats(Tunables.RTT_WINDOW)
 
     @Volatile
     private var running = true
@@ -40,6 +44,8 @@ class SenderThread(
     private var wake = false
 
     private var lastPingNanos = 0L
+    private var lastPongNanos = 0L
+    private var lastPillNanos = 0L
     private var windowStart = 0L
     private var movesInWindow = 0
 
@@ -57,22 +63,25 @@ class SenderThread(
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
         DebugStats.session = link.session
         DebugStats.sendHz = 0
+        DebugStats.rttLast = -1
+        DebugStats.rttMedian = -1
+        DebugStats.rttMax = -1
 
         var smoothed = 0f
         var lastTick = System.nanoTime()
         var nextTick = lastTick
-        var nextPing = lastTick + Tunables.PING_INTERVAL_MS * NANOS_PER_MS
+        var nextPing = lastTick + keepaliveNanos()
         var afterPark = true
         windowStart = lastTick
 
         while (running) {
             val now = System.nanoTime()
 
-            pollRtt()
+            pollRtt(now)
             if (now - nextPing >= 0L) {
                 lastPingNanos = now
                 link.sendPing(SystemClock.elapsedRealtime())
-                nextPing = now + Tunables.PING_INTERVAL_MS * NANOS_PER_MS
+                nextPing = now + keepaliveNanos()
             }
 
             if (touch.consumeLift()) {
@@ -151,6 +160,10 @@ class SenderThread(
     private fun period(): Long =
         (NANOS_PER_S.toDouble() / Tuning.sendHz.coerceIn(30, 250)).toLong()
 
+    private fun keepaliveNanos(): Long =
+        Tuning.keepaliveMs.coerceIn(Tunables.KEEPALIVE_MIN_MS, Tunables.KEEPALIVE_MAX_MS) *
+            NANOS_PER_MS
+
     private fun updateWindow(now: Long) {
         if (now - windowStart >= NANOS_PER_S) {
             val elapsed = (now - windowStart).coerceAtLeast(1L)
@@ -160,19 +173,34 @@ class SenderThread(
         }
     }
 
-    private fun pollRtt() {
-        val rtt = link.pollPong(SystemClock.elapsedRealtime())
-        if (rtt >= 0) {
-            DebugStats.rttMs = rtt
-            onRtt(rtt)
+    /**
+     * Reads every pending PONG (C-12). RTT statistics update on every PONG, but the
+     * status pill is refreshed at most every RTT_PILL_MIN_MS, so 20 Hz pings do not
+     * rebuild the pill 20 times a second.
+     */
+    private fun pollRtt(nowNanos: Long) {
+        val count = link.pollPongs(SystemClock.elapsedRealtime(), rttOut)
+        if (count == 0) return
+        lastPongNanos = nowNanos
+        var latest = -1
+        for (i in 0 until count) {
+            rttStats.add(rttOut[i])
+            latest = rttOut[i]
+        }
+        DebugStats.rttLast = rttStats.last()
+        DebugStats.rttMedian = rttStats.median()
+        DebugStats.rttMax = rttStats.max()
+        if (latest >= 0 && nowNanos - lastPillNanos >= PILL_MIN_NS) {
+            lastPillNanos = nowNanos
+            onRtt(latest)
         }
     }
 
     /**
-     * Sleeps until [deadline] (System.nanoTime). While a PING is outstanding it sleeps in
-     * 0.5 ms slices and reads the PONG as soon as it arrives, so RTT is the network
-     * round trip and not the length of the sleep. An idle park ([interruptible]) ends
-     * early when a touch wakes the thread.
+     * Sleeps until [deadline] (System.nanoTime). While the latest PING has not been
+     * answered it sleeps in 0.5 ms slices and reads the PONG as soon as it arrives, so
+     * RTT is the network round trip and not the length of the sleep. An idle park
+     * ([interruptible]) ends early when a touch wakes the thread.
      */
     private fun parkUntil(deadline: Long, interruptible: Boolean) {
         while (running) {
@@ -183,14 +211,16 @@ class SenderThread(
             val now = System.nanoTime()
             val left = deadline - now
             if (left <= 0L) return
-            val waitingForPong = link.awaitingPong && now - lastPingNanos < PONG_WAIT_NS
+            val waitingForPong = lastPingNanos != 0L &&
+                now - lastPingNanos < PONG_WAIT_NS &&
+                lastPongNanos < lastPingNanos
             if (!waitingForPong) {
                 LockSupport.parkNanos(left)
                 if (interruptible) wake = false
                 return
             }
             LockSupport.parkNanos(minOf(left, POLL_SLICE_NS))
-            pollRtt()
+            pollRtt(System.nanoTime())
         }
     }
 
@@ -199,5 +229,7 @@ class SenderThread(
         const val NANOS_PER_S = 1_000_000_000L
         const val POLL_SLICE_NS = 500_000L       // 0.5 ms
         const val PONG_WAIT_NS = 250_000_000L    // stop slicing after 250 ms
+        val PILL_MIN_NS = Tunables.RTT_PILL_MIN_MS * NANOS_PER_MS
+        const val RTT_BATCH = 8                  // pending PONGs read per poll
     }
 }

@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.padremote.app.input.SenderThread
 import com.padremote.app.input.TouchAccumulator
 import com.padremote.app.input.TouchpadView
@@ -30,8 +33,11 @@ import com.padremote.app.net.WifiLock
 
 /**
  * The Pad (Section 7.1, M3): a large trackpad that moves the PC cursor.
- * Owns the sender thread for as long as it is on screen, plus the Wi-Fi lock, the
- * best-effort network binding (C-06) and the screen-on flag.
+ * Owns the sender thread for as long as it is on screen and the Activity is started,
+ * plus the Wi-Fi lock, the best-effort network binding (C-06) and the screen-on flag.
+ *
+ * (C-12) ON_STOP (app backgrounded or screen off) stops the sender, the keepalive and
+ * the Wi-Fi lock; ON_START brings them back.
  */
 @Composable
 fun PadScreen(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
@@ -41,31 +47,67 @@ fun PadScreen(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
     val touch = remember { TouchAccumulator() }
     val sender = remember { mutableStateOf<SenderThread?>(null) }
 
-    DisposableEffect(Unit) {
-        val window = context.findActivity()?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val wifi = WifiLock(context.applicationContext)
-        val binder = NetworkBinder(context.applicationContext)
-        wifi.acquire()
-        binder.start()
-        onDispose {
-            sender.value?.stopSender()
-            sender.value = null
-            binder.stop()
-            wifi.release()
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    val activity = remember(context) { context.findActivity() }
+    val lifecycleOwner = activity as? LifecycleOwner
+    val startedState = remember(lifecycleOwner) {
+        mutableStateOf(
+            lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false
+        )
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val owner = lifecycleOwner
+        if (owner == null) {
+            startedState.value = true
+            onDispose { }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> startedState.value = true
+                    Lifecycle.Event.ON_STOP -> startedState.value = false
+                    else -> Unit
+                }
+            }
+            owner.lifecycle.addObserver(observer)
+            onDispose { owner.lifecycle.removeObserver(observer) }
         }
     }
 
-    DisposableEffect(connected, density) {
-        val link = if (connected) viewModel.udpLink() else null
+    val started = startedState.value
+    val active = started && connected
+
+    DisposableEffect(Unit) {
+        val window = activity?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    // Binding is best-effort (C-06) and stays for as long as the Pad screen is composed.
+    // It is started before a session exists and is not restarted on ON_START, so it never
+    // binds an already-live session.
+    DisposableEffect(Unit) {
+        val binder = NetworkBinder(context.applicationContext)
+        binder.start()
+        onDispose { binder.stop() }
+    }
+
+    // Low-latency Wi-Fi lock only while the Pad is visible, started and connected (C-12).
+    DisposableEffect(active) {
+        val wifi = WifiLock(context.applicationContext)
+        if (active) wifi.acquire()
+        onDispose { wifi.release() }
+    }
+
+    DisposableEffect(connected, density, started) {
+        val link = if (active) viewModel.udpLink() else null
         val thread = link?.let { udp ->
-            touch.clear()
+            resetTouch(touch)
             SenderThread(udp, touch, density) { ms -> viewModel.onRtt(ms) }.also { it.start() }
         }
         sender.value = thread
         onDispose {
             thread?.stopSender()
+            resetTouch(touch)
             if (sender.value === thread) sender.value = null
         }
     }
@@ -87,6 +129,12 @@ fun PadScreen(viewModel: ConnectionViewModel, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize(),
         )
     }
+}
+
+/** Drops any half-finished gesture so a restarted sender starts from a clean state. */
+private fun resetTouch(touch: TouchAccumulator) {
+    touch.clear()
+    touch.markLift()
 }
 
 private fun Context.findActivity(): Activity? {

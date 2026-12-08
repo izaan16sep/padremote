@@ -19,14 +19,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.padremote.app.DebugStats
+import com.padremote.app.Tunables
 import com.padremote.app.Tuning
+import com.padremote.app.net.WifiDiagnostics
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
- * Debug overlay (C-09), toggled by a long-press on the status pill (Section 7).
- * Shows RTT, send Hz, the last dx/dy and the session. Loss cannot be measured on the
- * phone: it is printed on the PC console by `--debug`.
+ * Debug overlay (C-09, C-12), toggled by a long-press on the status pill (Section 7).
+ * Shows RTT last / median / max, send Hz, the last dx/dy, the session, and the Wi-Fi
+ * lock, band and link speed. Loss cannot be measured on the phone: it is printed on the
+ * PC console by `--debug`.
  */
 @Composable
 fun DebugOverlay(modifier: Modifier = Modifier) {
@@ -37,18 +41,25 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
             pulse++
         }
     }
+
+    val context = LocalContext.current
+    val wifi = remember(context) { WifiDiagnostics(context.applicationContext) }
     val values = remember(pulse) {
         Snapshot(
-            rtt = DebugStats.rttMs,
+            last = DebugStats.rttLast,
+            median = DebugStats.rttMedian,
+            max = DebugStats.rttMax,
             hz = DebugStats.sendHz,
             dx = DebugStats.lastDx,
             dy = DebugStats.lastDy,
             session = DebugStats.session,
+            lock = DebugStats.wifiLockHeld,
+            band = wifi.band(),
+            linkMbps = wifi.linkSpeedMbps(),
         )
     }
 
-    val context = LocalContext.current
-    val debugBuild = remember {
+    val debugBuild = remember(context) {
         (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     }
     var tuning by remember { mutableStateOf(false) }
@@ -56,7 +67,7 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
     Card(modifier = modifier) {
         Column(Modifier.padding(12.dp)) {
             Text(
-                "RTT  ${if (values.rtt >= 0) "${values.rtt} ms" else "—"}",
+                "RTT ${ms(values.last)}  med ${ms(values.median)}  max ${ms(values.max)}",
                 style = MaterialTheme.typography.labelMedium,
             )
             Text("send ${values.hz}/s", style = MaterialTheme.typography.labelMedium)
@@ -68,6 +79,14 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
                 "session ${"%08x".format(values.session)}",
                 style = MaterialTheme.typography.labelMedium,
             )
+            Text(
+                "Wi-Fi lock ${if (values.lock) "yes" else "no"}",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                "Wi-Fi ${values.band} · ${if (values.linkMbps >= 0) "${values.linkMbps} Mbps" else "—"}",
+                style = MaterialTheme.typography.labelMedium,
+            )
             if (debugBuild) {
                 TextButton(onClick = { tuning = true }) { Text("Tune") }
             }
@@ -77,7 +96,20 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
     if (tuning) TuningDialog(onClose = { tuning = false })
 }
 
-private data class Snapshot(val rtt: Int, val hz: Int, val dx: Int, val dy: Int, val session: Int)
+private data class Snapshot(
+    val last: Int,
+    val median: Int,
+    val max: Int,
+    val hz: Int,
+    val dx: Int,
+    val dy: Int,
+    val session: Int,
+    val lock: Boolean,
+    val band: String,
+    val linkMbps: Int,
+)
+
+private fun ms(value: Int): String = if (value >= 0) "$value ms" else "—"
 
 @Composable
 private fun TuningDialog(onClose: () -> Unit) {
@@ -86,6 +118,7 @@ private fun TuningDialog(onClose: () -> Unit) {
     var v0 by remember { mutableStateOf(Tuning.v0) }
     var v1 by remember { mutableStateOf(Tuning.v1) }
     var sendHz by remember { mutableStateOf(Tuning.sendHz.toFloat()) }
+    var keepaliveMs by remember { mutableStateOf(Tuning.keepaliveMs.toFloat()) }
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -112,6 +145,15 @@ private fun TuningDialog(onClose: () -> Unit) {
                 TuneSlider("SEND_HZ", sendHz, 60f, 200f) {
                     sendHz = it
                     Tuning.sendHz = it.roundToInt()
+                }
+                TuneSlider(
+                    "KEEPALIVE_MS",
+                    keepaliveMs,
+                    Tunables.KEEPALIVE_MIN_MS.toFloat(),
+                    Tunables.KEEPALIVE_MAX_MS.toFloat(),
+                ) {
+                    keepaliveMs = it
+                    Tuning.keepaliveMs = it.roundToLong()
                 }
             }
         },

@@ -40,7 +40,13 @@ object Tunables {
     const val TICK_MAX_MS = 100f
     const val NOMINAL_TICK_MS = 8f     // 1000 / SEND_HZ, used on the first tick after a park
     const val IDLE_PARK_NS = 1_000_000_000L
-    const val PING_INTERVAL_MS = 1000L // UDP PING on the single socket (C-07)
+
+    // --- Idle keepalive and RTT (M3, C-12) ---
+    const val KEEPALIVE_MS = 50L       // PING interval while the Pad screen is visible and connected
+    const val KEEPALIVE_MIN_MS = 20L   // debug Tuning slider bounds
+    const val KEEPALIVE_MAX_MS = 1000L
+    const val RTT_PILL_MIN_MS = 250L   // status pill refreshes at most 4 times a second
+    const val RTT_WINDOW = 20          // RttStats keeps this many samples
 
     // --- Connection (M2, Section 4) ---
     const val TCP_PORT = 48650
@@ -61,4 +67,5 @@ object Tuning {
     @Volatile var v0: Float = Tunables.V0
     @Volatile var v1: Float = Tunables.V1
     @Volatile var sendHz: Int = Tunables.SEND_HZ
+    @Volatile var keepaliveMs: Long = Tunables.KEEPALIVE_MS
 }

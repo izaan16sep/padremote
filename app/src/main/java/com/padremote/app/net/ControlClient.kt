@@ -48,7 +48,7 @@ class ControlClient {
 
     val udpLink: UdpSender? get() = link
 
-    /** Called from the sender thread when a PONG arrives, so the status pill stays live. */
+    /** Called from the sender thread at most 4 times a second (C-12), so the pill stays live. */
     fun updateRtt(rttMs: Int) {
         val current = _state.value
         if (current is ConnState.Connected) {

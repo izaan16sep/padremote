@@ -3,6 +3,7 @@ package com.padremote.app.net
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
+import com.padremote.app.DebugStats
 
 /**
  * Low-latency Wi-Fi lock for the Pad screen (Section 5.5). Non-fatal by design
@@ -12,6 +13,9 @@ import android.os.Build
 class WifiLock(context: Context) {
     private val manager = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
     private var lock: WifiManager.WifiLock? = null
+
+    /** True while the low-latency lock is actually held (C-12 overlay diagnostic). */
+    val isHeld: Boolean get() = lock?.isHeld == true
 
     fun acquire() {
         if (lock != null) return
@@ -29,6 +33,7 @@ class WifiLock(context: Context) {
         } catch (_: Exception) {
             lock = null
         }
+        DebugStats.wifiLockHeld = isHeld
     }
 
     fun release() {
@@ -38,6 +43,7 @@ class WifiLock(context: Context) {
             // Never acquired, or the radio is gone.
         }
         lock = null
+        DebugStats.wifiLockHeld = false
     }
 
     private companion object {

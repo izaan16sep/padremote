@@ -19,7 +19,6 @@ class UdpSender(host: String, port: Int, val session: Int) {
     private val sendBuffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
     private val recvBuffer = ByteBuffer.allocate(RECV_BUFFER_SIZE)
     private var seq = 0
-    private var pingStamp = 0L
 
     init {
         channel.configureBlocking(false)
@@ -32,9 +31,6 @@ class UdpSender(host: String, port: Int, val session: Int) {
         }
     }
 
-    /** True from sending a PING until its PONG has been read. */
-    val awaitingPong: Boolean get() = pingStamp != 0L
-
     fun sendMove(dx: Int, dy: Int) {
         Protocol.encodeMove(sendBuffer, seq, session, dx, dy)
         seq = (seq + 1) and 0xFFFF
@@ -42,31 +38,30 @@ class UdpSender(host: String, port: Int, val session: Int) {
     }
 
     fun sendPing(nowMs: Long) {
-        pingStamp = nowMs
         Protocol.encodePing(sendBuffer, seq, session, nowMs)
         seq = (seq + 1) and 0xFFFF
         write()
     }
 
-    /** Reads pending PONGs; returns the RTT in ms of the latest matching one, or -1. */
-    fun pollPong(nowMs: Long): Int {
-        if (pingStamp == 0L) return -1
-        var rtt = -1
-        while (true) {
+    /**
+     * Reads pending PONGs and writes each RTT (ms) into [out] (C-12). Returns how many
+     * were read. Stateless: each PONG is matched to the stamp it echoes, so several
+     * pings may be in flight and a slow PONG is not ignored.
+     */
+    fun pollPongs(nowMs: Long, out: IntArray): Int {
+        var count = 0
+        while (count < out.size) {
             recvBuffer.clear()
             val length = try {
                 channel.read(recvBuffer)
             } catch (_: IOException) {
-                return rtt
+                return count
             }
-            if (length <= 0) return rtt
-            val echoed = Protocol.decodePong(recvBuffer.array(), length, session)
-            // The wire carries only the low 32 bits of the phone clock (Section 4.1).
-            if (echoed != null && echoed == (pingStamp and 0xFFFFFFFFL)) {
-                rtt = (nowMs - pingStamp).toInt().coerceAtLeast(0)
-                pingStamp = 0L
-            }
+            if (length <= 0) return count
+            val echoed = Protocol.decodePong(recvBuffer.array(), length, session) ?: continue
+            out[count++] = RttMath.rttMs(nowMs, echoed)
         }
+        return count
     }
 
     fun close() {
