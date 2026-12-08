@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 /**
  * UDP wire format, PLAN.md Section 4.1. Must stay byte-identical to
  * server/padserver/protocol.py (shared vectors in server/tests/vectors.json).
- * M2 only needs PING/PONG; MOVE and SCROLL arrive with M3.
+ * M3 adds MOVE; SCROLL arrives with M4.
  */
 object Protocol {
     const val PROTO_VERSION = 1
@@ -30,6 +30,26 @@ object Protocol {
         buffer.putInt((tMs and 0xFFFFFFFFL).toInt())
         buffer.flip()
     }
+
+    /**
+     * Writes one 12-byte MOVE into [buffer] and flips it. Deltas are **logical** pixels
+     * (C-04). Each axis is clamped to the i16 field, never wrapped (C-08): 40000 must
+     * become 32767, and a two's-complement wrap would fling the cursor backwards.
+     */
+    fun encodeMove(buffer: ByteBuffer, seq: Int, session: Int, dx: Int, dy: Int) {
+        buffer.clear()
+        buffer.order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put(PROTO_VERSION.toByte())
+        buffer.put(TYPE_MOVE.toByte())
+        buffer.putShort((seq and 0xFFFF).toShort())
+        buffer.putInt(session)
+        buffer.putShort(clampAxis(dx).toShort())
+        buffer.putShort(clampAxis(dy).toShort())
+        buffer.flip()
+    }
+
+    /** i16 field capacity. The accumulator caps at +/-32767 (C-08); the wire also accepts -32768. */
+    fun clampAxis(value: Int): Int = value.coerceIn(-32768, 32767)
 
     /**
      * Phone clock from a PONG addressed to our [session], or null if the datagram

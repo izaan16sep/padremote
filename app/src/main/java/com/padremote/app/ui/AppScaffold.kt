@@ -37,6 +37,7 @@ fun AppScaffold(
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Pad) }
     var pairing by rememberSaveable { mutableStateOf(false) }
+    var debugVisible by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsState()
     val error by viewModel.error.collectAsState()
 
@@ -52,7 +53,11 @@ fun AppScaffold(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                StatusPill(state = state, onClick = { pairing = true })
+                StatusPill(
+                    state = state,
+                    onClick = { pairing = true },
+                    onLongClick = { debugVisible = !debugVisible },
+                )
             }
         },
         bottomBar = {
@@ -80,10 +85,17 @@ fun AppScaffold(
             } else {
                 when (current) {
                     Tab.Now -> NowScreen()
-                    Tab.Pad -> PadScreen()
+                    Tab.Pad -> PadScreen(viewModel)
                     Tab.Apps -> AppsScreen()
                     Tab.Modes -> ModesScreen()
                     Tab.Pc -> PcScreen()
+                }
+                if (debugVisible) {
+                    DebugOverlay(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp),
+                    )
                 }
             }
         }

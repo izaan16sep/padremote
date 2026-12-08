@@ -15,7 +15,8 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M0 | Complete. Green GitHub Actions build, installed and verified on the phone (7 Dec 2026) |
 | M1 | Complete. Commit 235f195, pushed to github.com/izaan16sep/padremote. 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
 | M2 | Complete. Verified on the phone over hotspot: green pill, RTT 3 ms (7 Dec 2026) |
-| M3 – M10 | Not started |
+| M3 | code complete, waiting for green build and phone test |
+| M4 – M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 

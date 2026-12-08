@@ -1,7 +1,7 @@
 package com.padremote.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,15 +16,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.padremote.app.net.ConnState
 
 /**
  * Status pill from PLAN.md Section 7: PC name with a green / amber / red dot.
- * Tapping it opens the pairing screen.
+ * Tap opens the pairing screen; long-press toggles the debug overlay (C-09).
  */
 @Composable
-fun StatusPill(state: ConnState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun StatusPill(
+    state: ConnState,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val color = when (state) {
         is ConnState.Connected -> StatusGreen
         is ConnState.Connecting -> StatusAmber
@@ -40,7 +46,9 @@ fun StatusPill(state: ConnState, onClick: () -> Unit, modifier: Modifier = Modif
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { onClick() }, onLongPress = { onLongClick() })
+            }
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

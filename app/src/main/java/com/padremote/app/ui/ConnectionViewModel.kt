@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import com.padremote.app.Tunables
 import com.padremote.app.net.ConnState
 import com.padremote.app.net.ControlClient
+import com.padremote.app.net.UdpSender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +23,12 @@ class ConnectionViewModel : ViewModel() {
     fun connect(host: String, pin: String) {
         client.connect(scope, host, Tunables.TCP_PORT, pin, Build.MODEL ?: "android")
     }
+
+    /** The session's single UDP socket (C-07), available once `welcome` has arrived. */
+    fun udpLink(): UdpSender? = client.udpLink
+
+    /** Called by the sender thread when a PONG arrives, so the pill shows a live RTT. */
+    fun onRtt(rttMs: Int) = client.updateRtt(rttMs)
 
     fun disconnect() {
         client.disconnect()

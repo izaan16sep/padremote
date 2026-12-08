@@ -32,6 +32,16 @@ object Tunables {
     const val HEARTBEAT_S = 2
     const val TIMEOUT_S = 6
 
+    // --- Pad movement (M3, C-08) ---
+    const val PC_PX_PER_DP = 1.0f      // dp of finger travel -> logical px on the PC
+    const val MAX_AXIS_PX = 32767      // C-08 clamp, magnitude per axis
+    const val STALL_PX = 2000f         // one accumulated tick above this is a stall, not a move
+    const val TICK_MIN_MS = 1f
+    const val TICK_MAX_MS = 100f
+    const val NOMINAL_TICK_MS = 8f     // 1000 / SEND_HZ, used on the first tick after a park
+    const val IDLE_PARK_NS = 1_000_000_000L
+    const val PING_INTERVAL_MS = 1000L // UDP PING on the single socket (C-07)
+
     // --- Connection (M2, Section 4) ---
     const val TCP_PORT = 48650
     const val UDP_PORT = 48651          // fallback until the welcome says otherwise
@@ -39,4 +49,16 @@ object Tunables {
     const val CONNECT_TIMEOUT_MS = 5000
     const val RTT_INTERVAL_MS = 1000L
     const val RTT_TIMEOUT_MS = 1000
+}
+
+/**
+ * Live copy of the tunables the debug Tuning screen can change (C-09).
+ * The sender thread reads these once per tick; @Volatile keeps that cheap and safe.
+ */
+object Tuning {
+    @Volatile var speedBase: Float = Tunables.SPEED_BASE_NORMAL
+    @Volatile var accelA: Float = Tunables.ACCEL_A
+    @Volatile var v0: Float = Tunables.V0
+    @Volatile var v1: Float = Tunables.V1
+    @Volatile var sendHz: Int = Tunables.SEND_HZ
 }

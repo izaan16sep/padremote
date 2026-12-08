@@ -28,9 +28,9 @@ import java.net.UnknownHostException
 import kotlin.coroutines.coroutineContext
 
 /**
- * TCP control channel (PLAN.md Section 4.2, M2): hello/welcome, the 2 s heartbeat,
- * and the UDP PING loop that produces the RTT shown in the status pill.
- * All socket calls run on the IO dispatcher, never on the main thread (rule 6).
+ * TCP control channel (PLAN.md Section 4.2, M2): hello/welcome and the 2 s heartbeat.
+ * It also opens the session's one UDP socket (C-07); the sender thread drives MOVE and
+ * PING on it. All socket calls run on the IO dispatcher, never on the main thread (rule 6).
  */
 class ControlClient {
     private val _state = MutableStateFlow<ConnState>(ConnState.Disconnected())
@@ -41,7 +41,20 @@ class ControlClient {
 
     private var job: Job? = null
     private var socket: Socket? = null
-    private var udp: UdpPing? = null
+
+    /** The session's one UDP socket, opened after `welcome` and owned by the sender thread. */
+    @Volatile
+    private var link: UdpSender? = null
+
+    val udpLink: UdpSender? get() = link
+
+    /** Called from the sender thread when a PONG arrives, so the status pill stays live. */
+    fun updateRtt(rttMs: Int) {
+        val current = _state.value
+        if (current is ConnState.Connected) {
+            _state.value = ConnState.Connected(current.pcName, rttMs)
+        }
+    }
 
     fun connect(scope: CoroutineScope, host: String, port: Int, pin: String, device: String) {
         disconnect()
@@ -100,8 +113,8 @@ class ControlClient {
         // would throw. The two's-complement Int still encodes the correct u32 on the wire.
         val session = welcome.getLong("session").toInt()
         val pcName = welcome.optString("pc", "PC")
-        val pinger = UdpPing(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
-        udp = pinger
+        // C-07: one socket and one seq for MOVE and PING; the sender thread drives it.
+        link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         sock.soTimeout = 0
 
         var lastRx = SystemClock.elapsedRealtime()
@@ -120,17 +133,6 @@ class ControlClient {
                         throw IOException("No reply from the PC for ${silentMs} ms.")
                     }
                     sendLine(out, """{"t":"ping"}""")
-                }
-            }
-            launch {
-                // UDP RTT: PING now, PONG echoes the stamp back.
-                while (isActive) {
-                    val sent = SystemClock.elapsedRealtime()
-                    if (pinger.pingAndWait(sent, Tunables.RTT_TIMEOUT_MS) != null && isActive) {
-                        val rtt = (SystemClock.elapsedRealtime() - sent).toInt().coerceAtLeast(0)
-                        _state.value = ConnState.Connected(pcName, rtt)
-                    }
-                    delay(Tunables.RTT_INTERVAL_MS)
                 }
             }
             // The reader owns this coroutine: when it ends, the children are cancelled.
@@ -174,8 +176,8 @@ class ControlClient {
     }
 
     private fun closeQuietly() {
-        udp?.close()
-        udp = null
+        link?.close()
+        link = null
         try {
             socket?.close()
         } catch (_: IOException) {
