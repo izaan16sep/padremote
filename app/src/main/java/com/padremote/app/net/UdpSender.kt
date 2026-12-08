@@ -58,8 +58,9 @@ class UdpSender(host: String, port: Int, val session: Int) {
             }
             if (length <= 0) return rtt
             val echoed = Protocol.decodePong(recvBuffer.array(), length, session)
-            if (echoed == pingStamp) {
-                rtt = (nowMs - echoed).toInt().coerceAtLeast(0)
+            // The wire carries only the low 32 bits of the phone clock (Section 4.1).
+            if (echoed != null && echoed == (pingStamp and 0xFFFFFFFFL)) {
+                rtt = (nowMs - pingStamp).toInt().coerceAtLeast(0)
                 pingStamp = 0L
             }
         }

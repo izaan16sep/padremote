@@ -98,8 +98,10 @@ class PointerAccumulatorTest {
             prevY = y
         }
 
-        // The M1 acceptance shape: 2 x radius wide, and it closes back on itself.
-        assertTrue("max x $maxX", maxX in 149..151)
+        // The circle starts at its right-hand point, so the cursor travels the full
+        // diameter (300 px) to the left and only the radius (150 px) up or down.
+        // It also closes back on itself (the M1 acceptance shape).
+        assertTrue("max x $maxX", maxX in 299..301)
         assertTrue("max y $maxY", maxY in 149..151)
         assertTrue("closed x: $sentX", abs(sentX) <= 1)
         assertTrue("closed y: $sentY", abs(sentY) <= 1)

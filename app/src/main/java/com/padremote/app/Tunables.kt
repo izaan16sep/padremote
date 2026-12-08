@@ -7,15 +7,15 @@ package com.padremote.app
 object Tunables {
     const val SEND_HZ = 125
 
-    const val SPEED_BASE_SLOW = 0.8
-    const val SPEED_BASE_NORMAL = 1.3
-    const val SPEED_BASE_FAST = 1.8
-    const val SPEED_BASE_FASTER = 2.6
+    const val SPEED_BASE_SLOW = 0.8f
+    const val SPEED_BASE_NORMAL = 1.3f
+    const val SPEED_BASE_FAST = 1.8f
+    const val SPEED_BASE_FASTER = 2.6f
 
-    const val ACCEL_A = 2.0
-    const val V0 = 0.05            // dp per ms
-    const val V1 = 1.2             // dp per ms
-    const val V_SMOOTH = 0.5
+    const val ACCEL_A = 2.0f
+    const val V0 = 0.05f            // dp per ms
+    const val V1 = 1.2f             // dp per ms
+    const val V_SMOOTH = 0.5f
 
     const val TAP_MAX_MS = 250L
     const val TAP_SLOP_DP = 8f
