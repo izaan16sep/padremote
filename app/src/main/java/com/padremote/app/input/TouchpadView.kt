@@ -41,6 +41,7 @@ class TouchpadView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 // Stop vsync batching: samples reach us as they happen (Section 5.1).
                 requestUnbufferedDispatch(event)
+                accumulator?.markDown()
                 onTouchDown?.invoke()
                 activePointerId = event.getPointerId(0)
                 anchorTo(event, 0)

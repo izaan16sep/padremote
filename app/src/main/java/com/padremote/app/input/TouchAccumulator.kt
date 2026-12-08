@@ -11,6 +11,16 @@ class TouchAccumulator {
     @Volatile
     private var liftPending = false
 
+    /** True while a finger is on the pad. The sender never parks for long while this is set. */
+    @Volatile
+    var isDown = false
+        private set
+
+    /** Called by the view on finger-down, before it wakes the sender thread. */
+    fun markDown() {
+        isDown = true
+    }
+
     @Synchronized
     fun add(dxPx: Float, dyPx: Float) {
         dx += dxPx
@@ -33,6 +43,7 @@ class TouchAccumulator {
 
     /** Called by the view on lift so the sender can reset the curve and remainder (C-08). */
     fun markLift() {
+        isDown = false
         liftPending = true
     }
 

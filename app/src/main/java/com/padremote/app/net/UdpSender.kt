@@ -32,6 +32,9 @@ class UdpSender(host: String, port: Int, val session: Int) {
         }
     }
 
+    /** True from sending a PING until its PONG has been read. */
+    val awaitingPong: Boolean get() = pingStamp != 0L
+
     fun sendMove(dx: Int, dy: Int) {
         Protocol.encodeMove(sendBuffer, seq, session, dx, dy)
         seq = (seq + 1) and 0xFFFF

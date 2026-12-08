@@ -15,7 +15,7 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M0 | Complete. Green GitHub Actions build, installed and verified on the phone (7 Dec 2026) |
 | M1 | Complete. Commit 235f195, pushed to github.com/izaan16sep/padremote. 70/70 tests pass. C-02 applied and verified on the real machine: while the server runs, Enhance pointer precision is off and pointer speed is 10; both are restored on exit, on Ctrl+Break/SIGTERM and after a hard kill (backup recovery). Circle for radius 150 now measures 299 x 300 px (was 484). C-04 applied: `--dry-run` no longer touches the pointer settings (8 new tests) |
 | M2 | Complete. Verified on the phone over hotspot: green pill, RTT 3 ms (7 Dec 2026) |
-| M3 | code complete, waiting for green build and phone test |
+| M3 | Code complete (commit 2dabe2b). First GitHub Actions build failed at `compileDebugKotlin`: five tunable constants were Double but used as Float (C-10). Fixed 8 Dec 2026; waiting for a green build and the phone test |
 | M4 – M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
@@ -379,6 +379,8 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 | `POWER_DELAY_S`, `HOLD_MS` | 30, 1000 |
 | `MOUSE_AUTOFIX`, `MOUSE_SPEED_TARGET` (server) | True, 10 |
 
+(C-10) In `Tunables.kt` every decimal tunable is a `Float` constant written with an `f` suffix (`1.3f`, not `1.3`): a bare `1.3` is a `Double` and does not compile where a `Float` is expected.
+
 ## 12. Security and troubleshooting
 
 **Security:** LAN only; token auth after one-time PIN pairing; UDP accepted only from the authenticated peer; the phone cannot run arbitrary commands; typed text is never logged; the server never writes permanent Windows settings (C-02 uses session-only changes with a crash-recovery backup).
@@ -422,6 +424,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 - C-07, 7 Dec 2026: one UDP socket and one `seq` counter carry both MOVE and PING, owned by the sender thread, so the server's per-session stale check cannot reject half the traffic. Touches Sections 4.1, 5.2 and 9.
 - C-08, 7 Dec 2026: closes the dp-to-logical-pixel gap and the accumulator edge cases. New tunable `PC_PX_PER_DP` = 1.0 (Section 11). One tick is `delta × gain × PC_PX_PER_DP + remainder`, then round, then keep the new remainder (`Float`, never `Int`; a tick returns 0 if `density <= 0`). Each axis is clamped to ±32767 and the remainder is taken from the clamped value. Stall guard: an accumulated tick over 2000 px drops the excess and resets the remainders. `dtMs` is measured with `System.nanoTime`, clamped to 1–100 ms, reset to 8 ms after a park. M3 follows the first pointer only and re-anchors on any pointer-count change. Touches M3, Sections 4.1, 5.1, 5.3 and Appendix A.
 - C-09, 7 Dec 2026: M3 acceptance is now concrete: a smooth drag, at least 100 MOVE packets per second during a drag, the sender parked when idle, and a debug overlay showing RTT, send Hz, last `dx`/`dy` and session (loss is read on the PC console). "Zero stuck buttons" moves to M4. The debug-only Tuning screen with sliders (`SPEED_BASE`, `ACCEL_A`, `V0`, `V1`, `SEND_HZ`) stays in M3. Touches Sections 10 and 11.
+- C-10, 8 Dec 2026: M3 build fix, no change of behaviour. (1) The first GitHub Actions build of M3 failed at `compileDebugKotlin` because `SPEED_BASE_*`, `ACCEL_A`, `V0`, `V1` and `V_SMOOTH` in `Tunables.kt` were `Double` constants used as `Float`; they are now `Float` (`f` suffix), and every decimal tunable on the phone must be `Float`. (2) `UdpSender.pollPong` compared the 32-bit clock echoed in a PONG with the full 64-bit phone clock, which only matches during the first 49 days after a reboot; it now compares against the low 32 bits (`pingStamp and 0xFFFFFFFFL`) and takes the RTT from the full clock. (3) The 300 px circle test in `PointerAccumulatorTest` was wrong, not the code: the circle starts at its right-hand point, so the cursor travels the full diameter (300 px) to the left but only the radius (150 px) up or down; the test now expects 299..301 for x and 149..151 for y. Checked with a real Kotlin 2.0.21 compiler plus stand-ins for the Android classes and JUnit: all non-UI code compiles and 18/18 unit tests pass. The Compose and Android-API files are still only verified by the GitHub Actions build. Touches M3 and Section 11.
 
 ## Appendix A: Hot-path pseudocode
 
