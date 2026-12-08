@@ -2,6 +2,7 @@ package com.padremote.app.net
 
 import android.os.SystemClock
 import com.padremote.app.Tunables
+import com.padremote.app.perf.AppVisibility
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,12 @@ class ControlClient {
 
     private var job: Job? = null
     private var socket: Socket? = null
+
+    /** Set once the session is live, cleared on close (C-13 `bg` / `fg` messages). */
+    @Volatile
+    private var output: OutputStream? = null
+
+    private val writeLock = Any()
 
     /** The session's one UDP socket, opened after `welcome` and owned by the sender thread. */
     @Volatile
@@ -85,6 +92,23 @@ class ControlClient {
         }
     }
 
+    /**
+     * C-13: tell the PC when the app goes to the background or comes back, so it can use
+     * the long background timeout. Writes on the IO dispatcher (rule 6), never the main
+     * thread, and does nothing while there is no live session.
+     */
+    fun sendMode(scope: CoroutineScope, background: Boolean) {
+        val stream = output ?: return
+        val line = if (background) BG_LINE else FG_LINE
+        scope.launch(Dispatchers.IO) {
+            try {
+                sendLine(stream, line)
+            } catch (_: Exception) {
+                // The session is closing; the server applies its timeout anyway.
+            }
+        }
+    }
+
     // --- session ---
     private suspend fun runSession(host: String, port: Int, pin: String, device: String) {
         val sock = Socket()
@@ -116,6 +140,9 @@ class ControlClient {
         // C-07: one socket and one seq for MOVE and PING; the sender thread drives it.
         link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         sock.soTimeout = 0
+        output = out
+        // The user may have backgrounded the app while the handshake was in flight.
+        if (!AppVisibility.foreground) sendLine(out, BG_LINE)
 
         var lastRx = SystemClock.elapsedRealtime()
         coroutineContext.ensureActive()   // the user may have cancelled during the handshake
@@ -170,12 +197,15 @@ class ControlClient {
     }
 
     private fun sendLine(out: OutputStream, json: String) {
-        out.write(json.toByteArray(Charsets.UTF_8))
-        out.write('\n'.code)
-        out.flush()
+        synchronized(writeLock) {
+            out.write(json.toByteArray(Charsets.UTF_8))
+            out.write('\n'.code)
+            out.flush()
+        }
     }
 
     private fun closeQuietly() {
+        output = null
         link?.close()
         link = null
         try {
@@ -197,5 +227,10 @@ class ControlClient {
             "The connection was lost."
         else ->
             exc.message ?: exc.javaClass.simpleName
+    }
+
+    private companion object {
+        const val BG_LINE = """{"t":"bg"}"""
+        const val FG_LINE = """{"t":"fg"}"""
     }
 }

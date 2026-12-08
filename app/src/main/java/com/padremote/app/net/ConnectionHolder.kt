@@ -1,0 +1,134 @@
+package com.padremote.app.net
+
+import android.content.Context
+import android.content.Intent
+import com.padremote.app.Tunables
+import com.padremote.app.input.SenderThread
+import com.padremote.app.input.TouchAccumulator
+import com.padremote.app.perf.AppVisibility
+import com.padremote.app.service.ConnectionService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Process-level owner of the session (C-13). The ViewModel and the foreground service
+ * share it, so swiping the Activity away from recent apps does not disconnect while the
+ * service runs and the sender/keepalive keep flowing in the background or while locked.
+ *
+ * It owns the ControlClient (TCP session and UDP socket) and the sender thread. Starting
+ * and stopping follow the session state, not the Pad screen. The pairing flow is
+ * unchanged: the ViewModel still forwards the IP and PIN.
+ */
+object ConnectionHolder {
+    private val client = ControlClient()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var appContext: Context? = null
+    private var watching = false
+    private var lastState: ConnState? = null
+
+    @Volatile
+    private var sender: SenderThread? = null
+
+    /** Raw finger travel from the pad; the sender reads it for as long as the session lives. */
+    val touch = TouchAccumulator()
+
+    val state: StateFlow<ConnState> = client.state
+    val error: StateFlow<String?> = client.error
+
+    /** Call once from MainActivity (and only then): the holder needs an application context. */
+    fun attach(context: Context) {
+        appContext = context.applicationContext
+        if (watching) return
+        watching = true
+        scope.launch {
+            client.state.collect { onState(it) }
+        }
+    }
+
+    fun connect(host: String, pin: String, device: String) {
+        client.connect(scope, host, Tunables.TCP_PORT, pin, device)
+    }
+
+    fun disconnect() {
+        client.disconnect()
+    }
+
+    /** The session's single UDP socket (C-07), available once `welcome` has arrived. */
+    fun udpLink(): UdpSender? = client.udpLink
+
+    fun updateRtt(rttMs: Int) = client.updateRtt(rttMs)
+
+    fun onPadTouchDown() {
+        sender?.unparkSender()
+    }
+
+    /**
+     * ON_START / ON_STOP (C-13): tell the PC which timeout to use and switch the
+     * keepalive rate. With PERFORMANCE_MODE on nothing is stopped; with it off the old
+     * C-12 battery-first behaviour stops and restarts the sender.
+     */
+    fun setForeground(value: Boolean) {
+        AppVisibility.setForeground(value)
+        client.sendMode(scope, background = !value)
+        if (!Tunables.PERFORMANCE_MODE) {
+            if (value) startSender() else stopSender()
+        }
+    }
+
+    private fun onState(state: ConnState) {
+        val previous = lastState
+        lastState = state
+        // RTT updates re-emit Connected every 250 ms; only act on real transitions.
+        if (state is ConnState.Connected) {
+            if (previous !is ConnState.Connected) {
+                startSender()
+                startService(state.pcName)
+            }
+            return
+        }
+        if (previous is ConnState.Connected) {
+            stopSender()
+        }
+    }
+
+    private fun startSender() {
+        if (sender != null) return
+        val udp = client.udpLink ?: return
+        val density = appContext?.resources?.displayMetrics?.density ?: 0f
+        touch.clear()
+        touch.markLift()
+        sender = SenderThread(udp, touch, density) { ms -> client.updateRtt(ms) }.also {
+            it.start()
+        }
+    }
+
+    private fun stopSender() {
+        val thread = sender
+        sender = null
+        thread?.stopSender()
+        try {
+            thread?.join(SENDER_JOIN_MS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        touch.clear()
+        touch.markLift()
+    }
+
+    private fun startService(pcName: String) {
+        val context = appContext ?: return
+        val intent = Intent(context, ConnectionService::class.java)
+            .setAction(ConnectionService.ACTION_START)
+            .putExtra(ConnectionService.EXTRA_PC_NAME, pcName)
+        try {
+            context.startForegroundService(intent)
+        } catch (_: Exception) {
+            // Background start restriction: the session still works without the service.
+        }
+    }
+
+    private const val SENDER_JOIN_MS = 100L
+}

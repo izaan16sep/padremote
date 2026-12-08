@@ -42,6 +42,7 @@ fun PairScreen(
     onConnect: (ip: String, pin: String) -> Unit,
     onDisconnect: () -> Unit,
     onClose: () -> Unit,
+    onOpenPerformance: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var ip by rememberSaveable { mutableStateOf("") }
@@ -125,6 +126,7 @@ fun PairScreen(
         }
 
         Spacer(Modifier.height(4.dp))
+        TextButton(onClick = onOpenPerformance) { Text("Performance setup") }
         TextButton(onClick = onClose) { Text("Close") }
     }
 }

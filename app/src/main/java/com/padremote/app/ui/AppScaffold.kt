@@ -1,5 +1,11 @@
 package com.padremote.app.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.padremote.app.net.ConnState
@@ -37,13 +44,35 @@ fun AppScaffold(
 ) {
     var current by rememberSaveable { mutableStateOf(Tab.Pad) }
     var pairing by rememberSaveable { mutableStateOf(false) }
+    var performance by rememberSaveable { mutableStateOf(false) }
     var debugVisible by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsState()
     val error by viewModel.error.collectAsState()
 
-    // Successful connect: drop the pairing sheet and show the tabs.
-    LaunchedEffect(state) {
-        if (state is ConnState.Connected) pairing = false
+    val context = LocalContext.current
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+
+    // First successful connect (C-13): ask for notifications once on Android 13+, then
+    // open Performance setup automatically once. SharedPreferences remembers both.
+    val connected = state is ConnState.Connected
+    LaunchedEffect(connected) {
+        if (!connected) return@LaunchedEffect
+        pairing = false
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !prefs.getBoolean(KEY_NOTIFICATIONS_ASKED, false)
+        ) {
+            prefs.edit().putBoolean(KEY_NOTIFICATIONS_ASKED, true).apply()
+            val granted = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!granted) notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (!prefs.getBoolean(KEY_PERFORMANCE_SHOWN, false)) {
+            prefs.edit().putBoolean(KEY_PERFORMANCE_SHOWN, true).apply()
+            performance = true
+        }
     }
 
     Scaffold(
@@ -74,18 +103,21 @@ fun AppScaffold(
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
-            if (pairing) {
+            if (performance) {
+                PerformanceScreen(onClose = { performance = false })
+            } else if (pairing) {
                 PairScreen(
                     state = state,
                     error = error,
                     onConnect = viewModel::connect,
                     onDisconnect = viewModel::disconnect,
                     onClose = { pairing = false },
+                    onOpenPerformance = { performance = true },
                 )
             } else {
                 when (current) {
                     Tab.Now -> NowScreen()
-                    Tab.Pad -> PadScreen(viewModel)
+                    Tab.Pad -> PadScreen()
                     Tab.Apps -> AppsScreen()
                     Tab.Modes -> ModesScreen()
                     Tab.Pc -> PcScreen()
@@ -101,3 +133,7 @@ fun AppScaffold(
         }
     }
 }
+
+private const val PREFS_NAME = "padremote"
+private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked"
+private const val KEY_PERFORMANCE_SHOWN = "performance_shown"

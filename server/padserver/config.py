@@ -39,6 +39,8 @@ SEQ_HALF = 1 << 15
 # --- Heartbeat (Section 4.2) ---
 HEARTBEAT_S = 2.0
 TIMEOUT_S = 6.0
+# C-13: while the phone says it is in the background / screen off, be patient (60 s).
+BG_TIMEOUT_S = 60.0
 HELLO_TIMEOUT_S = 5.0
 
 # --- Pairing (Section 4.3) ---

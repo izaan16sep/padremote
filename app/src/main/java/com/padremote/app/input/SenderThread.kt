@@ -7,6 +7,8 @@ import com.padremote.app.Tunables
 import com.padremote.app.Tuning
 import com.padremote.app.net.RttStats
 import com.padremote.app.net.UdpSender
+import com.padremote.app.perf.AppVisibility
+import com.padremote.app.perf.Keepalive
 import java.util.concurrent.locks.LockSupport
 
 /**
@@ -15,7 +17,8 @@ import java.util.concurrent.locks.LockSupport
  * PING goes out on the same socket every KEEPALIVE_MS (C-12).
  *
  * Parked only when no finger is down and nothing moved (Section 11): it wakes for a
- * touch, or for the keepalive ping every KEEPALIVE_MS (C-12). While a finger is down it
+ * touch, or for the keepalive ping every KEEPALIVE_MS (C-12), or every
+ * BG_KEEPALIVE_MS in the background / screen off (C-13). While a finger is down it
  * keeps ticking even if the finger is still, so the first movement is never delayed by a
  * long park. `dtMs` is measured per tick and reset to the nominal 8 ms after a park.
  *
@@ -161,7 +164,11 @@ class SenderThread(
         (NANOS_PER_S.toDouble() / Tuning.sendHz.coerceIn(30, 250)).toLong()
 
     private fun keepaliveNanos(): Long =
-        Tuning.keepaliveMs.coerceIn(Tunables.KEEPALIVE_MIN_MS, Tunables.KEEPALIVE_MAX_MS) *
+        Keepalive.intervalMs(
+            AppVisibility.foreground && AppVisibility.screenOn,
+            Tuning.keepaliveMs,
+        )
+            .coerceIn(Tunables.KEEPALIVE_MIN_MS, Tunables.KEEPALIVE_MAX_MS) *
             NANOS_PER_MS
 
     private fun updateWindow(now: Long) {

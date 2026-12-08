@@ -1,8 +1,9 @@
 """TCP control channel (Section 4.2): newline-delimited JSON, one object per message.
 
 M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat that keeps
-UDP admission open. Button, key, power, stats, media and app messages belong to later
-milestones and are only logged here.
+UDP admission open. C-13 adds the phone's `bg` / `fg` messages: after `bg` the heartbeat
+uses the long BG_TIMEOUT_S so a locked phone is not dropped. Button, key, power, stats,
+media and app messages belong to later milestones and are only logged here.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import secrets
 import socket
 import time
 
-from . import config, pairing
+from . import config, inject, pairing
 
 log = logging.getLogger(__name__)
 
@@ -23,13 +24,15 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS
 
 
 class _Conn:
-    __slots__ = ("writer", "ip", "session", "last_rx")
+    __slots__ = ("writer", "ip", "session", "last_rx", "background")
 
     def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
         self.writer = writer
         self.ip = ip
         self.session = 0
         self.last_rx = time.monotonic()
+        # C-13: the phone says bg while it is backgrounded or the screen is off.
+        self.background = False
 
     async def send(self, message: dict) -> None:
         self.writer.write(json.dumps(message, separators=(",", ":")).encode() + b"\n")
@@ -118,6 +121,7 @@ class ControlServer:
             if beat is not None:
                 beat.cancel()
             if connected:
+                inject.release_all()
                 self.udp.clear_peer(conn.session)
                 if self._current is conn:
                     self._current = None
@@ -159,6 +163,12 @@ class ControlServer:
                 await conn.send({"t": "pong"})
             elif kind == "pong":
                 pass
+            elif kind == "bg":
+                conn.background = True
+                log.debug("phone %s is in the background (session %08x)", conn.ip, conn.session)
+            elif kind == "fg":
+                conn.background = False
+                log.debug("phone %s is in the foreground (session %08x)", conn.ip, conn.session)
             else:
                 log.debug("ignoring %r: not part of M1", kind)
 
@@ -166,8 +176,10 @@ class ControlServer:
         try:
             while True:
                 await asyncio.sleep(config.HEARTBEAT_S)
-                if time.monotonic() - conn.last_rx > config.TIMEOUT_S:
+                timeout = config.BG_TIMEOUT_S if conn.background else config.TIMEOUT_S
+                if time.monotonic() - conn.last_rx > timeout:
                     log.info("heartbeat timeout, session %08x", conn.session)
+                    inject.release_all()
                     conn.writer.close()
                     return
                 await conn.send({"t": "ping"})
@@ -187,6 +199,7 @@ class ControlServer:
         self._current = conn
         if old is not None:
             log.info("session %08x replaced by a new connection", old.session)
+            inject.release_all()
             self.udp.clear_peer(old.session)
             _quiet_close(old.writer)
 

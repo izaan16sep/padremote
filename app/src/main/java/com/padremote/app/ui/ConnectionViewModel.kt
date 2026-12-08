@@ -2,40 +2,31 @@ package com.padremote.app.ui
 
 import android.os.Build
 import androidx.lifecycle.ViewModel
-import com.padremote.app.Tunables
 import com.padremote.app.net.ConnState
-import com.padremote.app.net.ControlClient
+import com.padremote.app.net.ConnectionHolder
 import com.padremote.app.net.UdpSender
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 
-/** Holds the connection for the whole Activity (PLAN.md Section 9: ViewModel + StateFlow). */
+/**
+ * Thin UI facade over the process-level ConnectionHolder (C-13).
+ * The ViewModel no longer owns the TCP session or the UDP socket, so swiping the
+ * Activity away does not disconnect while the ConnectionService runs.
+ */
 class ConnectionViewModel : ViewModel() {
-    private val client = ControlClient()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-
-    val state: StateFlow<ConnState> = client.state
-    val error: StateFlow<String?> = client.error
+    val state: StateFlow<ConnState> = ConnectionHolder.state
+    val error: StateFlow<String?> = ConnectionHolder.error
 
     fun connect(host: String, pin: String) {
-        client.connect(scope, host, Tunables.TCP_PORT, pin, Build.MODEL ?: "android")
+        ConnectionHolder.connect(host, pin, Build.MODEL ?: "android")
     }
 
     /** The session's single UDP socket (C-07), available once `welcome` has arrived. */
-    fun udpLink(): UdpSender? = client.udpLink
+    fun udpLink(): UdpSender? = ConnectionHolder.udpLink()
 
     /** Called by the sender thread at most 4 times a second (C-12) for the pill's RTT. */
-    fun onRtt(rttMs: Int) = client.updateRtt(rttMs)
+    fun onRtt(rttMs: Int) = ConnectionHolder.updateRtt(rttMs)
 
     fun disconnect() {
-        client.disconnect()
-    }
-
-    override fun onCleared() {
-        client.disconnect()
-        scope.cancel()
+        ConnectionHolder.disconnect()
     }
 }

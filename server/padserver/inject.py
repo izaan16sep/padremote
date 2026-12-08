@@ -16,6 +16,9 @@ _IS_WINDOWS = sys.platform == "win32"
 # --- SendInput constants (winuser.h) ---
 INPUT_MOUSE = 0
 MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTUP = 0x0008
+MOUSEEVENTF_MIDDLEUP = 0x0010
 MOUSEEVENTF_WHEEL = 0x0800
 MOUSEEVENTF_HWHEEL = 0x1000
 ABOVE_NORMAL_PRIORITY_CLASS = 0x00008000
@@ -125,6 +128,26 @@ def wheel(vertical: int = 0, horizontal: int = 0) -> bool:
     mi.dwFlags = 0
     mi.mouseData = 0
     return sent
+
+
+def release_all() -> None:
+    """Safety (Section 4.2): let go of every button the phone may still be holding.
+
+    Called on a real disconnect or heartbeat timeout. Releasing an unheld button is
+    harmless. There is no key-down path yet; keys join here in M4/M5.
+    """
+    if not _IS_WINDOWS or not _ready:
+        return
+
+    mi = _input.union.mi
+    mi.dx = 0
+    mi.dy = 0
+    mi.mouseData = 0
+    mi.time = 0
+    for flag in (MOUSEEVENTF_LEFTUP, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_MIDDLEUP):
+        mi.dwFlags = flag
+        _send_input(1, ctypes.byref(_input), ctypes.sizeof(INPUT))
+    mi.dwFlags = 0
 
 
 def shutdown() -> None:
