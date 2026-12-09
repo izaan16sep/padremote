@@ -19,12 +19,14 @@ def banner_text(
     dry_run: bool,
     pointer: str = "not touched (--dry-run)",
     lan_ips: list[str] | None = None,
+    performance_lines: list[str] | None = None,
 ) -> str:
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         entry.print_banner(
             "123456", dry_run, 48650, 48651, pointer,
             ["192.168.43.5"] if lan_ips is None else lan_ips,
+            ["Keep PC awake: applied"] if performance_lines is None else performance_lines,
         )
     return buffer.getvalue()
 
@@ -88,8 +90,23 @@ class BannerTests(unittest.TestCase):
         self.assertIn("DRY RUN", text)
         self.assertIn("no SendInput, no Windows changes", text)
         self.assertIn("not touched (--dry-run)", text)
-        self.assertIn("no Windows pointer setting is changed", text)
+        self.assertIn("no Windows setting is changed", text)
         self.assertNotIn("restored when the server stops", text)
+
+    def test_banner_lists_each_performance_step(self):
+        text = banner_text(
+            dry_run=False,
+            performance_lines=[
+                "Keep PC awake: applied",
+                "Power plan: already set (High performance)",
+                "Wi-Fi power saving: skipped (powercfg refused (may need administrator rights))",
+            ],
+        )
+
+        self.assertIn("Performance:", text)
+        self.assertIn("Keep PC awake: applied", text)
+        self.assertIn("Power plan: already set (High performance)", text)
+        self.assertIn("may need administrator rights", text)
 
     def test_live_banner_keeps_the_restore_note(self):
         text = banner_text(dry_run=False, pointer="Enhance off, speed 10 (restored on exit)")
@@ -142,6 +159,9 @@ class MainWiringTests(unittest.TestCase):
                 mock.patch.object(entry.inject, "shutdown") as inject_shutdown, \
                 mock.patch.object(mouse_settings, "apply") as apply, \
                 mock.patch.object(mouse_settings, "restore") as restore, \
+                mock.patch.object(entry.performance, "apply", return_value=[]) as perf_apply, \
+                mock.patch.object(entry.performance, "recover") as perf_recover, \
+                mock.patch.object(entry.performance, "restore") as perf_restore, \
                 mock.patch.object(entry, "install_stop_handlers") as handlers, \
                 mock.patch.object(entry.atexit, "register") as register, \
                 mock.patch.object(
@@ -154,6 +174,9 @@ class MainWiringTests(unittest.TestCase):
             "inject_shutdown": inject_shutdown,
             "apply": apply,
             "restore": restore,
+            "perf_apply": perf_apply,
+            "perf_recover": perf_recover,
+            "perf_restore": perf_restore,
             "handlers": handlers,
             "register": register,
             "receiver": receiver,
@@ -167,6 +190,9 @@ class MainWiringTests(unittest.TestCase):
         self.assertEqual(code, 0)
         calls["apply"].assert_not_called()
         calls["restore"].assert_not_called()
+        calls["perf_apply"].assert_not_called()
+        calls["perf_recover"].assert_not_called()
+        calls["perf_restore"].assert_not_called()
         calls["handlers"].assert_not_called()
         calls["register"].assert_not_called()
         calls["inject_init"].assert_not_called()
@@ -179,6 +205,10 @@ class MainWiringTests(unittest.TestCase):
         self.assertEqual(code, 0)
         calls["apply"].assert_called_once_with()
         calls["restore"].assert_called_once_with()
+        calls["perf_apply"].assert_called_once_with()
+        calls["perf_recover"].assert_called_once_with()
+        calls["perf_restore"].assert_called_once_with()
+        calls["register"].assert_any_call(calls["perf_restore"])
         calls["inject_init"].assert_called_once_with()
         self.assertFalse(calls["receiver"].call_args.kwargs["dry_run"])
         calls["local_ips"].assert_called_once_with()

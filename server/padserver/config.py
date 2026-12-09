@@ -29,6 +29,11 @@ MOUSE_AUTOFIX = True           # turn off Enhance pointer precision while the se
 MOUSE_SPEED_TARGET = 10        # 6th of 11 positions = 1:1, no Windows pointer scaling
 MOUSE_BACKUP_PATH = DATA_DIR / "mouse_backup.json"
 
+# --- PC performance mode (Section 5.6.2, C-14) ---
+PERFORMANCE_AUTOFIX = True     # keep awake, High performance plan, Wi-Fi max while running
+PERFORMANCE_BACKUP_PATH = DATA_DIR / "performance_backup.json"
+POWERCFG_TIMEOUT_S = 5.0       # a refused or hung powercfg must never stall startup
+
 # --- Datagram handling (Section 4.1, Section 5.6) ---
 MAX_DATAGRAM = 1400
 SO_RCVBUF_BYTES = 65536  # small on purpose: a deep buffer only adds queueing delay

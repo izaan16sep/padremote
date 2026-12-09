@@ -13,7 +13,7 @@ import threading
 
 from logging.handlers import RotatingFileHandler
 
-from . import config, control, inject, mouse_settings, pairing, udp_receiver
+from . import config, control, inject, mouse_settings, pairing, performance, udp_receiver
 
 log = logging.getLogger("padserver")
 
@@ -99,6 +99,7 @@ def print_banner(
     udp_port: int,
     pointer: str,
     lan_ips: list[str],
+    performance_lines: list[str],
 ) -> None:
     mode = (
         "DRY RUN (no SendInput, no Windows changes)"
@@ -115,13 +116,16 @@ def print_banner(
     print(f"  PIN       : {pin}")
     print(f"  Injection : {mode}")
     print(f"  Pointer   : {pointer}")
+    print("  Performance:")
+    for line in performance_lines:
+        print(f"    {line}")
     print("  " + "-" * 46)
     print("  On the phone: tap the status pill, type the LAN IP and the PIN.")
     print("  Test tool : python tools/udp_test.py --host 127.0.0.1 --pin " + pin)
     if dry_run:
-        print("  Dry run: no SendInput and no Windows pointer setting is changed.")
+        print("  Dry run: no SendInput and no Windows setting is changed.")
     else:
-        print("  These pointer settings are restored when the server stops.")
+        print("  These Windows settings are restored when the server stops.")
     print(flush=True)
 
 
@@ -143,6 +147,26 @@ def configure_pointer(dry_run: bool) -> str:
     return "could not be changed, see the log"
 
 
+def configure_performance(dry_run: bool) -> list[performance.Step]:
+    """Apply C-14 unless this is a dry run; return one banner line per step.
+
+    Like C-04, a dry run changes nothing and registers no exit handler. A normal run
+    still repairs anything a crashed previous run left behind, even with autofix off.
+    """
+    if dry_run:
+        return [
+            performance.Step(
+                "PC performance",
+                performance.SKIPPED,
+                "--dry-run: no Windows setting is changed",
+            )
+        ]
+
+    atexit.register(performance.restore)
+    performance.recover()
+    return performance.apply()
+
+
 def install_stop_handlers() -> None:
     """Restore the pointer settings on Ctrl+C, Ctrl+Break and SIGTERM, then exit.
 
@@ -152,6 +176,7 @@ def install_stop_handlers() -> None:
 
     def handler(signum, frame):  # noqa: ARG001 - signal signature is fixed
         mouse_settings.restore()
+        performance.restore()
         raise SystemExit(128 + signum)
 
     for name in ("SIGINT", "SIGBREAK", "SIGTERM"):
@@ -206,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         inject.init()
 
     pointer = configure_pointer(args.dry_run)
+    performance_lines = [step.line() for step in configure_performance(args.dry_run)]
 
     print_banner(
         pin,
@@ -214,6 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         args.udp_port,
         pointer,
         local_ipv4_addresses(),
+        performance_lines,
     )
 
     receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
@@ -239,8 +266,9 @@ def main(argv: list[str] | None = None) -> int:
         receiver.join(timeout=1.0)
         inject.shutdown()
         if not args.dry_run:
-            # C-04: a dry run never writes a Windows pointer setting, restore included.
+            # C-04/C-14: a dry run never writes a Windows setting, restore included.
             mouse_settings.restore()
+            performance.restore()
     return 0
 
 
