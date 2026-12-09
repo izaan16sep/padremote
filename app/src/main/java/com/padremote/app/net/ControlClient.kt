@@ -121,6 +121,16 @@ class ControlClient {
         outQueue.trySend("""{"t":"btn","b":"$button","s":"$state"}""")
     }
 
+    /**
+     * M5 (and later PC-tab messages): queue one finished JSON line behind every earlier
+     * line, so typed text, Backspace and Enter reach the PC in the order they were made.
+     * Nothing is queued while there is no live session. The line is never logged.
+     */
+    fun queueLine(line: String) {
+        if (output == null) return
+        outQueue.trySend(line)
+    }
+
     // --- session ---
     private suspend fun runSession(host: String, port: Int, pin: String, device: String) {
         val sock = Socket()

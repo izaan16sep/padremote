@@ -3,8 +3,8 @@
 M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat that keeps
 UDP admission open. C-13 adds the phone's `bg` / `fg` messages: after `bg` the heartbeat
 uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` message
-(l/r/m, down/up); key, power, stats, media and app messages belong to later milestones
-and are only logged here.
+(l/r/m, down/up) and M5 the `key` and `text` messages. Power, stats, media and app
+messages belong to later milestones and are only logged here.
 """
 
 from __future__ import annotations
@@ -174,8 +174,13 @@ class ControlServer:
                 # M4: b = l/r/m, s = down/up. inject.button is a no-op in --dry-run and
                 # ignores an unknown button, so a bad line cannot crash the session.
                 inject.button(str(message.get("b", "")), message.get("s") == "down")
+            elif kind == "key":
+                handle_key(message)
+            elif kind == "text":
+                # M5: never log the text itself (Section 8: typed text is never logged).
+                inject.text(message.get("s"))
             else:
-                log.debug("ignoring %r: not part of M4", kind)
+                log.debug("ignoring %r: not part of M5", kind)
 
     async def _heartbeat(self, conn: _Conn) -> None:
         try:
@@ -207,6 +212,25 @@ class ControlServer:
             inject.release_all()
             self.udp.clear_peer(old.session)
             _quiet_close(old.writer)
+
+
+def handle_key(message: dict) -> None:
+    """M5 `key` message: k = key name, s = down/up/tap, mods = modifier names.
+
+    Unknown keys and modifier names are ignored by inject, so a bad line is harmless.
+    """
+    name = message.get("k")
+    if not isinstance(name, str) or not name:
+        return
+    state = message.get("s")
+    if state == "tap":
+        raw_mods = message.get("mods")
+        mods = [m for m in raw_mods if isinstance(m, str)] if isinstance(raw_mods, list) else []
+        inject.key_tap(name, mods)
+    elif state == "down":
+        inject.key(name, True)
+    elif state == "up":
+        inject.key(name, False)
 
 
 def is_private_lan(ip: str) -> bool:

@@ -91,7 +91,7 @@ class ShutdownTests(unittest.TestCase):
         with mock.patch.object(inject, "_IS_WINDOWS", True), \
                 mock.patch.object(inject, "_ready", True), \
                 mock.patch.object(inject, "release_all") as release, \
-                mock.patch.object(inject.ctypes, "WinDLL") as win_dll:
+                mock.patch.object(inject.ctypes, "WinDLL", create=True) as win_dll:
             inject.shutdown()
 
         release.assert_called_once_with()

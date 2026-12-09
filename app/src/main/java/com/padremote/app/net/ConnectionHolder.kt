@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.padremote.app.Tunables
 import com.padremote.app.Tuning
+import com.padremote.app.input.KeyAction
 import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
 import com.padremote.app.input.TouchAccumulator
@@ -74,6 +75,9 @@ object ConnectionHolder {
 
     /** M4: press/release from the Left/Right buttons or the gesture engine. */
     fun sendButton(button: Char, down: Boolean) = client.sendButton(button, down)
+
+    /** M5: one key tap or one piece of typed text, queued in order with the button lines. */
+    fun sendKey(action: KeyAction) = client.queueLine(action.toLine())
 
     /** M4: fling velocity from the engine is dp per sender tick; convert to wheel units. */
     fun startFling(vxDpPerTick: Float, vyDpPerTick: Float) {

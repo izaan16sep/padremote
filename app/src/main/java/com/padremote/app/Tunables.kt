@@ -56,6 +56,14 @@ object Tunables {
     const val PERFORMANCE_MODE = true
     const val BG_KEEPALIVE_MS = 100L   // background / screen off PING interval
 
+    // --- Keyboard (M5, Section 7.1) ---
+    // The hidden text field always holds this one invisible character, so Backspace on an
+    // "empty" field still produces a change we can see. It is never sent to the PC.
+    const val KEYBOARD_SENTINEL = "\u200B"
+    const val KEY_REPEAT_DELAY_MS = 400L   // hold an arrow / Del this long, then repeat
+    const val KEY_REPEAT_MS = 60L
+    const val TEXT_CHUNK_CHARS = 256       // one `text` line never carries more than this
+
     // --- Connection (M2, Section 4) ---
     const val TCP_PORT = 48650
     const val UDP_PORT = 48651          // fallback until the welcome says otherwise
