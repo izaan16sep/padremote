@@ -157,6 +157,7 @@ class MainWiringTests(unittest.TestCase):
                 mock.patch.object(entry.control, "ControlServer"), \
                 mock.patch.object(entry.inject, "init") as inject_init, \
                 mock.patch.object(entry.inject, "shutdown") as inject_shutdown, \
+                mock.patch.object(entry.inject, "release_all") as inject_release, \
                 mock.patch.object(mouse_settings, "apply") as apply, \
                 mock.patch.object(mouse_settings, "restore") as restore, \
                 mock.patch.object(entry.performance, "apply", return_value=[]) as perf_apply, \
@@ -172,6 +173,7 @@ class MainWiringTests(unittest.TestCase):
         return code, {
             "inject_init": inject_init,
             "inject_shutdown": inject_shutdown,
+            "inject_release": inject_release,
             "apply": apply,
             "restore": restore,
             "perf_apply": perf_apply,
@@ -196,6 +198,7 @@ class MainWiringTests(unittest.TestCase):
         calls["handlers"].assert_not_called()
         calls["register"].assert_not_called()
         calls["inject_init"].assert_not_called()
+        calls["inject_release"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
         self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
 
@@ -210,6 +213,7 @@ class MainWiringTests(unittest.TestCase):
         calls["perf_restore"].assert_called_once_with()
         calls["register"].assert_any_call(calls["perf_restore"])
         calls["inject_init"].assert_called_once_with()
+        calls["inject_release"].assert_called_once_with()
         self.assertFalse(calls["receiver"].call_args.kwargs["dry_run"])
         calls["local_ips"].assert_called_once_with()
 

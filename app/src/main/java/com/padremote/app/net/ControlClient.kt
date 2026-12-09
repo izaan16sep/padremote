@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -30,8 +31,9 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * TCP control channel (PLAN.md Section 4.2, M2): hello/welcome and the 2 s heartbeat.
- * It also opens the session's one UDP socket (C-07); the sender thread drives MOVE and
- * PING on it. All socket calls run on the IO dispatcher, never on the main thread (rule 6).
+ * It also opens the session's one UDP socket (C-07); the sender thread drives MOVE,
+ * SCROLL and PING on it. All socket calls run on the IO dispatcher, never on the main
+ * thread (rule 6).
  */
 class ControlClient {
     private val _state = MutableStateFlow<ConnState>(ConnState.Disconnected())
@@ -46,6 +48,13 @@ class ControlClient {
     /** Set once the session is live, cleared on close (C-13 `bg` / `fg` messages). */
     @Volatile
     private var output: OutputStream? = null
+
+    /**
+     * M4: button and mode lines are queued and written by one coroutine, so a tap's
+     * down/up pair can never be reordered by coroutine scheduling. UI threads only
+     * `trySend`; no socket call ever runs on the main thread (rule 6).
+     */
+    private val outQueue = Channel<String>(Channel.UNLIMITED)
 
     private val writeLock = Any()
 
@@ -65,6 +74,7 @@ class ControlClient {
 
     fun connect(scope: CoroutineScope, host: String, port: Int, pin: String, device: String) {
         disconnect()
+        drainQueue()
         _error.value = null
         _state.value = ConnState.Connecting
         job = scope.launch(Dispatchers.IO) {
@@ -94,19 +104,21 @@ class ControlClient {
 
     /**
      * C-13: tell the PC when the app goes to the background or comes back, so it can use
-     * the long background timeout. Writes on the IO dispatcher (rule 6), never the main
-     * thread, and does nothing while there is no live session.
+     * the long background timeout. Queued for the single writer coroutine (rule 6).
      */
-    fun sendMode(scope: CoroutineScope, background: Boolean) {
-        val stream = output ?: return
-        val line = if (background) BG_LINE else FG_LINE
-        scope.launch(Dispatchers.IO) {
-            try {
-                sendLine(stream, line)
-            } catch (_: Exception) {
-                // The session is closing; the server applies its timeout anyway.
-            }
-        }
+    fun sendMode(background: Boolean) {
+        if (output == null) return
+        outQueue.trySend(if (background) BG_LINE else FG_LINE)
+    }
+
+    /**
+     * M4: press or release a mouse button ('l', 'r', 'm'). The line is queued behind any
+     * earlier button line, so a tap's down/up pair is always delivered in order.
+     */
+    fun sendButton(button: Char, down: Boolean) {
+        if (output == null) return
+        val state = if (down) "down" else "up"
+        outQueue.trySend("""{"t":"btn","b":"$button","s":"$state"}""")
     }
 
     // --- session ---
@@ -149,6 +161,16 @@ class ControlClient {
         _state.value = ConnState.Connected(pcName, null)
 
         coroutineScope {
+            launch {
+                // M4: one writer for every queued button/mode line, in FIFO order.
+                for (line in outQueue) {
+                    try {
+                        sendLine(out, line)
+                    } catch (_: Exception) {
+                        return@launch
+                    }
+                }
+            }
             launch {
                 // TCP heartbeat (Section 4.2): a line every 2 s, 6 s of silence = gone.
                 while (isActive) {
@@ -214,6 +236,13 @@ class ControlClient {
             // Already closed.
         }
         socket = null
+    }
+
+    /** Drops lines left over from a previous session so they cannot leak into a new one. */
+    private fun drainQueue() {
+        while (outQueue.tryReceive().isSuccess) {
+            // Nothing to do: the line belonged to the closed session.
+        }
     }
 
     private fun describe(exc: Exception): String = when (exc) {

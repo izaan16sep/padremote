@@ -3,10 +3,13 @@ package com.padremote.app.ui
 import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +55,8 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
             hz = DebugStats.sendHz,
             dx = DebugStats.lastDx,
             dy = DebugStats.lastDy,
+            scrollX = DebugStats.lastScrollX,
+            scrollY = DebugStats.lastScrollY,
             session = DebugStats.session,
             lock = DebugStats.wifiLockHeld,
             band = wifi.band(),
@@ -73,6 +78,10 @@ fun DebugOverlay(modifier: Modifier = Modifier) {
             Text("send ${values.hz}/s", style = MaterialTheme.typography.labelMedium)
             Text(
                 "last dx ${values.dx}  dy ${values.dy}",
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                "scroll dx ${values.scrollX}  dy ${values.scrollY}",
                 style = MaterialTheme.typography.labelMedium,
             )
             Text(
@@ -103,6 +112,8 @@ private data class Snapshot(
     val hz: Int,
     val dx: Int,
     val dy: Int,
+    val scrollX: Int,
+    val scrollY: Int,
     val session: Int,
     val lock: Boolean,
     val band: String,
@@ -119,13 +130,15 @@ private fun TuningDialog(onClose: () -> Unit) {
     var v1 by remember { mutableStateOf(Tuning.v1) }
     var sendHz by remember { mutableStateOf(Tuning.sendHz.toFloat()) }
     var keepaliveMs by remember { mutableStateOf(Tuning.keepaliveMs.toFloat()) }
+    var scrollMult by remember { mutableStateOf(Tuning.scrollMultiplier) }
+    var naturalScroll by remember { mutableStateOf(Tuning.naturalScroll) }
 
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
         title = { Text("Tuning (debug build)") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 TuneSlider("SPEED_BASE", speedBase, 0.4f, 3.0f) {
                     speedBase = it
                     Tuning.speedBase = it
@@ -155,6 +168,22 @@ private fun TuningDialog(onClose: () -> Unit) {
                     keepaliveMs = it
                     Tuning.keepaliveMs = it.roundToLong()
                 }
+                TuneSlider("SCROLL_MULT", scrollMult, 0.2f, 2.5f) {
+                    scrollMult = it
+                    Tuning.scrollMultiplier = it
+                }
+                Text(
+                    "Natural scroll: ${if (naturalScroll) "on" else "off"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Switch(
+                    checked = naturalScroll,
+                    onCheckedChange = {
+                        naturalScroll = it
+                        Tuning.naturalScroll = it
+                    },
+                )
             }
         },
     )

@@ -2,16 +2,30 @@ package com.padremote.app.ui
 
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -20,12 +34,13 @@ import com.padremote.app.net.ConnectionHolder
 import com.padremote.app.net.NetworkBinder
 
 /**
- * The Pad (Section 7.1, M3): a large trackpad that moves the PC cursor.
+ * The Pad (Section 7.1, M3/M4): a large trackpad, then the Left and Right buttons.
  *
- * (C-13) The sender, keepalive and locks now belong to the process-level
+ * (C-13) The sender, keepalive and locks belong to the process-level
  * ConnectionHolder/ConnectionService, not to this screen, so leaving the app or locking
- * the phone no longer disconnects. This screen only supplies raw touch travel and keeps
- * the best-effort network binding (C-06).
+ * the phone no longer disconnects. This screen supplies raw touch travel, the gesture
+ * engine's button/fling callbacks, the best-effort network binding (C-06), and the
+ * press-and-hold buttons under the pad.
  */
 @Composable
 fun PadScreen(modifier: Modifier = Modifier) {
@@ -42,24 +57,99 @@ fun PadScreen(modifier: Modifier = Modifier) {
     DisposableEffect(Unit) {
         val binder = NetworkBinder(context.applicationContext)
         binder.start()
-        onDispose { binder.stop() }
+        onDispose {
+            // M4: leaving the Pad must never leave a button held or a fling running.
+            ConnectionHolder.releaseButtons()
+            ConnectionHolder.cancelFling()
+            binder.stop()
+        }
     }
 
-    Box(
+    Column(
         modifier
             .fillMaxSize()
-            .padding(16.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .padding(16.dp),
     ) {
-        AndroidView(
-            factory = { ctx ->
-                TouchpadView(ctx).apply {
-                    accumulator = ConnectionHolder.touch
-                    onTouchDown = { ConnectionHolder.onPadTouchDown() }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    TouchpadView(ctx).apply {
+                        accumulator = ConnectionHolder.touch
+                        scrollAccumulator = ConnectionHolder.scroll
+                        onTouchDown = { ConnectionHolder.onPadTouchDown() }
+                        onButton = { button, down -> ConnectionHolder.sendButton(button, down) }
+                        onFling = { vx, vy -> ConnectionHolder.startFling(vx, vy) }
+                        onCancelFling = { ConnectionHolder.cancelFling() }
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HoldButton("Left", Modifier.weight(1f)) { down ->
+                ConnectionHolder.sendButton('l', down)
+            }
+            HoldButton("Right", Modifier.weight(1f)) { down ->
+                ConnectionHolder.sendButton('r', down)
+            }
+        }
+    }
+}
+
+/**
+ * M4: press-and-hold button. Down while the finger is on it, up on release (including a
+ * cancelled gesture). It has its own pointer stream, so a finger on the pad or the other
+ * button never interferes (Section 6).
+ */
+@Composable
+private fun HoldButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    onPress: (Boolean) -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    val press = rememberUpdatedState(onPress)
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (pressed) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    press.value(true)
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        press.value(false)
+                    }
                 }
-            },
-            modifier = Modifier.fillMaxSize(),
+            }
+            .padding(vertical = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (pressed) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
         )
     }
 }

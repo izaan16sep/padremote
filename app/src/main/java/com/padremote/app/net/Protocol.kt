@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 /**
  * UDP wire format, PLAN.md Section 4.1. Must stay byte-identical to
  * server/padserver/protocol.py (shared vectors in server/tests/vectors.json).
- * M3 adds MOVE; SCROLL arrives with M4.
+ * M3 adds MOVE; M4 adds SCROLL.
  */
 object Protocol {
     const val PROTO_VERSION = 1
@@ -50,6 +50,22 @@ object Protocol {
 
     /** i16 field capacity. The accumulator caps at +/-32767 (C-08); the wire also accepts -32768. */
     fun clampAxis(value: Int): Int = value.coerceIn(-32768, 32767)
+
+    /**
+     * Writes one 12-byte SCROLL into [buffer] and flips it. Deltas are wheel units
+     * (1/120 notch, Section 4.1): positive dy = scroll up, positive dx = scroll right.
+     */
+    fun encodeScroll(buffer: ByteBuffer, seq: Int, session: Int, dx: Int, dy: Int) {
+        buffer.clear()
+        buffer.order(ByteOrder.LITTLE_ENDIAN)
+        buffer.put(PROTO_VERSION.toByte())
+        buffer.put(TYPE_SCROLL.toByte())
+        buffer.putShort((seq and 0xFFFF).toShort())
+        buffer.putInt(session)
+        buffer.putShort(clampAxis(dx).toShort())
+        buffer.putShort(clampAxis(dy).toShort())
+        buffer.flip()
+    }
 
     /**
      * Phone clock from a PONG addressed to our [session], or null if the datagram

@@ -3,6 +3,8 @@ package com.padremote.app.net
 import android.content.Context
 import android.content.Intent
 import com.padremote.app.Tunables
+import com.padremote.app.Tuning
+import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
 import com.padremote.app.input.TouchAccumulator
 import com.padremote.app.perf.AppVisibility
@@ -35,6 +37,9 @@ object ConnectionHolder {
     /** Raw finger travel from the pad; the sender reads it for as long as the session lives. */
     val touch = TouchAccumulator()
 
+    /** Two-finger scroll travel in dp (M4); the sender converts it to wheel units per tick. */
+    val scroll = ScrollAccumulator()
+
     val state: StateFlow<ConnState> = client.state
     val error: StateFlow<String?> = client.error
 
@@ -53,6 +58,8 @@ object ConnectionHolder {
     }
 
     fun disconnect() {
+        releaseButtons()
+        cancelFling()
         client.disconnect()
     }
 
@@ -65,6 +72,33 @@ object ConnectionHolder {
         sender?.unparkSender()
     }
 
+    /** M4: press/release from the Left/Right buttons or the gesture engine. */
+    fun sendButton(button: Char, down: Boolean) = client.sendButton(button, down)
+
+    /** M4: fling velocity from the engine is dp per sender tick; convert to wheel units. */
+    fun startFling(vxDpPerTick: Float, vyDpPerTick: Float) {
+        val thread = sender ?: return
+        val sign = if (Tuning.naturalScroll) 1f else -1f
+        val scale = Tunables.SCROLL_UNITS_PER_DP * Tuning.scrollMultiplier * sign
+        thread.startFling(vxDpPerTick * scale, vyDpPerTick * scale)
+    }
+
+    /** Any new touch cancels inertia instantly (Section 5.4). */
+    fun cancelFling() {
+        sender?.cancelFling()
+    }
+
+    /**
+     * Safety (M4): let go of every button the phone may still be holding. Sent on pause,
+     * when leaving the Pad screen and on disconnect; the server also releases on a real
+     * disconnect or timeout, so a lost link cannot leave a button down.
+     */
+    fun releaseButtons() {
+        client.sendButton('l', false)
+        client.sendButton('r', false)
+        client.sendButton('m', false)
+    }
+
     /**
      * ON_START / ON_STOP (C-13): tell the PC which timeout to use and switch the
      * keepalive rate. With PERFORMANCE_MODE on nothing is stopped; with it off the old
@@ -72,7 +106,8 @@ object ConnectionHolder {
      */
     fun setForeground(value: Boolean) {
         AppVisibility.setForeground(value)
-        client.sendMode(scope, background = !value)
+        if (!value) releaseButtons()
+        client.sendMode(background = !value)
         if (!Tunables.PERFORMANCE_MODE) {
             if (value) startSender() else stopSender()
         }
@@ -90,6 +125,8 @@ object ConnectionHolder {
             return
         }
         if (previous is ConnState.Connected) {
+            releaseButtons()
+            cancelFling()
             stopSender()
         }
     }
@@ -100,7 +137,9 @@ object ConnectionHolder {
         val density = appContext?.resources?.displayMetrics?.density ?: 0f
         touch.clear()
         touch.markLift()
-        sender = SenderThread(udp, touch, density) { ms -> client.updateRtt(ms) }.also {
+        scroll.clear()
+        scroll.reset()
+        sender = SenderThread(udp, touch, scroll, density) { ms -> client.updateRtt(ms) }.also {
             it.start()
         }
     }
@@ -108,6 +147,7 @@ object ConnectionHolder {
     private fun stopSender() {
         val thread = sender
         sender = null
+        thread?.cancelFling()
         thread?.stopSender()
         try {
             thread?.join(SENDER_JOIN_MS)
@@ -116,6 +156,8 @@ object ConnectionHolder {
         }
         touch.clear()
         touch.markLift()
+        scroll.clear()
+        scroll.reset()
     }
 
     private fun startService(pcName: String) {

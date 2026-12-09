@@ -2,8 +2,9 @@
 
 M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat that keeps
 UDP admission open. C-13 adds the phone's `bg` / `fg` messages: after `bg` the heartbeat
-uses the long BG_TIMEOUT_S so a locked phone is not dropped. Button, key, power, stats,
-media and app messages belong to later milestones and are only logged here.
+uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` message
+(l/r/m, down/up); key, power, stats, media and app messages belong to later milestones
+and are only logged here.
 """
 
 from __future__ import annotations
@@ -169,8 +170,12 @@ class ControlServer:
             elif kind == "fg":
                 conn.background = False
                 log.debug("phone %s is in the foreground (session %08x)", conn.ip, conn.session)
+            elif kind == "btn":
+                # M4: b = l/r/m, s = down/up. inject.button is a no-op in --dry-run and
+                # ignores an unknown button, so a bad line cannot crash the session.
+                inject.button(str(message.get("b", "")), message.get("s") == "down")
             else:
-                log.debug("ignoring %r: not part of M1", kind)
+                log.debug("ignoring %r: not part of M4", kind)
 
     async def _heartbeat(self, conn: _Conn) -> None:
         try:

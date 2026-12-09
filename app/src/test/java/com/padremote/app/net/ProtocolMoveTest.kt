@@ -38,6 +38,24 @@ class ProtocolMoveTest {
     }
 
     @Test
+    fun scroll_vector_matches_the_server() {
+        // server/tests/vectors.json: type 2, seq 4660, session 1, dx 120, dy -120.
+        val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
+        Protocol.encodeScroll(buffer, 4660, 1, 120, -120)
+        val bytes = ByteArray(buffer.remaining())
+        buffer.get(bytes)
+        assertEquals("0102341201000000780088ff", hex(bytes))
+    }
+
+    @Test
+    fun scroll_clamps_out_of_range_deltas() {
+        val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
+        Protocol.encodeScroll(buffer, 0, 0, 40000, -40000)
+        assertEquals(32767, buffer.getShort(8).toInt())
+        assertEquals(-32768, buffer.getShort(10).toInt())
+    }
+
+    @Test
     fun header_is_little_endian() {
         val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
         Protocol.encodeMove(buffer, 0x0201, 0x04030201, 1, 2)

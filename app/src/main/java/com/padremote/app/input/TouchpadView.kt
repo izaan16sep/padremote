@@ -7,25 +7,74 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import com.padremote.app.Tunables
 
 /**
- * The trackpad surface (Section 5.1). A plain View inside Compose's AndroidView, so the
- * historical samples are available: every event's whole history is fed to the
- * accumulator, not one point per frame.
+ * The trackpad surface (Section 5.1, M3/M4). A plain View inside Compose's AndroidView,
+ * so the historical samples are available: every event's whole history is fed to the
+ * gesture engine, not one point per frame.
  *
- * M3 follows the first pointer only (C-08): a second finger re-anchors the tracking and
- * produces no delta for that event, so a thumb cannot jerk the cursor.
+ * M4 feeds [GestureEngine] with pointer-count changes and gesture deltas. The engine
+ * decides between cursor movement, two-finger scroll, taps, long-press drag and fling.
+ * The view tracks every pointer by ID and re-anchors on a count change, so a thumb on the
+ * Left button or a second finger on the pad can never jerk the cursor.
  */
 class TouchpadView(context: Context) : View(context) {
 
     var accumulator: TouchAccumulator? = null
+    var scrollAccumulator: ScrollAccumulator? = null
     var onTouchDown: (() -> Unit)? = null
+    var onButton: ((Char, Boolean) -> Unit)? = null
+    var onFling: ((Float, Float) -> Unit)? = null
+    var onCancelFling: (() -> Unit)? = null
 
-    private var activePointerId = MotionEvent.INVALID_POINTER_ID
-    private var lastX = 0f
-    private var lastY = 0f
+    private val sink = object : GestureEngine.Sink {
+        override fun onMove(dxPx: Float, dyPx: Float) {
+            accumulator?.add(dxPx, dyPx)
+        }
+
+        override fun onScroll(dxDp: Float, dyDp: Float) {
+            scrollAccumulator?.add(dxDp, dyDp)
+        }
+
+        override fun onLeftDown() {
+            onButton?.invoke('l', true)
+        }
+
+        override fun onLeftUp() {
+            onButton?.invoke('l', false)
+        }
+
+        override fun onRightDown() {
+            onButton?.invoke('r', true)
+        }
+
+        override fun onRightUp() {
+            onButton?.invoke('r', false)
+        }
+
+        override fun onLongPress() {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+
+        override fun onFling(vxDpPerTick: Float, vyDpPerTick: Float) {
+            this@TouchpadView.onFling?.invoke(vxDpPerTick, vyDpPerTick)
+        }
+    }
+
+    private val engine = GestureEngine(resources.displayMetrics.density, sink)
+    private val longPress = Runnable { engine.tick(SystemClock.uptimeMillis()) }
+
+    private val ids = IntArray(MAX_POINTERS)
+    private val xs = FloatArray(MAX_POINTERS)
+    private val ys = FloatArray(MAX_POINTERS)
+    private var pointerCount = 0
+    private var anchorX = 0f
+    private var anchorY = 0f
     private var hasAnchor = false
     private var pressed = false
     private val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -43,40 +92,49 @@ class TouchpadView(context: Context) : View(context) {
                 requestUnbufferedDispatch(event)
                 accumulator?.markDown()
                 onTouchDown?.invoke()
-                activePointerId = event.getPointerId(0)
-                anchorTo(event, 0)
+                onCancelFling?.invoke()
+                pointerCount = 0
+                addPointer(event, event.actionIndex)
+                engine.pointerCountChanged(1, event.eventTime)
+                reanchor()
                 pressed = true
+                postDelayed(longPress, Tunables.LONGPRESS_MS + LONGPRESS_SLACK_MS)
                 invalidate()
             }
 
-            MotionEvent.ACTION_POINTER_DOWN -> reanchor(event)
-
-            MotionEvent.ACTION_POINTER_UP -> {
-                if (event.getPointerId(event.actionIndex) == activePointerId) {
-                    val next = if (event.actionIndex == 0) 1 else 0
-                    activePointerId = event.getPointerId(next)
-                    anchorTo(event, next)
-                }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                syncPointers(event)
+                addPointer(event, event.actionIndex)
+                engine.pointerCountChanged(pointerCount, event.eventTime)
+                reanchor()
+                removeCallbacks(longPress)
             }
 
             MotionEvent.ACTION_MOVE -> {
-                val index = event.findPointerIndex(activePointerId)
-                if (index < 0) {
-                    hasAnchor = false
-                } else {
-                    for (sample in 0 until event.historySize) {
-                        emit(event.getHistoricalX(index, sample), event.getHistoricalY(index, sample))
-                    }
-                    emit(event.getX(index), event.getY(index))
+                for (sample in 0 until event.historySize) {
+                    feedMove(event, sample)
                 }
+                feedMove(event, -1)
             }
 
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                activePointerId = MotionEvent.INVALID_POINTER_ID
-                hasAnchor = false
-                pressed = false
-                accumulator?.markLift()
-                invalidate()
+            MotionEvent.ACTION_POINTER_UP -> {
+                syncPointers(event)
+                removePointer(event.getPointerId(event.actionIndex))
+                engine.pointerCountChanged(pointerCount, event.eventTime)
+                reanchor()
+            }
+
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPress)
+                updatePointer(event, event.actionIndex)
+                engine.up(event.eventTime)
+                endGesture()
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPress)
+                engine.cancel()
+                endGesture()
             }
         }
         return true
@@ -93,6 +151,15 @@ class TouchpadView(context: Context) : View(context) {
         applyGestureExclusion()
     }
 
+    override fun onDetachedFromWindow() {
+        removeCallbacks(longPress)
+        engine.cancel()
+        accumulator?.markLift()
+        scrollAccumulator?.clear()
+        scrollAccumulator?.reset()
+        super.onDetachedFromWindow()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!pressed) return
@@ -105,30 +172,116 @@ class TouchpadView(context: Context) : View(context) {
         )
     }
 
-    private fun emit(x: Float, y: Float) {
-        if (hasAnchor) {
-            val dx = x - lastX
-            val dy = y - lastY
-            if (dx != 0f || dy != 0f) accumulator?.add(dx, dy)
+    // --- pointer tracking ---
+    private fun addPointer(event: MotionEvent, index: Int) {
+        if (pointerCount >= MAX_POINTERS) return
+        ids[pointerCount] = event.getPointerId(index)
+        xs[pointerCount] = event.getX(index)
+        ys[pointerCount] = event.getY(index)
+        pointerCount++
+    }
+
+    private fun removePointer(id: Int) {
+        var i = 0
+        while (i < pointerCount) {
+            if (ids[i] == id) {
+                for (j in i until pointerCount - 1) {
+                    ids[j] = ids[j + 1]
+                    xs[j] = xs[j + 1]
+                    ys[j] = ys[j + 1]
+                }
+                pointerCount--
+                return
+            }
+            i++
         }
-        lastX = x
-        lastY = y
+    }
+
+    private fun updatePointer(event: MotionEvent, index: Int) {
+        val id = event.getPointerId(index)
+        for (i in 0 until pointerCount) {
+            if (ids[i] == id) {
+                xs[i] = event.getX(index)
+                ys[i] = event.getY(index)
+                return
+            }
+        }
+    }
+
+    private fun syncPointers(event: MotionEvent) {
+        for (i in 0 until pointerCount) {
+            val index = event.findPointerIndex(ids[i])
+            if (index >= 0) {
+                xs[i] = event.getX(index)
+                ys[i] = event.getY(index)
+            }
+        }
+    }
+
+    private fun feedMove(event: MotionEvent, historyIndex: Int) {
+        for (i in 0 until pointerCount) {
+            val index = event.findPointerIndex(ids[i])
+            if (index < 0) continue
+            if (historyIndex >= 0) {
+                xs[i] = event.getHistoricalX(index, historyIndex)
+                ys[i] = event.getHistoricalY(index, historyIndex)
+            } else {
+                xs[i] = event.getX(index)
+                ys[i] = event.getY(index)
+            }
+        }
+        if (pointerCount == 0) return
+
+        val cx = centroidX()
+        val cy = centroidY()
+        if (!hasAnchor) {
+            anchorX = cx
+            anchorY = cy
+            hasAnchor = true
+            return
+        }
+        val dx = cx - anchorX
+        val dy = cy - anchorY
+        if (dx != 0f || dy != 0f) {
+            val t = if (historyIndex >= 0) {
+                event.getHistoricalEventTime(historyIndex)
+            } else {
+                event.eventTime
+            }
+            engine.move(dx, dy, t)
+        }
+        anchorX = cx
+        anchorY = cy
+    }
+
+    private fun centroidX(): Float {
+        if (pointerCount <= 0) return 0f
+        val n = minOf(pointerCount, 2)
+        var sum = 0f
+        for (i in 0 until n) sum += xs[i]
+        return sum / n
+    }
+
+    private fun centroidY(): Float {
+        if (pointerCount <= 0) return 0f
+        val n = minOf(pointerCount, 2)
+        var sum = 0f
+        for (i in 0 until n) sum += ys[i]
+        return sum / n
+    }
+
+    private fun reanchor() {
+        anchorX = centroidX()
+        anchorY = centroidY()
         hasAnchor = true
     }
 
-    private fun anchorTo(event: MotionEvent, index: Int) {
-        lastX = event.getX(index)
-        lastY = event.getY(index)
-        hasAnchor = true
-    }
-
-    private fun reanchor(event: MotionEvent) {
-        val index = event.findPointerIndex(activePointerId)
-        if (index < 0) {
-            hasAnchor = false
-        } else {
-            anchorTo(event, index)
-        }
+    private fun endGesture() {
+        pointerCount = 0
+        hasAnchor = false
+        pressed = false
+        accumulator?.markLift()
+        invalidate()
     }
 
     private fun applyGestureExclusion() {
@@ -141,5 +294,7 @@ class TouchpadView(context: Context) : View(context) {
 
     private companion object {
         const val ROUND_DP = 28f
+        const val MAX_POINTERS = 10
+        const val LONGPRESS_SLACK_MS = 10L
     }
 }

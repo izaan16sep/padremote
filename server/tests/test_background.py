@@ -167,5 +167,38 @@ class ReleaseAllTests(BackgroundTestCase):
                 writer.close()
 
 
+class ButtonMessageTests(BackgroundTestCase):
+    """M4: the phone's `btn` line reaches inject.button with the right state."""
+
+    async def test_btn_down_and_up_are_injected_in_order(self):
+        with mock.patch.object(control.inject, "button", return_value=True) as button:
+            reader, writer, _ = await self.hello()
+            try:
+                writer.write(b'{"t":"btn","b":"l","s":"down"}\n')
+                await writer.drain()
+                writer.write(b'{"t":"btn","b":"l","s":"up"}\n')
+                await writer.drain()
+                self.assertTrue(
+                    await self.wait_for(lambda: button.call_count == 2)
+                )
+                self.assertEqual(
+                    [mock.call("l", True), mock.call("l", False)],
+                    button.call_args_list,
+                )
+            finally:
+                writer.close()
+
+    async def test_unknown_button_is_passed_through_and_ignored_by_inject(self):
+        with mock.patch.object(control.inject, "button", return_value=False) as button:
+            reader, writer, _ = await self.hello()
+            try:
+                writer.write(b'{"t":"btn","b":"x","s":"down"}\n')
+                await writer.drain()
+                self.assertTrue(await self.wait_for(lambda: button.call_count == 1))
+                self.assertEqual(mock.call("x", True), button.call_args)
+            finally:
+                writer.close()
+
+
 if __name__ == "__main__":
     unittest.main()

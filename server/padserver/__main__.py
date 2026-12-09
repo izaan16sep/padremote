@@ -229,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
     pin = args.pin or pairing.new_pin()
     if not args.dry_run:
         inject.init()
+        # M4: a previous hard kill may have left a button down; release once at startup.
+        inject.release_all()
 
     pointer = configure_pointer(args.dry_run)
     performance_lines = [step.line() for step in configure_performance(args.dry_run)]

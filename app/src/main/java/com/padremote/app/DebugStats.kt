@@ -12,6 +12,8 @@ object DebugStats {
     @Volatile var sendHz: Int = 0
     @Volatile var lastDx: Int = 0
     @Volatile var lastDy: Int = 0
+    @Volatile var lastScrollX: Int = 0
+    @Volatile var lastScrollY: Int = 0
     @Volatile var session: Int = 0
     @Volatile var wifiLockHeld: Boolean = false
 }

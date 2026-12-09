@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.DatagramChannel
 
 /**
- * The one UDP socket for this session (C-07): MOVE and PING share it and share one
+ * The one UDP socket for this session (C-07): MOVE, SCROLL and PING share it and share one
  * `seq` counter, so the server's per-session "is this newer?" check never sees two
  * counter families. Only the sender thread may call these methods.
  *
@@ -33,6 +33,12 @@ class UdpSender(host: String, port: Int, val session: Int) {
 
     fun sendMove(dx: Int, dy: Int) {
         Protocol.encodeMove(sendBuffer, seq, session, dx, dy)
+        seq = (seq + 1) and 0xFFFF
+        write()
+    }
+
+    fun sendScroll(dx: Int, dy: Int) {
+        Protocol.encodeScroll(sendBuffer, seq, session, dx, dy)
         seq = (seq + 1) and 0xFFFF
         write()
     }
