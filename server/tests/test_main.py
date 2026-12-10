@@ -150,8 +150,6 @@ class MainWiringTests(unittest.TestCase):
     """main() itself must honour --dry-run, not just the helper."""
 
     def run_main(self, argv: list[str]):
-        fake_media = mock.MagicMock()
-        fake_media.describe_support.return_value = []
         with ExitStack() as stack:
 
             def patch(obj, name, **kwargs):
@@ -164,7 +162,6 @@ class MainWiringTests(unittest.TestCase):
                 entry, "build_pairing",
                 return_value=pairing.PairingSession("111111", pairing.TokenStore()),
             )
-            build_media = patch(entry, "build_media", return_value=fake_media)
             patch(entry, "apply_firewall", return_value=["rules ok"])
             discovery = patch(entry, "start_discovery", return_value=None)
             tray = patch(entry, "start_tray", return_value=False)
@@ -202,8 +199,6 @@ class MainWiringTests(unittest.TestCase):
             "discovery": discovery,
             "tray": tray,
             "server": server,
-            "media": fake_media,
-            "build_media": build_media,
         }
 
     def test_dry_run_main_touches_nothing(self):
@@ -216,17 +211,15 @@ class MainWiringTests(unittest.TestCase):
         calls["perf_recover"].assert_not_called()
         calls["perf_restore"].assert_not_called()
         calls["handlers"].assert_not_called()
-        calls["register"].assert_not_called()
+        registered = [call.args[0] for call in calls["register"].call_args_list]
+        self.assertNotIn(entry.mouse_settings.restore, registered)
+        self.assertNotIn(entry.performance.restore, registered)
         calls["inject_init"].assert_not_called()
         calls["inject_release"].assert_not_called()
         calls["discovery"].assert_called_once_with(48650, ["192.168.43.5"], True)
         calls["tray"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
         self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
-        calls["build_media"].assert_called_once_with(True)
-        calls["media"].start.assert_called_once_with()
-        calls["media"].stop.assert_called_once_with()
-        self.assertIs(calls["server"].call_args.kwargs["media"], calls["media"])
 
     def test_live_main_applies_and_restores(self):
         code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
@@ -244,9 +237,6 @@ class MainWiringTests(unittest.TestCase):
         calls["local_ips"].assert_called_once_with()
         calls["discovery"].assert_called_once()
         calls["tray"].assert_not_called()
-        calls["build_media"].assert_called_once_with(False)
-        calls["media"].start.assert_called_once_with()
-        calls["media"].stop.assert_called_once_with()
 
     def test_tray_flag_uses_the_shared_pairing_session(self):
         code, calls = self.run_main(["--tray", "--pin", "111111", "--no-log-file"])

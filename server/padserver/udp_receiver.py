@@ -140,7 +140,7 @@ class UdpReceiver(threading.Thread):
         self.stats = PacketStats()
         self.ready = threading.Event()
         self.bound_port = 0
-        self._stop = threading.Event()
+        self._stop_event = threading.Event()
         self._sock: socket.socket | None = None
         self._dx = 0
         self._dy = 0
@@ -156,7 +156,7 @@ class UdpReceiver(threading.Thread):
         self.filters.clear(session)
 
     def stop(self) -> None:
-        self._stop.set()
+        self._stop_event.set()
         sock = self._sock
         if sock is not None:
             try:
@@ -176,11 +176,11 @@ class UdpReceiver(threading.Thread):
             self.ready.set()
             log.info("UDP listening on %s:%d", self.host, self.bound_port)
 
-            while not self._stop.is_set():
+            while not self._stop_event.is_set():
                 try:
                     data, addr = sock.recvfrom(config.MAX_DATAGRAM)
                 except OSError as exc:
-                    if self._stop.is_set():
+                    if self._stop_event.is_set():
                         break
                     if getattr(exc, "winerror", None) == WSAEMSGSIZE:
                         self.stats.invalid += 1

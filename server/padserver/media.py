@@ -1,478 +1,319 @@
-"""Now playing and PC volume (Section 4.2 `now` / `media`, Section 7.3, M8).
-
-Every Windows package is optional. Without the winrt media packages the Now tab says
-"Nothing playing"; without pycaw the volume controls do nothing. A missing package is a
-plain note in the console, never a failed start.
-
-Nothing here touches the asyncio event loop in a blocking way: one worker thread owns the
-Windows calls and publishes an immutable snapshot, and `poll()` returns it instantly.
-The phone sends only fixed intent names or a volume/position number (rule 8); no path,
-command or shell is ever involved.
-"""
+"""Windows media-session access and change-filtered TCP payloads (M8)."""
 
 from __future__ import annotations
 
 import asyncio
-import datetime
+import base64
 import logging
-import queue
-import threading
-import time
 from dataclasses import dataclass
-from typing import Any
+from io import BytesIO
 
-from . import config, mediaart
+from . import config
 
 log = logging.getLogger(__name__)
 
-_MISSING = object()
-
-
-def _import(name: str) -> Any:
-    """Import an optional package, or return None. Never raises."""
-    try:
-        return __import__(name, fromlist=["*"])
-    except ImportError:
-        return None
-    except Exception:  # a broken install must not stop the server either
-        log.debug("could not import %s", name, exc_info=True)
-        return None
-
-
-def _ms(value: object) -> int:
-    """A winrt TimeSpan (datetime.timedelta) as whole milliseconds."""
-    try:
-        return max(0, int(value.total_seconds() * 1000))  # type: ignore[union-attr]
-    except Exception:
-        return 0
-
-
-def _percent(value: object) -> int:
-    try:
-        return max(0, min(100, int(round(float(value)))))  # type: ignore[arg-type]
-    except Exception:
-        return 0
+MEDIA_ACTIONS = {
+    "playpause", "next", "prev", "mute", "volup", "voldown", "seek", "volume",
+}
 
 
 @dataclass(frozen=True)
-class NowSnapshot:
-    """One immutable now-playing reading. `art` is base64 JPEG, not raw bytes."""
-
-    track: str = ""
-    title: str = ""
-    artist: str = ""
-    status: str = "none"       # none / playing / paused / stopped
-    pos_ms: int = 0
-    dur_ms: int = 0
-    vol: int = 0
-    mute: bool = False
-    art: str | None = None
-    art_token: int = 0
+class MediaSnapshot:
+    title: str
+    artist: str
+    album: str
+    status: str
+    position_ms: int
+    duration_ms: int
+    volume: int | None
+    track_id: str
 
 
-class MediaProvider:
-    def __init__(
-        self,
-        control: Any = _MISSING,
-        streams: Any = _MISSING,
-        pycaw_module: Any = _MISSING,
-        comtypes_module: Any = _MISSING,
-        image_module: Any = _MISSING,
-        dry_run: bool = False,
-    ) -> None:
-        # `_MISSING` means "go and look for the real package"; tests pass fakes or None.
-        self._control = (
-            _import("winrt.windows.media.control") if control is _MISSING else control
-        )
-        self._streams = (
-            _import("winrt.windows.storage.streams") if streams is _MISSING else streams
-        )
-        self._pycaw = (
-            _import("pycaw.pycaw") if pycaw_module is _MISSING else pycaw_module
-        )
-        self._comtypes = (
-            _import("comtypes") if comtypes_module is _MISSING else comtypes_module
-        )
-        self._image = mediaart.load_image() if image_module is _MISSING else image_module
-        self.dry_run = dry_run
+def _time_ms(value: object) -> int:
+    if hasattr(value, "total_seconds"):
+        return max(0, int(value.total_seconds() * 1000))
+    if isinstance(value, int):
+        return max(0, value // 10_000)
+    return 0
 
-        self._endpoint: Any = None
-        self._com_ready = False
-        self._session: Any = None
-        self._art_track = ""
-        self._art_b64: str | None = None
-        self._art_token = 0
 
-        self._lock = threading.Lock()
-        self._snapshot = NowSnapshot()
-        self._queue: queue.Queue[tuple[str, object]] = queue.Queue()
-        self._stop = threading.Event()
-        self._thread: threading.Thread | None = None
-        self._manager_failed = False
+def compress_album_art(source: bytes, image_module=None) -> bytes | None:
+    """Return a small JPEG, or None when the image cannot be safely converted."""
+    if not source:
+        return None
+    if image_module is None:
+        try:
+            from PIL import Image as image_module
+        except ImportError:
+            return None
+    try:
+        image = image_module.open(BytesIO(source))
+        image.thumbnail((config.MEDIA_ART_DIMENSION, config.MEDIA_ART_DIMENSION))
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        while image.width > 0 and image.height > 0:
+            for quality in config.MEDIA_ART_QUALITIES:
+                output = BytesIO()
+                image.save(output, format="JPEG", quality=quality, optimize=True)
+                result = output.getvalue()
+                if len(result) <= config.MEDIA_ART_MAX_BYTES:
+                    return result
+            size = (
+                max(1, int(image.width * config.MEDIA_ART_SCALE)),
+                max(1, int(image.height * config.MEDIA_ART_SCALE)),
+            )
+            if size == image.size:
+                return None
+            image = image.resize(
+                size,
+                image_module.Resampling.LANCZOS,
+            )
+        return None
+    except (OSError, ValueError):
+        log.warning("Could not convert the current player's album art to a small JPEG.")
+        return None
 
-    # --- what is available ---
+
+class WindowsMediaBackend:
+    """All WinRT and pycaw access is invoked by ControlServer's media worker."""
+
+    def __init__(self) -> None:
+        self._control = None
+        self._audio_utilities = None
+        self._comtypes = None
+        self._image = None
+        self._session = None
+        self._missing: list[str] = []
+        self._logged_errors: set[str] = set()
+
+        try:
+            from winrt.windows.media import control
+
+            self._control = control
+        except ImportError:
+            self._missing.append("Windows media controls are unavailable (install winrt-Windows.Media.Control).")
+        try:
+            from pycaw.pycaw import AudioUtilities
+            import comtypes
+
+            self._audio_utilities = AudioUtilities
+            self._comtypes = comtypes
+        except ImportError:
+            self._missing.append("PC volume controls are unavailable (install pycaw and comtypes).")
+        try:
+            from PIL import Image
+
+            self._image = Image
+        except ImportError:
+            self._missing.append("Album art is unavailable (install pillow).")
+
     def describe_support(self) -> list[str]:
-        lines: list[str] = []
+        return list(self._missing)
+
+    def snapshot(self) -> MediaSnapshot | None:
         if self._control is None:
-            lines.append(
-                "Now playing needs the winrt-Windows.Media.Control packages "
-                "(pip install -r requirements.txt); the Now tab will say Nothing playing"
-            )
-        if self._control is not None and self._streams is None:
-            lines.append("Album art needs winrt-Windows.Storage.Streams; it will be left out")
-        if self._image is None:
-            lines.append(
-                "Album art needs the 'pillow' package (pip install pillow); it will be left out"
-            )
-        if self._pycaw is None:
-            lines.append(
-                "The volume slider needs the 'pycaw' package (pip install pycaw); "
-                "it will do nothing"
-            )
-        return lines
-
-    # --- lifecycle ---
-    def start(self) -> None:
-        if self._thread is not None or (self._control is None and self._pycaw is None):
-            return
-        self._thread = threading.Thread(target=self._run, name="media", daemon=True)
-        self._thread.start()
-
-    def stop(self) -> None:
-        self._stop.set()
-        thread, self._thread = self._thread, None
-        if thread is not None:
-            thread.join(timeout=1.0)
-
-    def poll(self) -> NowSnapshot:
-        """The latest reading, instantly. Never performs a Windows call."""
-        with self._lock:
-            return self._snapshot
-
-    def submit(self, kind: str, value: object = None) -> bool:
-        """Queue one intent for the worker thread. False when it cannot be performed."""
-        if self.dry_run or kind not in ("action", "vol", "seek"):
-            return False
-        self._queue.put((kind, value))
-        return True
-
-    def read_once(self) -> NowSnapshot:
-        """One synchronous sample (tests and the first banner). Safe before `start()`."""
-        loop = asyncio.new_event_loop()
+            return self._nothing_playing()
         try:
-            manager = self._request_manager(loop)
-            self._drain_actions(loop)
-            snapshot = self._read(loop, manager)
-            self._publish(snapshot)
-            return snapshot
-        finally:
-            loop.close()
-
-    # --- worker thread ---
-    def _run(self) -> None:
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        manager = None
-        retry_at = 0.0
-        try:
-            while not self._stop.is_set():
-                if self._control is not None and manager is None:
-                    if time.monotonic() >= retry_at:
-                        manager = self._request_manager(loop)
-                        retry_at = time.monotonic() + config.MEDIA_RETRY_S
-                self._drain_actions(loop)
-                self._publish(self._read(loop, manager))
-                self._stop.wait(config.MEDIA_SAMPLE_S)
-        finally:
-            self._session = None
-            try:
-                loop.close()
-            except Exception:
-                log.debug("media loop close failed", exc_info=True)
-
-    def _publish(self, snapshot: NowSnapshot) -> None:
-        with self._lock:
-            self._snapshot = snapshot
-
-    def _request_manager(self, loop: asyncio.AbstractEventLoop) -> Any:
-        if self._control is None:
-            return None
-        try:
-            manager = loop.run_until_complete(
-                self._control.GlobalSystemMediaTransportControlsSessionManager.request_async()
-            )
-            if self._manager_failed:
-                log.info("media session is available again")
-                self._manager_failed = False
-            return manager
+            return asyncio.run(self._read_snapshot())
         except Exception as exc:
-            if not self._manager_failed:
-                log.info("the Windows media session is unavailable (%s)", exc)
-                self._manager_failed = True
+            self._log_once("read", "Could not read the Windows media session: %s", exc)
             return None
 
-    # --- reading ---
-    def _read(self, loop: asyncio.AbstractEventLoop, manager: Any) -> NowSnapshot:
-        vol, mute = self._volume_state()
-        if manager is None:
-            return NowSnapshot(vol=vol, mute=mute)
-
-        try:
-            session = manager.get_current_session()
-        except Exception:
-            log.debug("could not read the current media session", exc_info=True)
-            session = None
+    async def _read_snapshot(self) -> MediaSnapshot | None:
+        manager = await self._control.GlobalSystemMediaTransportControlsSessionManager.request_async()
+        session = manager.get_current_session()
         self._session = session
-
         if session is None:
-            self._art_track, self._art_b64 = "", None
-            return NowSnapshot(vol=vol, mute=mute)
-
-        try:
-            snapshot = loop.run_until_complete(self._gather(session))
-        except Exception:
-            log.debug("could not read now playing", exc_info=True)
-            snapshot = NowSnapshot(status="none")
-        return NowSnapshot(
-            track=snapshot.track,
-            title=snapshot.title,
-            artist=snapshot.artist,
-            status=snapshot.status,
-            pos_ms=snapshot.pos_ms,
-            dur_ms=snapshot.dur_ms,
-            vol=vol,
-            mute=mute,
-            art=snapshot.art,
-            art_token=snapshot.art_token,
-        )
-
-    async def _gather(self, session: Any) -> NowSnapshot:
+            return self._nothing_playing()
         props = await session.try_get_media_properties_async()
-        title = str(getattr(props, "title", "") or "")
-        artist = str(getattr(props, "artist", "") or "")
-        album = str(getattr(props, "album_title", "") or "")
-        track = f"{title}\x00{artist}\x00{album}"
-
-        status = _status_name(session.get_playback_info().playback_status)
-        if status == "none":
-            return NowSnapshot(status="none")
-
+        playback = session.get_playback_info()
         timeline = session.get_timeline_properties()
-        pos_ms = _ms(getattr(timeline, "position", None))
-        dur_ms = _ms(getattr(timeline, "end_time", None))
-
-        if track != self._art_track or self._art_b64 is None:
-            if track != self._art_track:
-                self._art_b64 = None
-            raw = await self._thumbnail(getattr(props, "thumbnail", None))
-            if raw:
-                encoded = mediaart.encode_jpeg(
-                    raw,
-                    config.MEDIA_ART_MAX_BYTES,
-                    config.MEDIA_ART_MAX_PX,
-                    self._image,
-                )
-                if encoded:
-                    self._art_b64 = encoded
-                    self._art_token += 1
-            self._art_track = track
-
-        return NowSnapshot(
-            track=track,
+        raw_status = getattr(playback.playback_status, "name", str(playback.playback_status))
+        status_name = raw_status.rsplit(".", 1)[-1].lower()
+        status = "playing" if status_name.endswith("playing") else (
+            "paused" if status_name.endswith("paused") else "stopped"
+        )
+        start_ms = _time_ms(timeline.start_time)
+        end_ms = _time_ms(timeline.end_time)
+        title = props.title or ""
+        artist = props.artist or ""
+        album = props.album_title or ""
+        source_id = session.source_app_user_model_id or ""
+        return MediaSnapshot(
             title=title,
             artist=artist,
+            album=album,
             status=status,
-            pos_ms=pos_ms,
-            dur_ms=dur_ms,
-            art=self._art_b64,
-            art_token=self._art_token,
+            position_ms=max(0, _time_ms(timeline.position) - start_ms),
+            duration_ms=max(0, end_ms - start_ms),
+            volume=self._read_volume(),
+            track_id="\0".join(
+                (source_id, title, artist, album, str(props.track_number or ""))
+            ),
         )
 
-    async def _thumbnail(self, reference: Any) -> bytes | None:
-        if reference is None or self._streams is None:
-            return None
-        try:
-            stream = await reference.open_read_async()
-            size = int(stream.size)
-            if size <= 0 or size > config.MEDIA_ART_SOURCE_MAX_BYTES:
-                return None
-            reader = self._streams.DataReader(stream)
-            await reader.load_async(size)
-            data = bytes(reader.read_buffer(size))
-            try:
-                reader.close()
-            except Exception:
-                pass
-            return data
-        except Exception:
-            log.debug("album art could not be read", exc_info=True)
-            return None
-
-    # --- volume (pycaw) ---
-    def _volume_state(self) -> tuple[int, bool]:
-        endpoint = self._volume_endpoint()
-        if endpoint is None:
-            return 0, False
-        try:
-            value = _percent(endpoint.GetMasterVolumeLevelScalar() * 100)
-            return value, bool(endpoint.GetMute())
-        except Exception:
-            self._endpoint = None
-            return 0, False
-
-    def _volume_endpoint(self) -> Any:
-        if self._endpoint is not None:
-            return self._endpoint
-        if self._pycaw is None:
-            return None
-        if self._comtypes is not None and not self._com_ready:
-            try:
-                self._comtypes.CoInitialize()
-            except Exception:
-                log.debug("CoInitialize failed", exc_info=True)
-            self._com_ready = True
-        try:
-            device = self._pycaw.AudioUtilities.GetSpeakers()
-            self._endpoint = device.EndpointVolume
-        except Exception:
-            log.info("the PC volume is not available (%s)", "pycaw could not open the speakers")
-            self._endpoint = None
-        return self._endpoint
-
-    # --- actions ---
-    def _drain_actions(self, loop: asyncio.AbstractEventLoop) -> None:
-        while True:
-            try:
-                kind, value = self._queue.get_nowait()
-            except queue.Empty:
-                return
-            try:
-                self._apply(loop, kind, value)
-            except Exception:
-                log.warning("media action %s failed", kind, exc_info=True)
-
-    def _apply(self, loop: asyncio.AbstractEventLoop, kind: str, value: object) -> None:
-        if kind == "vol":
-            self._set_volume(int(value))  # type: ignore[arg-type]
-            return
-        if kind == "seek":
-            self._seek(loop, int(value))  # type: ignore[arg-type]
-            return
-
-        action = str(value)
-        if action == "mute":
-            self._toggle_mute()
-            return
-        if action in ("volup", "voldown"):
-            current, _ = self._volume_state()
-            step = config.MEDIA_VOLUME_STEP
-            self._set_volume(current + step if action == "volup" else current - step)
-            return
-
+    async def _read_art(self) -> bytes | None:
         session = self._session
-        if session is None:
-            return
-        if action == "playpause":
-            loop.run_until_complete(session.try_toggle_play_pause_async())
-        elif action == "next":
-            loop.run_until_complete(session.try_skip_next_async())
-        elif action == "prev":
-            loop.run_until_complete(session.try_skip_previous_async())
+        if session is None or self._image is None:
+            return None
+        props = await session.try_get_media_properties_async()
+        thumbnail = props.thumbnail
+        if thumbnail is None:
+            return None
+        stream = await thumbnail.open_read_async()
+        size = min(int(stream.size), config.MEDIA_SOURCE_ART_MAX_BYTES)
+        if size <= 0:
+            return None
+        from winrt.windows.storage.streams import DataReader
 
-    def _set_volume(self, value: int) -> None:
-        endpoint = self._volume_endpoint()
-        if endpoint is None:
-            return
-        endpoint.SetMasterVolumeLevelScalar(_percent(value) / 100.0, None)
+        reader = DataReader(stream)
+        await reader.load_async(size)
+        raw = bytearray(size)
+        reader.read_bytes(raw)
+        reader.close()
+        return compress_album_art(bytes(raw), self._image)
 
-    def _toggle_mute(self) -> None:
-        endpoint = self._volume_endpoint()
-        if endpoint is None:
-            return
-        endpoint.SetMute(not bool(endpoint.GetMute()), None)
+    def album_art(self) -> bytes | None:
+        if self._control is None or self._image is None:
+            return None
+        try:
+            return asyncio.run(self._read_art())
+        except Exception as exc:
+            self._log_once("art", "Could not read the current player's album art: %s", exc)
+            return None
 
-    def _seek(self, loop: asyncio.AbstractEventLoop, target_ms: int) -> None:
-        session = self._session
-        if session is None:
-            return
-        duration = self.poll().dur_ms
-        target = max(0, min(target_ms, duration)) if duration > 0 else max(0, target_ms)
-        loop.run_until_complete(
-            session.try_change_playback_position_async(
-                datetime.timedelta(milliseconds=target)
-            )
-        )
-
-
-def _status_name(value: object) -> str:
-    name = getattr(value, "name", "")
-    name = str(name).upper()
-    if name == "PLAYING":
-        return "playing"
-    if name in ("PAUSED", "OPENED", "CHANGING"):
-        return "paused"
-    if name == "STOPPED":
-        return "stopped"
-    return "none"
-
-
-def handle_command(provider: MediaProvider | None, message: dict) -> bool:
-    """Validate one `media` line and queue its intent. Never raises."""
-    if provider is None:
-        return False
-    if "seek" in message:
-        value = message.get("seek")
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+    def perform(self, action: str, value: int | None = None) -> bool:
+        if action not in MEDIA_ACTIONS:
             return False
-        return provider.submit("seek", value)
-    if "vol" in message:
-        value = message.get("vol")
-        if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 100:
+        if action in {"mute", "volup", "voldown", "volume"}:
+            return self._perform_volume(action, value)
+        if self._control is None:
             return False
-        return provider.submit("vol", value)
-    action = message.get("a")
-    if isinstance(action, str) and action in config.MEDIA_ACTIONS:
-        return provider.submit("action", action)
-    return False
+        try:
+            return asyncio.run(self._perform_session(action, value))
+        except Exception as exc:
+            self._log_once("control", "Could not control the current media player: %s", exc)
+            return False
+
+    async def _perform_session(self, action: str, value: int | None) -> bool:
+        manager = await self._control.GlobalSystemMediaTransportControlsSessionManager.request_async()
+        session = manager.get_current_session()
+        if session is None:
+            return False
+        methods = {
+            "playpause": session.try_toggle_play_pause_async,
+            "next": session.try_skip_next_async,
+            "prev": session.try_skip_previous_async,
+        }
+        if action == "seek":
+            if value is None:
+                return False
+            result = await session.try_change_playback_position_async(value * 10_000)
+        else:
+            method = methods.get(action)
+            if method is None:
+                return False
+            result = await method()
+        return result is not False
+
+    def _perform_volume(self, action: str, value: int | None) -> bool:
+        if self._audio_utilities is None or self._comtypes is None:
+            return False
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+            if action == "mute":
+                endpoint.SetMute(not bool(endpoint.GetMute()), None)
+            elif action == "volup" or action == "voldown":
+                current = float(endpoint.GetMasterVolumeLevelScalar())
+                change = config.MEDIA_VOLUME_STEP
+                level = current + change if action == "volup" else current - change
+                endpoint.SetMasterVolumeLevelScalar(min(1.0, max(0.0, level)), None)
+            elif value is not None:
+                endpoint.SetMasterVolumeLevelScalar(min(100, max(0, value)) / 100.0, None)
+            else:
+                return False
+            return True
+        except Exception as exc:
+            self._log_once("volume", "Could not change PC volume: %s", exc)
+            return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def _read_volume(self) -> int | None:
+        if self._audio_utilities is None or self._comtypes is None:
+            return None
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+            return min(100, max(0, round(endpoint.GetMasterVolumeLevelScalar() * 100)))
+        except Exception as exc:
+            self._log_once("volume", "Could not read PC volume: %s", exc)
+            return None
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def _nothing_playing(self) -> MediaSnapshot:
+        self._session = None
+        return MediaSnapshot("", "", "", "stopped", 0, 0, self._read_volume(), "")
+
+    def _log_once(self, key: str, message: str, error: Exception) -> None:
+        if key not in self._logged_errors:
+            log.warning(message, error)
+            self._logged_errors.add(key)
 
 
-class MediaStreamer:
-    """One `now` push loop per control connection (Section 4.2, M8)."""
+class MediaPublisher:
+    """Builds only meaningful `now` updates; art is sent only when the track changes."""
 
-    def __init__(self, provider: MediaProvider, send: Any) -> None:
+    def __init__(self, provider) -> None:
         self.provider = provider
-        self.send = send
+        self._last: MediaSnapshot | None = None
 
-    async def run(self) -> None:
-        last_track: str | None = None
-        last_art = 0
-        last_state: tuple[str, int, bool] | None = None
-        last_pos = 0.0
-        while True:
-            snap = self.provider.poll()
-            now = time.monotonic()
-            track_changed = snap.track != last_track
-            state = (snap.status, snap.vol, snap.mute)
-            changed = track_changed or state != last_state or snap.art_token != last_art
-            pos_due = snap.status == "playing" and now - last_pos >= config.MEDIA_POSITION_S
+    def poll(self, now_visible: bool) -> dict | None:
+        current = self.provider.snapshot()
+        if current is None:
+            current = MediaSnapshot("", "", "", "stopped", 0, 0, None, "")
+        track_changed = self._last is None or current.track_id != self._last.track_id
+        state_changed = self._last is None or (
+            current.title,
+            current.artist,
+            current.album,
+            current.status,
+            current.duration_ms,
+            current.volume,
+        ) != (
+            self._last.title,
+            self._last.artist,
+            self._last.album,
+            self._last.status,
+            self._last.duration_ms,
+            self._last.volume,
+        )
+        send_position = now_visible and current.status == "playing"
+        self._last = current
+        if not track_changed and not state_changed and not send_position:
+            return None
 
-            if changed or pos_due:
-                message = {
-                    "t": "now",
-                    "title": snap.title,
-                    "artist": snap.artist,
-                    "status": snap.status,
-                    "pos": snap.pos_ms,
-                    "dur": snap.dur_ms,
-                    "vol": snap.vol,
-                    "mute": snap.mute,
-                }
-                if snap.art is not None and (track_changed or snap.art_token != last_art):
-                    message["art"] = snap.art
-                await self.send(message)
-                last_track = snap.track
-                last_state = state
-                last_art = snap.art_token
-                last_pos = now
-
-            await asyncio.sleep(config.MEDIA_PUSH_S)
+        message = {
+            "t": "now",
+            "title": current.title or "Nothing playing",
+            "artist": current.artist,
+            "status": current.status,
+            "pos": current.position_ms,
+            "dur": current.duration_ms,
+            "vol": current.volume,
+        }
+        if track_changed:
+            artwork = self.provider.album_art() if current.track_id else None
+            if artwork and len(artwork) <= config.MEDIA_ART_MAX_BYTES:
+                message["art"] = base64.b64encode(artwork).decode("ascii")
+            else:
+                message["art"] = None
+        return message

@@ -1,326 +1,285 @@
-"""M8: the Windows media session is faked; no real player, speaker or WinRT call is made."""
+"""M8 media payloads and controls; every Windows, WinRT and audio call is faked."""
 
 from __future__ import annotations
 
 import asyncio
 import base64
-import io
+import threading
 import unittest
-from datetime import timedelta
+from io import BytesIO
 from types import SimpleNamespace
 from unittest import mock
 
-from padserver import config, media, mediaart
+from padserver import config, control, media
+from tests.apps_fakes import FakeAppCatalog
 
-
-class FakeStatus:
-    def __init__(self, name: str) -> None:
-        self.name = name
-
-
-class FakeTimeline:
-    def __init__(self, position_s: float, duration_s: float) -> None:
-        self.position = timedelta(seconds=position_s)
-        self.end_time = timedelta(seconds=duration_s)
-
-
-class FakeProperties:
-    def __init__(self, title="", artist="", album="", thumbnail=None) -> None:
-        self.title = title
-        self.artist = artist
-        self.album_title = album
-        self.thumbnail = thumbnail
-
-
-class FakeSession:
-    def __init__(self, props=None, status="PLAYING", position_s=12, duration_s=180) -> None:
-        self.props = props or FakeProperties("Song", "Band", "Album")
-        self.status = status
-        self.position_s = position_s
-        self.duration_s = duration_s
-        self.calls: list[str] = []
-        self.seeks: list[float] = []
-
-    async def try_get_media_properties_async(self):
-        return self.props
-
-    def get_playback_info(self):
-        return SimpleNamespace(playback_status=FakeStatus(self.status))
-
-    def get_timeline_properties(self):
-        return FakeTimeline(self.position_s, self.duration_s)
-
-    async def try_toggle_play_pause_async(self):
-        self.calls.append("playpause")
-
-    async def try_skip_next_async(self):
-        self.calls.append("next")
-
-    async def try_skip_previous_async(self):
-        self.calls.append("prev")
-
-    async def try_change_playback_position_async(self, position):
-        self.seeks.append(position.total_seconds())
-
-
-class FakeManager:
-    def __init__(self, session) -> None:
-        self.session = session
-
-    def get_current_session(self):
-        return self.session
-
-
-def fake_control(session):
-    class Manager:
-        @staticmethod
-        async def request_async():
-            return FakeManager(session)
-
-    return SimpleNamespace(GlobalSystemMediaTransportControlsSessionManager=Manager)
-
-
-class FakeStream:
-    def __init__(self, data: bytes) -> None:
-        self.size = len(data)
-        self.data = data
-
-
-class FakeReference:
-    def __init__(self, data: bytes) -> None:
-        self.data = data
-
-    async def open_read_async(self):
-        return FakeStream(self.data)
-
-
-class FakeReader:
-    def __init__(self, stream) -> None:
-        self.stream = stream
-
-    async def load_async(self, size):
-        return size
-
-    def read_buffer(self, size):
-        return self.stream.data
-
-    def close(self):
-        pass
-
-
-class FakeEndpoint:
-    def __init__(self) -> None:
-        self.scalar = 0.5
-        self.muted = False
-        self.writes: list[float] = []
-
-    def GetMasterVolumeLevelScalar(self):
-        return self.scalar
-
-    def SetMasterVolumeLevelScalar(self, value, _context):
-        self.scalar = value
-        self.writes.append(value)
-
-    def GetMute(self):
-        return self.muted
-
-    def SetMute(self, value, _context):
-        self.muted = value
-
-
-def fake_pycaw(endpoint):
-    return SimpleNamespace(
-        AudioUtilities=SimpleNamespace(
-            GetSpeakers=lambda: SimpleNamespace(EndpointVolume=endpoint)
-        )
-    )
-
-
-def png_bytes() -> bytes:
+try:
     from PIL import Image
-
-    image = Image.new("RGB", (600, 600), (180, 20, 30))
-    out = io.BytesIO()
-    image.save(out, "PNG")
-    return out.getvalue()
+except ImportError:
+    Image = None
 
 
-_UNSET = object()
-
-
-def build(session=None, endpoint=None, image=_UNSET, dry_run=False):
-    return media.MediaProvider(
-        control=fake_control(session),
-        streams=SimpleNamespace(DataReader=FakeReader),
-        pycaw_module=fake_pycaw(endpoint or FakeEndpoint()),
-        comtypes_module=None,
-        image_module=mediaart.load_image() if image is _UNSET else image,
-        dry_run=dry_run,
+def snapshot(
+    title="Song",
+    artist="Artist",
+    album="Album",
+    status="playing",
+    position_ms=1000,
+    duration_ms=180000,
+    volume=35,
+    track_id="track-1",
+):
+    return media.MediaSnapshot(
+        title, artist, album, status, position_ms, duration_ms, volume, track_id
     )
-
-
-class NowPlayingTests(unittest.TestCase):
-    def test_nothing_playing_is_graceful(self):
-        provider = build(session=None)
-
-        snapshot = provider.read_once()
-
-        self.assertEqual(snapshot.status, "none")
-        self.assertEqual(snapshot.title, "")
-        self.assertEqual(snapshot.vol, 50)
-
-    def test_playing_track_fields(self):
-        provider = build(FakeSession())
-
-        snapshot = provider.read_once()
-
-        self.assertEqual(snapshot.title, "Song")
-        self.assertEqual(snapshot.artist, "Band")
-        self.assertEqual(snapshot.status, "playing")
-        self.assertEqual(snapshot.pos_ms, 12_000)
-        self.assertEqual(snapshot.dur_ms, 180_000)
-
-    def test_paused_and_stopped_map_to_plain_states(self):
-        self.assertEqual(build(FakeSession(status="PAUSED")).read_once().status, "paused")
-        self.assertEqual(build(FakeSession(status="STOPPED")).read_once().status, "stopped")
-        self.assertEqual(build(FakeSession(status="CLOSED")).read_once().status, "none")
-
-    def test_album_art_is_a_small_jpeg(self):
-        session = FakeSession(props=FakeProperties("Song", "Band", "Album", FakeReference(png_bytes())))
-        provider = build(session)
-
-        snapshot = provider.read_once()
-
-        self.assertIsNotNone(snapshot.art)
-        raw = base64.b64decode(snapshot.art)
-        self.assertTrue(raw.startswith(b"\xff\xd8"))          # JPEG start-of-image
-        self.assertLessEqual(len(raw), config.MEDIA_ART_MAX_BYTES)
-        self.assertEqual(snapshot.art_token, 1)
-
-    def test_art_token_only_changes_when_the_track_changes(self):
-        session = FakeSession(props=FakeProperties("Song", "Band", "Album", FakeReference(png_bytes())))
-        provider = build(session)
-        first = provider.read_once()
-        second = provider.read_once()
-        session.props.title = "Other song"
-        third = provider.read_once()
-
-        self.assertEqual(first.art_token, second.art_token)
-        self.assertGreater(third.art_token, second.art_token)
-
-    def test_art_is_left_out_without_pillow(self):
-        session = FakeSession(props=FakeProperties("Song", "Band", "Album", FakeReference(b"not an image")))
-        provider = build(session, image=None)
-
-        self.assertIsNone(provider.read_once().art)
-
-
-class MediaActionTests(unittest.TestCase):
-    def test_playpause_next_and_previous(self):
-        session = FakeSession()
-        provider = build(session)
-
-        provider.read_once()
-        for action in ("playpause", "next", "prev"):
-            self.assertTrue(provider.submit("action", action))
-            provider.read_once()
-
-        self.assertEqual(session.calls, ["playpause", "next", "prev"])
-
-    def test_volume_and_mute(self):
-        endpoint = FakeEndpoint()
-        provider = build(FakeSession(), endpoint=endpoint)
-        provider.read_once()
-
-        provider.submit("vol", 42)
-        provider.read_once()
-        self.assertAlmostEqual(endpoint.writes[-1], 0.42)
-
-        provider.submit("action", "mute")
-        provider.read_once()
-        self.assertTrue(endpoint.muted)
-
-        provider.submit("action", "volup")
-        provider.read_once()
-        self.assertAlmostEqual(endpoint.scalar, 0.47)
-
-    def test_seek_is_clamped_to_the_track(self):
-        session = FakeSession(duration_s=10)
-        provider = build(session)
-        provider.read_once()
-
-        provider.submit("seek", 50_000)
-        provider.read_once()
-
-        self.assertEqual(session.seeks, [10.0])
-
-    def test_dry_run_never_performs_an_intent(self):
-        provider = build(FakeSession(), dry_run=True)
-
-        self.assertFalse(provider.submit("action", "playpause"))
-        self.assertFalse(provider.submit("vol", 10))
-
-    def test_bad_command_lines_are_refused(self):
-        provider = build(FakeSession())
-        self.assertFalse(media.handle_command(provider, {"t": "media"}))
-        self.assertFalse(media.handle_command(provider, {"t": "media", "a": "rm -rf"}))
-        self.assertFalse(media.handle_command(provider, {"t": "media", "vol": 101}))
-        self.assertFalse(media.handle_command(provider, {"t": "media", "seek": -3}))
-        self.assertFalse(media.handle_command(None, {"t": "media", "a": "next"}))
-
-
-class MissingPackageTests(unittest.TestCase):
-    def test_missing_windows_packages_are_described_not_fatal(self):
-        provider = media.MediaProvider(
-            control=None, streams=None, pycaw_module=None,
-            comtypes_module=None, image_module=None,
-        )
-
-        lines = provider.describe_support()
-        self.assertTrue(any("Now playing needs" in line for line in lines))
-        self.assertTrue(any("volume slider" in line for line in lines))
-        self.assertEqual(provider.poll().status, "none")
-        provider.start()
-        self.assertIsNone(provider._thread)
 
 
 class FakeProvider:
-    def __init__(self, snapshot) -> None:
-        self.snapshot = snapshot
+    def __init__(self, values, art=None):
+        self.values = iter(values)
+        self.art = art
+        self.art_calls = 0
+        self.calls = []
 
-    def poll(self):
-        return self.snapshot
+    def snapshot(self):
+        return next(self.values)
+
+    def album_art(self):
+        self.art_calls += 1
+        return self.art
+
+    def perform(self, action, value):
+        self.calls.append((action, value))
+        return True
 
 
-class StreamerTests(unittest.IsolatedAsyncioTestCase):
-    async def asyncSetUp(self):
-        patcher = mock.patch.object(config, "MEDIA_PUSH_S", 0.01)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    async def test_first_now_line_carries_the_track_and_art(self):
-        snapshot = media.NowSnapshot(
-            track="Song\x00Band\x00Album", title="Song", artist="Band",
-            status="playing", pos_ms=1000, dur_ms=180_000, vol=30, art="QUJD",
-            art_token=1,
+class MediaPublisherTests(unittest.TestCase):
+    def test_initial_message_contains_track_fields_and_art_under_size_limit(self):
+        art = b"\xff\xd8" + b"x" * 100
+        publisher = media.MediaPublisher(FakeProvider([snapshot()], art))
+        message = publisher.poll(now_visible=False)
+        self.assertEqual(
+            {key: message[key] for key in ("t", "title", "artist", "status", "pos", "dur", "vol")},
+            {
+                "t": "now", "title": "Song", "artist": "Artist",
+                "status": "playing", "pos": 1000, "dur": 180000, "vol": 35,
+            },
         )
-        sent: list[dict] = []
+        self.assertEqual(base64.b64decode(message["art"]), art)
 
-        async def send(message):
-            sent.append(message)
+    def test_art_is_sent_only_on_track_change_and_only_when_within_limit(self):
+        too_large = b"x" * (config.MEDIA_ART_MAX_BYTES + 1)
+        provider = FakeProvider([snapshot(), snapshot(position_ms=2000), snapshot(track_id="track-2")], too_large)
+        publisher = media.MediaPublisher(provider)
+        first = publisher.poll(now_visible=False)
+        hidden_position = publisher.poll(now_visible=False)
+        changed_track = publisher.poll(now_visible=False)
+        self.assertIsNone(hidden_position)
+        self.assertIsNone(first["art"])
+        self.assertIn("art", changed_track)
+        self.assertIsNone(changed_track["art"])
+        self.assertEqual(provider.art_calls, 2)
 
-        task = asyncio.create_task(media.MediaStreamer(FakeProvider(snapshot), send).run())
-        await asyncio.sleep(0.05)
-        task.cancel()
-        with self.assertRaises(asyncio.CancelledError):
-            await task
+    def test_position_updates_only_while_visible_and_playing(self):
+        provider = FakeProvider([
+            snapshot(),
+            snapshot(position_ms=2000),
+            snapshot(position_ms=3000, status="paused"),
+        ])
+        publisher = media.MediaPublisher(provider)
+        publisher.poll(now_visible=False)
+        self.assertIsNone(publisher.poll(now_visible=False))
+        playing_update = publisher.poll(now_visible=True)
+        self.assertEqual((playing_update["pos"], playing_update["status"]), (3000, "paused"))
 
-        self.assertTrue(sent)
-        first = sent[0]
-        self.assertEqual(first["t"], "now")
-        self.assertEqual(first["title"], "Song")
-        self.assertEqual(first["status"], "playing")
-        self.assertEqual(first["art"], "QUJD")
+    def test_playing_position_is_sent_once_per_poll_when_visible(self):
+        provider = FakeProvider([snapshot(), snapshot(position_ms=2000)])
+        publisher = media.MediaPublisher(provider)
+        publisher.poll(now_visible=True)
+        update = publisher.poll(now_visible=True)
+        self.assertEqual(update["pos"], 2000)
+        self.assertNotIn("art", update)
+
+    def test_no_player_has_plain_nothing_playing_title(self):
+        publisher = media.MediaPublisher(FakeProvider([None]))
+        message = publisher.poll(now_visible=False)
+        self.assertEqual(message["title"], "Nothing playing")
+        self.assertEqual(message["status"], "stopped")
+
+    @unittest.skipIf(Image is None, "Pillow is an optional server package.")
+    def test_art_is_encoded_as_a_small_jpeg(self):
+        output = BytesIO()
+        Image.new("RGB", (1600, 1200), "blue").save(output, format="PNG")
+        jpeg = media.compress_album_art(output.getvalue())
+        self.assertIsNotNone(jpeg)
+        self.assertLessEqual(len(jpeg), config.MEDIA_ART_MAX_BYTES)
+        self.assertTrue(jpeg.startswith(b"\xff\xd8"))
+
+
+class MediaCommandTests(unittest.TestCase):
+    def test_protocol_accepts_only_fixed_actions_and_bounded_values(self):
+        for action in ("playpause", "next", "prev", "mute", "volup", "voldown"):
+            self.assertEqual(control.parse_media_command({"a": action}), (action, None))
+        self.assertEqual(control.parse_media_command({"a": "seek", "pos": 45000}), ("seek", 45000))
+        self.assertEqual(control.parse_media_command({"vol": 75}), ("volume", 75))
+        for message in (
+            {"a": "run"},
+            {"a": "seek", "pos": -1},
+            {"a": "seek", "pos": True},
+            {"vol": 101},
+            {"vol": False},
+        ):
+            with self.subTest(message=message):
+                self.assertIsNone(control.parse_media_command(message))
+
+    def test_all_validated_commands_are_delegated_to_the_fake_provider(self):
+        provider = FakeProvider([])
+        commands = [
+            {"a": "playpause"},
+            {"a": "next"},
+            {"a": "prev"},
+            {"a": "mute"},
+            {"a": "volup"},
+            {"a": "voldown"},
+            {"a": "seek", "pos": 5000},
+            {"vol": 60},
+        ]
+        for command in commands:
+            action, value = control.parse_media_command(command)
+            provider.perform(action, value)
+        self.assertEqual(provider.calls, [
+            ("playpause", None), ("next", None), ("prev", None), ("mute", None),
+            ("volup", None), ("voldown", None), ("seek", 5000), ("volume", 60),
+        ])
+
+    def test_winrt_controls_and_volume_calls_use_fakes(self):
+        calls = []
+
+        class FakeSession:
+            async def try_toggle_play_pause_async(self):
+                calls.append(("playpause", None))
+                return True
+
+            async def try_skip_next_async(self):
+                calls.append(("next", None))
+                return True
+
+            async def try_skip_previous_async(self):
+                calls.append(("prev", None))
+                return True
+
+            async def try_change_playback_position_async(self, ticks):
+                calls.append(("seek", ticks))
+                return True
+
+        session = FakeSession()
+
+        class FakeManager:
+            @staticmethod
+            async def request_async():
+                return SimpleNamespace(get_current_session=lambda: session)
+
+        endpoint = mock.Mock()
+        endpoint.GetMasterVolumeLevelScalar.return_value = 0.5
+        endpoint.GetMute.return_value = False
+        backend = media.WindowsMediaBackend()
+        backend._control = SimpleNamespace(
+            GlobalSystemMediaTransportControlsSessionManager=FakeManager
+        )
+        backend._audio_utilities = SimpleNamespace(
+            GetSpeakers=lambda: SimpleNamespace(EndpointVolume=endpoint)
+        )
+        backend._comtypes = SimpleNamespace(
+            CoInitialize=mock.Mock(), CoUninitialize=mock.Mock()
+        )
+
+        for action, value in (
+            ("playpause", None), ("next", None), ("prev", None), ("seek", 1234)
+        ):
+            self.assertTrue(backend.perform(action, value))
+        self.assertTrue(backend.perform("volume", 75))
+        self.assertTrue(backend.perform("mute"))
+        self.assertTrue(backend.perform("volup"))
+        self.assertTrue(backend.perform("voldown"))
+
+        self.assertEqual(calls, [
+            ("playpause", None), ("next", None), ("prev", None), ("seek", 12_340_000),
+        ])
+        endpoint.SetMasterVolumeLevelScalar.assert_any_call(0.75, None)
+        endpoint.SetMasterVolumeLevelScalar.assert_any_call(0.55, None)
+        endpoint.SetMasterVolumeLevelScalar.assert_any_call(0.45, None)
+        endpoint.SetMute.assert_called_once_with(True, None)
+        self.assertEqual(backend._comtypes.CoInitialize.call_count, 4)
+        self.assertEqual(backend._comtypes.CoUninitialize.call_count, 4)
+
+    def test_missing_optional_packages_leave_media_unavailable_with_plain_notes(self):
+        with mock.patch.dict(
+            "sys.modules",
+            {"winrt.windows.media": None, "pycaw.pycaw": None, "comtypes": None, "PIL": None},
+        ):
+            backend = media.WindowsMediaBackend()
+        self.assertEqual(backend.snapshot().title, "")
+        self.assertFalse(backend.perform("playpause"))
+        self.assertTrue(any("winrt-Windows.Media.Control" in note for note in backend.describe_support()))
+        self.assertTrue(any("pycaw and comtypes" in note for note in backend.describe_support()))
+
+
+class MediaDispatchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_now_subscription_does_not_change_stats_subscription(self):
+        server = control.ControlServer(
+            udp=None,
+            media_provider=FakeProvider([]),
+            app_catalog=FakeAppCatalog(),
+        )
+        reader = asyncio.StreamReader()
+        reader.feed_data(b'{"t":"sub","now":true}\n')
+        reader.feed_eof()
+        writer = SimpleNamespace(
+            write=mock.Mock(),
+            drain=mock.AsyncMock(),
+            close=mock.Mock(),
+        )
+        conn = control._Conn(writer, "127.0.0.1")
+        conn.stats_task = asyncio.create_task(asyncio.sleep(10))
+        try:
+            await server._pump(reader, conn)
+            self.assertTrue(conn.now_subscribed)
+            self.assertFalse(conn.stats_task.cancelled())
+        finally:
+            conn.stats_task.cancel()
+            await server.close()
+
+    async def test_control_server_dispatches_only_validated_commands_off_loop(self):
+        complete = threading.Event()
+
+        class DispatchProvider(FakeProvider):
+            def perform(self, action, value):
+                super().perform(action, value)
+                if len(self.calls) == 8:
+                    complete.set()
+                return True
+
+        provider = DispatchProvider([])
+        server = control.ControlServer(
+            udp=None,
+            media_provider=provider,
+            app_catalog=FakeAppCatalog(),
+        )
+        try:
+            commands = [
+                {"a": "playpause"}, {"a": "next"}, {"a": "prev"}, {"a": "mute"},
+                {"a": "volup"}, {"a": "voldown"}, {"a": "seek", "pos": 5000},
+                {"vol": 60},
+            ]
+            for command in commands:
+                server._start_media_control(command)
+            self.assertTrue(await asyncio.to_thread(complete.wait, 2))
+            self.assertEqual(len(provider.calls), 8)
+            server.dry_run = True
+            server._start_media_control({"a": "next"})
+            self.assertEqual(len(provider.calls), 8)
+        finally:
+            await server.close()
 
 
 if __name__ == "__main__":

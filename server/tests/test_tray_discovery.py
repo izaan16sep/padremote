@@ -54,6 +54,17 @@ class AutostartCommandTests(unittest.TestCase):
         self.assertIn("padserver.__main__", command)
         self.assertIn("sys.path.insert", command)
 
+    def test_a_frozen_executable_starts_itself_with_the_tray(self):
+        executable = r"C:\PadRemote\PadRemote.exe"
+        with (
+            mock.patch.object(sys, "frozen", True, create=True),
+            mock.patch.object(sys, "executable", executable),
+        ):
+            command = tray.autostart_command()
+        self.assertIn("PadRemote.exe", command)
+        self.assertIn("--tray", command)
+        self.assertNotIn("padserver.__main__", command)
+
 
 if __name__ == "__main__":
     unittest.main()

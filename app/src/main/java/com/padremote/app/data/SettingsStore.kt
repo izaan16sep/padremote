@@ -22,8 +22,8 @@ import kotlinx.coroutines.launch
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore("settings")
 
 /**
- * Trackpad and scroll speed (Section 7.2), saved in DataStore. A change updates [Tuning]
- * at once (the sender thread reads it every tick), then is written to disk off the main thread.
+ * PC-tab settings (Section 7.2) are saved in DataStore. Speed changes update [Tuning] at
+ * once, then settings are written to disk off the main thread.
  */
 object SettingsStore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -36,8 +36,6 @@ object SettingsStore {
     private val _lockScreenMedia = MutableStateFlow(Tunables.LOCK_SCREEN_MEDIA_DEFAULT)
     val trackpad: StateFlow<Int> = _trackpad.asStateFlow()
     val scroll: StateFlow<Int> = _scroll.asStateFlow()
-
-    /** M8: "PC music on the lock screen" (Section 7.2), default on. */
     val lockScreenMedia: StateFlow<Boolean> = _lockScreenMedia.asStateFlow()
 
     private var store: DataStore<Preferences>? = null
@@ -52,8 +50,9 @@ object SettingsStore {
                 val saved = dataStore.data.first()
                 applyTrackpad(saved[trackpadKey] ?: Tunables.DEFAULT_TRACKPAD_INDEX)
                 applyScroll(saved[scrollKey] ?: Tunables.DEFAULT_SCROLL_INDEX)
-                _lockScreenMedia.value =
+                applyLockScreenMedia(
                     saved[lockScreenMediaKey] ?: Tunables.LOCK_SCREEN_MEDIA_DEFAULT
+                )
             } catch (_: Exception) {
                 // Unreadable settings file: keep the defaults, never crash.
             }
@@ -70,10 +69,16 @@ object SettingsStore {
         save(scrollKey, _scroll.value)
     }
 
-    /** M8: store the lock-screen switch at once; the service picks it up from the flow. */
-    fun setLockScreenMedia(on: Boolean) {
-        _lockScreenMedia.value = on
-        save(lockScreenMediaKey, on)
+    fun setLockScreenMedia(enabled: Boolean) {
+        applyLockScreenMedia(enabled)
+        val dataStore = store ?: return
+        scope.launch {
+            try {
+                dataStore.edit { it[lockScreenMediaKey] = enabled }
+            } catch (_: Exception) {
+                // The choice still applies for this run.
+            }
+        }
     }
 
     private fun applyTrackpad(index: Int) {
@@ -88,7 +93,11 @@ object SettingsStore {
         Tuning.scrollMultiplier = SpeedOptions.scrollMultiplier(clamped)
     }
 
-    private fun <T> save(key: Preferences.Key<T>, value: T) {
+    private fun applyLockScreenMedia(enabled: Boolean) {
+        _lockScreenMedia.value = enabled
+    }
+
+    private fun save(key: Preferences.Key<Int>, value: Int) {
         val dataStore = store ?: return
         scope.launch {
             try {

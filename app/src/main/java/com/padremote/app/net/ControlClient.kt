@@ -1,11 +1,7 @@
 package com.padremote.app.net
 
 import android.os.SystemClock
-import android.util.Base64
 import com.padremote.app.Tunables
-import com.padremote.app.input.JsonText
-import com.padremote.app.media.NowLogic
-import com.padremote.app.media.NowPlaying
 import com.padremote.app.pc.PcStats
 import com.padremote.app.perf.AppVisibility
 import kotlinx.coroutines.CancellationException
@@ -34,6 +30,8 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import kotlin.coroutines.coroutineContext
 
+data class RemoteApp(val id: String, val name: String)
+
 /**
  * TCP control channel (PLAN.md Section 4.2). M2 added hello/welcome and the heartbeat;
  * M7 sends a token from an earlier pairing (or the PIN as a fallback), receives a new
@@ -53,15 +51,20 @@ class ControlClient {
     /** M6: the latest `stats` line from the PC; null when none has arrived or the link is down. */
     val stats: StateFlow<PcStats?> = _stats.asStateFlow()
 
+    private val _nowPlaying = MutableStateFlow(NowLogic.empty)
+
+    /** M8: latest media session data from the PC. */
+    val nowPlaying: StateFlow<NowPlaying> = _nowPlaying.asStateFlow()
+
+    private val _apps = MutableStateFlow<List<RemoteApp>>(emptyList())
+
+    /** M9: display-only app IDs and names from the PC's own configuration. */
+    val apps: StateFlow<List<RemoteApp>> = _apps.asStateFlow()
+
     private val _issuedToken = MutableStateFlow<String?>(null)
 
     /** M7: the token in this `welcome`, present only after a successful PIN pairing. */
     val issuedToken: StateFlow<String?> = _issuedToken.asStateFlow()
-
-    private val _now = MutableStateFlow<NowPlaying?>(null)
-
-    /** M8: the latest `now` line from the PC; null before the first one or when disconnected. */
-    val now: StateFlow<NowPlaying?> = _now.asStateFlow()
 
     private val _pairingRequired = MutableStateFlow(false)
 
@@ -204,18 +207,26 @@ class ControlClient {
     /** M6: one power intent (lock/sleep/restart/shutdown/cancel). Names come from an enum. */
     fun sendPower(action: String) = queueLine("""{"t":"power","a":"$action"}""")
 
-    /** M8: one media intent (playpause/next/prev/mute/volup/voldown). */
-    fun sendMedia(action: String) = queueLine("""{"t":"media","a":"${JsonText.escape(action)}"}""")
+    /** M8: subscribe to playback-position updates while Now or its lock-screen notice is shown. */
+    fun sendNowSubscription(on: Boolean) = queueLine("""{"t":"sub","now":$on}""")
 
-    /** M8: set the PC volume, 0..100. */
-    fun sendVolume(volume: Int) = queueLine("""{"t":"media","vol":${volume.coerceIn(0, 100)}}""")
+    /** M8: send one fixed media control action (seek uses position milliseconds). */
+    fun sendMediaAction(action: String, positionMs: Long? = null) {
+        val message = JSONObject().put("t", "media").put("a", action)
+        if (positionMs != null) message.put("pos", positionMs.coerceAtLeast(0L))
+        queueLine(message.toString())
+    }
 
-    /** M8: seek to an absolute position in milliseconds (clamped again on the PC). */
-    fun sendSeek(positionMs: Long) =
-        queueLine("""{"t":"media","seek":${positionMs.coerceAtLeast(0L)}}""")
+    /** M8: set the PC's master volume to a whole-number percent. */
+    fun sendMediaVolume(volume: Int) {
+        queueLine(JSONObject().put("t", "media").put("vol", volume.coerceIn(0, 100)).toString())
+    }
 
-    /** M8: ask the PC for `now` while the Now tab or the lock-screen notification wants it. */
-    fun sendMediaSubscription(on: Boolean) = queueLine("""{"t":"sub","media":$on}""")
+    /** M9: only the configured app ID crosses the wire; the target stays on the PC. */
+    fun sendApp(id: String) {
+        if (id.isBlank()) return
+        queueLine(JSONObject().put("t", "app").put("id", id).toString())
+    }
 
     // --- session ---
     /**
@@ -267,6 +278,7 @@ class ControlClient {
         link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         sock.soTimeout = 0
         output = out
+        _nowPlaying.value = NowLogic.empty
         // The user may have backgrounded the app while the handshake was in flight.
         if (!AppVisibility.foreground) sendLine(out, BG_LINE)
 
@@ -311,17 +323,30 @@ class ControlClient {
                         percent(message, "gpu"),
                         percent(message, "ram"),
                     )
-                    "now" -> _now.value = NowLogic.merge(
-                        previous = _now.value,
-                        title = message.optString("title"),
-                        artist = message.optString("artist"),
-                        status = message.optString("status", "none"),
-                        posMs = message.optLong("pos", 0L),
-                        durMs = message.optLong("dur", 0L),
-                        vol = message.optInt("vol", 0),
-                        mute = message.optBoolean("mute", false),
-                        art = decodeArt(message.optString("art")),
-                    )
+                    "now" -> {
+                        val current = _nowPlaying.value
+                        _nowPlaying.value = NowLogic.update(
+                            current = current,
+                            title = message.optString("title", current.title),
+                            artist = message.optString("artist", current.artist),
+                            status = message.optString("status", current.status),
+                            positionMs = message.optLong("pos", current.positionMs),
+                            durationMs = message.optLong("dur", current.durationMs),
+                            volumePresent = message.has("vol"),
+                            volume = if (message.has("vol") && !message.isNull("vol")) {
+                                message.optInt("vol", 0)
+                            } else {
+                                null
+                            },
+                            artPresent = message.has("art"),
+                            artBase64 = if (message.has("art") && !message.isNull("art")) {
+                                message.optString("art").takeIf { it.isNotBlank() }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                    "apps" -> _apps.value = parseApps(message)
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -358,10 +383,16 @@ class ControlClient {
         return message.optInt(name, -1).takeIf { it in 0..100 }
     }
 
-    /** M8: album art is base64 JPEG; anything that will not decode is simply left out. */
-    private fun decodeArt(value: String): ByteArray? {
-        if (value.isBlank()) return null
-        return runCatching { Base64.decode(value, Base64.DEFAULT) }.getOrNull()
+    private fun parseApps(message: JSONObject): List<RemoteApp> {
+        val values = message.optJSONArray("apps") ?: return emptyList()
+        return buildList {
+            for (index in 0 until values.length()) {
+                val value = values.optJSONObject(index) ?: continue
+                val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                if (none { it.id == id }) add(RemoteApp(id, name))
+            }
+        }
     }
 
     private fun sendLine(out: OutputStream, json: String) {
@@ -395,7 +426,8 @@ class ControlClient {
         socket = null
         output = null
         _stats.value = null
-        _now.value = null
+        _nowPlaying.value = NowLogic.empty
+        _apps.value = emptyList()
         link?.close()
         link = null
         if (sock != null) {

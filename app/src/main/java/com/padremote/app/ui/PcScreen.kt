@@ -42,7 +42,7 @@ fun PcScreen(modifier: Modifier = Modifier) {
     val stats by ConnectionHolder.stats.collectAsState()
     val trackpad by SettingsStore.trackpad.collectAsState()
     val scroll by SettingsStore.scroll.collectAsState()
-    val lockScreen by SettingsStore.lockScreenMedia.collectAsState()
+    val lockScreenMedia by SettingsStore.lockScreenMedia.collectAsState()
     val connected = state as? ConnState.Connected
 
     DisposableEffect(Unit) {
@@ -91,20 +91,23 @@ fun PcScreen(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // M8: Section 7.2's "PC music on the lock screen" (default on).
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text("PC music on the lock screen", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "The phone's lock screen shows the PC's track and play/pause, next and previous.",
+                    "Show controls for the PC player on this phone's lock screen.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = lockScreen, onCheckedChange = { SettingsStore.setLockScreenMedia(it) })
+            Switch(
+                checked = lockScreenMedia,
+                onCheckedChange = SettingsStore::setLockScreenMedia,
+            )
         }
     }
 }

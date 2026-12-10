@@ -66,6 +66,7 @@ VK_NAMES: dict[str, int] = {
 VK_NAMES.update({chr(code): ord(chr(code).upper()) for code in range(ord("a"), ord("z") + 1)})
 VK_NAMES.update({digit: ord(digit) for digit in "0123456789"})
 VK_NAMES.update({f"f{n}": 0x6F + n for n in range(1, 13)})
+VK_NAMES.update({"=": 0xBB, "-": 0xBD})
 
 # Arrow keys, Delete and the paging keys are "extended" on a real keyboard.
 EXTENDED_KEYS = frozenset(
