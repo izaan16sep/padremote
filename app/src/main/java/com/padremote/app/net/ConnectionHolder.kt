@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.SystemClock
 import com.padremote.app.Tunables
 import com.padremote.app.Tuning
+import com.padremote.app.data.PairedPc
+import com.padremote.app.data.PairedPcStore
 import com.padremote.app.input.KeyAction
 import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
@@ -15,7 +17,9 @@ import com.padremote.app.perf.AppVisibility
 import com.padremote.app.service.ConnectionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,9 +30,11 @@ import kotlinx.coroutines.launch
  * share it, so swiping the Activity away from recent apps does not disconnect while the
  * service runs and the sender/keepalive keep flowing in the background or while locked.
  *
- * It owns the ControlClient (TCP session and UDP socket) and the sender thread. Starting
- * and stopping follow the session state, not the Pad screen. The pairing flow is
- * unchanged: the ViewModel still forwards the IP and PIN.
+ * M7 adds pairing memory and auto-reconnect: a session authenticated with the saved
+ * token retries by itself with backoff (about 1 s growing to 5 s), tries the last known
+ * IP first and then NSD, and keeps the foreground service and performance locks running
+ * through the whole retry loop. Only a tap on Disconnect, or a token the PC no longer
+ * accepts, stops it.
  */
 object ConnectionHolder {
     private val client = ControlClient()
@@ -49,6 +55,9 @@ object ConnectionHolder {
     val state: StateFlow<ConnState> = client.state
     val error: StateFlow<String?> = client.error
 
+    /** M7: the PC refused the saved token; the UI opens the pairing screen. */
+    val pairingRequired: StateFlow<Boolean> = client.pairingRequired
+
     /** M6: latest CPU/GPU/RAM from the PC (only flows while the PC tab is visible). */
     val stats = client.stats
 
@@ -60,6 +69,21 @@ object ConnectionHolder {
     @Volatile
     private var statsWanted = false
 
+    // --- M7 reconnect state ---
+    private var retryJob: Job? = null
+
+    /** True only after the user taps Disconnect; it stops every automatic retry. */
+    @Volatile
+    private var userStopped = false
+
+    /** True once this process has started a session, so launch auto-connect runs once. */
+    @Volatile
+    private var launchStarted = false
+
+    private var lastHost = ""
+    private var lastPort = Tunables.TCP_PORT
+    private var lastDevice = "android"
+
     /** Call once from MainActivity (and only then): the holder needs an application context. */
     fun attach(context: Context) {
         appContext = context.applicationContext
@@ -68,13 +92,27 @@ object ConnectionHolder {
         scope.launch {
             client.state.collect { onState(it) }
         }
+        scope.launch {
+            PairedPcStore.paired.collect { onPaired(it) }
+        }
     }
 
-    fun connect(host: String, pin: String, device: String) {
-        client.connect(scope, host, Tunables.TCP_PORT, pin, device)
+    /** Manual pairing: the user typed an IP and PIN, or scanned a QR code. */
+    fun connect(host: String, pin: String, port: Int = Tunables.TCP_PORT, device: String) {
+        val credential = PairingLogic.credential(null, pin) ?: return
+        userStopped = false
+        launchStarted = true
+        retryJob?.cancel()
+        lastHost = host.trim()
+        lastPort = port
+        lastDevice = device
+        client.connect(scope, lastHost, port, credential, device, retry = false)
     }
 
     fun disconnect() {
+        userStopped = true
+        launchStarted = true
+        retryJob?.cancel()
         releaseButtons()
         cancelFling()
         client.disconnect()
@@ -162,22 +200,129 @@ object ConnectionHolder {
         }
     }
 
+    // --- M7: launch, retry and saved pairing ---
+    private fun onPaired(paired: PairedPc?) {
+        if (userStopped || launchStarted) return
+        if (paired == null || !paired.canReconnect) return
+        // Launch: try the last known IP first (faster; mDNS is sometimes blocked).
+        launchStarted = true
+        lastDevice = "android"
+        lastPort = paired.port
+        connectWithToken(paired, retry = false)
+    }
+
     private fun onState(state: ConnState) {
         val previous = lastState
         lastState = state
-        // RTT updates re-emit Connected every 250 ms; only act on real transitions.
-        if (state is ConnState.Connected) {
-            if (previous !is ConnState.Connected) {
-                startSender()
-                startService(state.pcName)
-                if (statsWanted && AppVisibility.foreground) client.sendStatsSubscription(true)
+        when (state) {
+            is ConnState.Connected -> {
+                if (previous !is ConnState.Connected) {
+                    retryJob?.cancel()
+                    retryJob = null
+                    userStopped = false
+                    launchStarted = true
+                    savePaired(state.pcName)
+                    startSender()
+                    startService(state.pcName)
+                    if (statsWanted && AppVisibility.foreground) client.sendStatsSubscription(true)
+                }
             }
-            return
+
+            is ConnState.Reconnecting -> {
+                // The link is gone: never leave a button or a fling behind. The server
+                // releases too, on its own disconnect/timeout.
+                if (previous is ConnState.Connected || previous is ConnState.Reconnecting) {
+                    releaseButtons()
+                    cancelFling()
+                    stopSender()
+                }
+                scheduleRetry(state.attempt)
+            }
+
+            is ConnState.Disconnected -> {
+                if (previous is ConnState.Connected || previous is ConnState.Reconnecting) {
+                    releaseButtons()
+                    cancelFling()
+                    stopSender()
+                }
+                if (client.pairingRequired.value) {
+                    // Wrong or revoked token: stop retrying and ask for a new pairing.
+                    retryJob?.cancel()
+                    retryJob = null
+                    PairedPcStore.clearToken()
+                }
+            }
+
+            is ConnState.Connecting -> {
+                // A manual (re)connect while a session was live also drops that session:
+                // its UDP socket is already closed by ControlClient, so stop the sender
+                // now or the next Connected would find a stale sender and send nothing.
+                if (previous is ConnState.Connected || previous is ConnState.Reconnecting) {
+                    releaseButtons()
+                    cancelFling()
+                    stopSender()
+                }
+            }
         }
-        if (previous is ConnState.Connected) {
-            releaseButtons()
-            cancelFling()
-            stopSender()
+    }
+
+    private fun savePaired(pcName: String) {
+        val token = client.issuedToken.value ?: PairedPcStore.paired.value?.token
+        if (token.isNullOrBlank() || lastHost.isBlank()) return
+        PairedPcStore.save(pcName, lastHost, lastPort, token)
+    }
+
+    private fun connectWithToken(
+        paired: PairedPc,
+        retry: Boolean,
+        host: String = paired.lastIp,
+        port: Int = paired.port,
+    ) {
+        val credential = PairingLogic.credential(paired.token, null) ?: return
+        if (host.isBlank()) return
+        lastHost = host
+        lastPort = port
+        client.connect(
+            scope,
+            host,
+            port,
+            credential,
+            lastDevice,
+            retry = retry,
+            pcNameHint = paired.pcName,
+        )
+    }
+
+    private fun scheduleRetry(attempt: Int) {
+        if (retryJob?.isActive == true) return
+        val paired = PairedPcStore.paired.value
+        val hasToken = !paired?.token.isNullOrBlank()
+        if (!ReconnectLogic.shouldRetry(hasToken, userStopped, client.pairingRequired.value)) return
+
+        val waitMs = ReconnectLogic.delayMs(attempt)
+        retryJob = scope.launch {
+            delay(waitMs)
+            if (userStopped) return@launch
+            val latest = PairedPcStore.paired.value ?: return@launch
+            if (!ReconnectLogic.shouldRetry(
+                    !latest.token.isNullOrBlank(),
+                    userStopped,
+                    client.pairingRequired.value,
+                )
+            ) {
+                return@launch
+            }
+            var host = latest.lastIp
+            var port = latest.port
+            if (ReconnectLogic.useDiscovery(attempt)) {
+                val found = appContext?.let { Discovery(it).findPc() }
+                if (found != null) {
+                    host = found.host
+                    port = found.port
+                    PairedPcStore.updateLastIp(found.host, found.port)
+                }
+            }
+            connectWithToken(latest, retry = true, host = host, port = port)
         }
     }
 

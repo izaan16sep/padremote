@@ -1,3 +1,10 @@
-﻿# M1 uses only the Python standard library.
-# Later milestones add their pinned packages here (Section 8): psutil, zeroconf,
-# qrcode, pillow, pystray, nvidia-ml-py, pycaw, comtypes, winrt-Windows.Media.Control.
+﻿# Pinned versions (Section 8). The server starts without any of them; the console says
+# in plain words what is missing. Install with: pip install -r requirements.txt
+psutil==7.2.2
+nvidia-ml-py==13.615.71
+zeroconf==0.154.1
+qrcode==8.2
+pillow==12.3.0
+pystray==0.19.5
+
+# M8 adds pycaw, comtypes and the winrt-Windows.Media.Control family.

@@ -16,30 +16,42 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.padremote.app.Tunables
+import com.padremote.app.data.PairedPcStore
 import com.padremote.app.net.ConnState
+import com.padremote.app.net.PairingLogic
 
 /**
- * M2 manual pairing (PLAN.md Section 4.3): type the LAN IP the server prints and the
- * 6-digit PIN. No QR and no discovery until M7.
+ * Pairing (PLAN.md Section 4.3). M2 typed the LAN IP and PIN; M7 adds "Scan QR code"
+ * through Google's code scanner (a Play-services module, so no camera permission is
+ * needed) and remembers the PC for token reconnects. A revoked token lands here with
+ * the PC's reason in [error].
  */
 @Composable
 fun PairScreen(
     state: ConnState,
     error: String?,
-    onConnect: (ip: String, pin: String) -> Unit,
+    onConnect: (ip: String, pin: String, port: Int) -> Unit,
     onDisconnect: () -> Unit,
     onClose: () -> Unit,
     onOpenPerformance: () -> Unit,
@@ -47,8 +59,35 @@ fun PairScreen(
 ) {
     var ip by rememberSaveable { mutableStateOf("") }
     var pin by rememberSaveable { mutableStateOf("") }
-    val connecting = state is ConnState.Connecting
+    var port by rememberSaveable { mutableStateOf(Tunables.TCP_PORT) }
+    var scanError by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val connecting = state is ConnState.Connecting || state is ConnState.Reconnecting
     val connected = state as? ConnState.Connected
+
+    // M7: a revoked token still leaves the PC name and IP behind, so fill them in (only
+    // when the fields are empty, never over something the user typed).
+    val paired by PairedPcStore.paired.collectAsState()
+    LaunchedEffect(paired?.lastIp) {
+        val saved = paired ?: return@LaunchedEffect
+        if (ip.isBlank() && saved.lastIp.isNotBlank()) {
+            ip = saved.lastIp
+            port = saved.port
+        }
+    }
+
+    // The scanner is a Play-services UI; getClient rarely fails, but a phone without
+    // Play services must not crash. The manual IP + PIN fields always stay usable.
+    val scanner = remember(context) {
+        runCatching {
+            GmsBarcodeScanning.getClient(
+                context,
+                GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                    .build(),
+            )
+        }.getOrNull()
+    }
 
     BackHandler(onBack = onClose)
 
@@ -61,9 +100,48 @@ fun PairScreen(
     ) {
         Text("Connect to PC", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Run the PadRemote server on the PC. It prints a LAN IP and a 6-digit PIN. " +
-                "Type them here.",
+            "On the PC, start the PadRemote server and open the tray menu, then choose " +
+                "Pair phone. Scan the QR code, or type the LAN IP and the PIN it shows.",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        OutlinedButton(
+            onClick = {
+                scanError = null
+                val client = scanner
+                if (client == null) {
+                    scanError = "QR scanning is not available on this phone. Type the IP and PIN."
+                    return@OutlinedButton
+                }
+                try {
+                    client.startScan()
+                        .addOnSuccessListener { barcode ->
+                            val offer = PairingLogic.parseOffer(barcode.rawValue)
+                            if (offer == null) {
+                                scanError = "That QR code is not a PadRemote pairing code."
+                            } else {
+                                ip = offer.host
+                                pin = offer.pin
+                                port = offer.port
+                                onConnect(offer.host, offer.pin, offer.port)
+                            }
+                        }
+                        .addOnCanceledListener { }
+                        .addOnFailureListener {
+                            scanError = "The scanner could not start. Type the IP and PIN instead."
+                        }
+                } catch (_: Exception) {
+                    scanError = "The scanner could not start. Type the IP and PIN instead."
+                }
+            },
+            enabled = !connecting,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Scan QR code") }
+
+        Text(
+            "or type them",
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
@@ -89,10 +167,16 @@ fun PairScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
+        Text(
+            "Port $port",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-        if (error != null) {
+        val message = scanError ?: error
+        if (message != null) {
             Text(
-                text = error,
+                text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -113,12 +197,18 @@ fun PairScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Connecting…", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (state is ConnState.Reconnecting) "Reconnecting…" else "Connecting…",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
+                // M7: automatic retries stop only when the user says so, so this is always
+                // reachable while the pill says Reconnecting.
+                TextButton(onClick = onDisconnect) { Text("Stop") }
             }
             else -> {
                 Button(
-                    onClick = { onConnect(ip, pin) },
+                    onClick = { onConnect(ip, pin, port) },
                     enabled = ip.isNotBlank() && pin.length == Tunables.PIN_DIGITS,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Connect") }

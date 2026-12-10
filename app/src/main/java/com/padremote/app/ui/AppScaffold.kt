@@ -50,6 +50,7 @@ fun AppScaffold(
     var debugVisible by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsState()
     val error by viewModel.error.collectAsState()
+    val pairingRequired by viewModel.pairingRequired.collectAsState()
     val pendingPower by ConnectionHolder.pendingPower.collectAsState()
 
     val context = LocalContext.current
@@ -60,6 +61,10 @@ fun AppScaffold(
     // First successful connect (C-13): ask for notifications once on Android 13+, then
     // open Performance setup automatically once. SharedPreferences remembers both.
     val connected = state is ConnState.Connected
+    // M7: a wrong or revoked token opens the pairing screen with the PC's reason.
+    LaunchedEffect(pairingRequired) {
+        if (pairingRequired) pairing = true
+    }
     LaunchedEffect(connected) {
         if (!connected) return@LaunchedEffect
         pairing = false

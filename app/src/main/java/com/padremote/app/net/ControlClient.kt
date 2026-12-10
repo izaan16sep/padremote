@@ -31,10 +31,11 @@ import java.net.UnknownHostException
 import kotlin.coroutines.coroutineContext
 
 /**
- * TCP control channel (PLAN.md Section 4.2, M2): hello/welcome and the 2 s heartbeat.
+ * TCP control channel (PLAN.md Section 4.2). M2 added hello/welcome and the heartbeat;
+ * M7 sends a token from an earlier pairing (or the PIN as a fallback), receives a new
+ * token in `welcome`, and reports a rejected token so the UI can open the pairing screen.
  * It also opens the session's one UDP socket (C-07); the sender thread drives MOVE,
- * SCROLL and PING on it. All socket calls run on the IO dispatcher, never on the main
- * thread (rule 6).
+ * SCROLL and PING on it. All socket calls run on the IO dispatcher (rule 6).
  */
 class ControlClient {
     private val _state = MutableStateFlow<ConnState>(ConnState.Disconnected())
@@ -47,6 +48,16 @@ class ControlClient {
 
     /** M6: the latest `stats` line from the PC; null when none has arrived or the link is down. */
     val stats: StateFlow<PcStats?> = _stats.asStateFlow()
+
+    private val _issuedToken = MutableStateFlow<String?>(null)
+
+    /** M7: the token in this `welcome`, present only after a successful PIN pairing. */
+    val issuedToken: StateFlow<String?> = _issuedToken.asStateFlow()
+
+    private val _pairingRequired = MutableStateFlow(false)
+
+    /** M7: the PC refused our token (wrong or forgotten). Show the pairing screen. */
+    val pairingRequired: StateFlow<Boolean> = _pairingRequired.asStateFlow()
 
     private var job: Job? = null
     private var socket: Socket? = null
@@ -70,6 +81,17 @@ class ControlClient {
 
     val udpLink: UdpSender? get() = link
 
+    // M7: retry state. `attempt` grows on every failed connection and drives the backoff.
+    // The session coroutine (IO) writes these and the retry loop (main) reads them.
+    @Volatile
+    private var attempt = 0
+
+    @Volatile
+    private var retryOnDrop = false
+
+    @Volatile
+    private var activePcName: String? = null
+
     /** Called from the sender thread at most 4 times a second (C-12), so the pill stays live. */
     fun updateRtt(rttMs: Int) {
         val current = _state.value
@@ -78,31 +100,61 @@ class ControlClient {
         }
     }
 
-    fun connect(scope: CoroutineScope, host: String, port: Int, pin: String, device: String) {
-        disconnect()
+    /**
+     * Start one connection attempt. [retry] keeps the pill amber as "Reconnecting" and
+     * continues the attempt counter; a manual connect starts a fresh attempt.
+     */
+    fun connect(
+        scope: CoroutineScope,
+        host: String,
+        port: Int,
+        credential: Credential,
+        device: String,
+        retry: Boolean = false,
+        pcNameHint: String? = null,
+    ) {
+        cancelSession()
         drainQueue()
         _error.value = null
-        _state.value = ConnState.Connecting
+        _issuedToken.value = null
+        if (!retry) {
+            attempt = 0
+            _pairingRequired.value = false
+        }
+        retryOnDrop = credential is Credential.Token
+        activePcName = pcNameHint?.takeIf { it.isNotBlank() }
+        _state.value = if (retry) {
+            ConnState.Reconnecting(activePcName ?: "PC", attempt)
+        } else {
+            ConnState.Connecting
+        }
+        // Created here, on the calling thread, so `cancelSession()` always sees the socket
+        // that belongs to the attempt it is cancelling.
+        val sock = Socket()
+        socket = sock
         job = scope.launch(Dispatchers.IO) {
             try {
-                runSession(host.trim(), port, pin, device)
+                runSession(sock, host.trim(), port, credential, device)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (exc: Exception) {
                 if (isActive) {
                     _error.value = describe(exc)
-                    _state.value = ConnState.Disconnected()
+                    _state.value = if (retryOnDrop && !_pairingRequired.value) {
+                        attempt += 1
+                        ConnState.Reconnecting(activePcName ?: "PC", attempt)
+                    } else {
+                        ConnState.Disconnected()
+                    }
                 }
             } finally {
-                closeQuietly()
+                closeQuietly(sock)
             }
         }
     }
 
     fun disconnect() {
-        job?.cancel()
-        job = null
-        closeQuietly()
+        cancelSession()
         if (_state.value !is ConnState.Disconnected) {
             _state.value = ConnState.Disconnected()
         }
@@ -144,9 +196,18 @@ class ControlClient {
     fun sendPower(action: String) = queueLine("""{"t":"power","a":"$action"}""")
 
     // --- session ---
-    private suspend fun runSession(host: String, port: Int, pin: String, device: String) {
-        val sock = Socket()
-        socket = sock
+    /**
+     * Runs one live session on [sock]. The socket is passed in and closed through the
+     * local reference, so a late `finally` from an old attempt can never close the socket
+     * of a newer attempt (the retry loop would otherwise race itself).
+     */
+    private suspend fun runSession(
+        sock: Socket,
+        host: String,
+        port: Int,
+        credential: Credential,
+        device: String,
+    ) {
         sock.connect(InetSocketAddress(host, port), Tunables.CONNECT_TIMEOUT_MS)
         sock.tcpNoDelay = true
         // Bounded handshake only; cleared once the session is live.
@@ -155,11 +216,14 @@ class ControlClient {
         val out = sock.getOutputStream()
         val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
 
-        sendLine(out, hello(pin, device))
+        sendLine(out, hello(credential, device))
         val welcome = readJson(reader) ?: throw IOException("The PC closed the connection before saying welcome.")
         when (welcome.optString("t")) {
             "denied" -> {
                 _error.value = welcome.optString("reason").ifBlank { "The PC refused the connection." }
+                // Only a token can be rejected in a way that needs a new pairing. A wrong
+                // PIN just stays on the pairing screen with its message.
+                _pairingRequired.value = credential is Credential.Token
                 _state.value = ConnState.Disconnected()
                 return
             }
@@ -171,6 +235,12 @@ class ControlClient {
         // would throw. The two's-complement Int still encodes the correct u32 on the wire.
         val session = welcome.getLong("session").toInt()
         val pcName = welcome.optString("pc", "PC")
+        activePcName = pcName
+        val newToken = welcome.optString("token").takeIf { it.isNotBlank() }
+        if (newToken != null) {
+            _issuedToken.value = newToken
+            retryOnDrop = true
+        }
         // C-07: one socket and one seq for MOVE and PING; the sender thread drives it.
         link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         sock.soTimeout = 0
@@ -180,6 +250,7 @@ class ControlClient {
 
         var lastRx = SystemClock.elapsedRealtime()
         coroutineContext.ensureActive()   // the user may have cancelled during the handshake
+        attempt = 0
         _state.value = ConnState.Connected(pcName, null)
 
         coroutineScope {
@@ -200,7 +271,7 @@ class ControlClient {
                     val silentMs = SystemClock.elapsedRealtime() - lastRx
                     if (silentMs > Tunables.TIMEOUT_S * 1000L) {
                         // Closing the socket is what unblocks the reader in time to report this.
-                        closeQuietly()
+                        closeQuietly(sock)
                         throw IOException("No reply from the PC for ${silentMs} ms.")
                     }
                     sendLine(out, """{"t":"ping"}""")
@@ -227,11 +298,14 @@ class ControlClient {
     }
 
     // --- helpers ---
-    private fun hello(pin: String, device: String): String {
+    private fun hello(credential: Credential, device: String): String {
         val message = JSONObject()
         message.put("t", "hello")
         message.put("proto", Protocol.PROTO_VERSION)
-        message.put("pin", pin)
+        when (credential) {
+            is Credential.Token -> message.put("token", credential.value)
+            is Credential.Pin -> message.put("pin", credential.value)
+        }
         message.put("device", device)
         return message.toString()
     }
@@ -259,17 +333,38 @@ class ControlClient {
         }
     }
 
-    private fun closeQuietly() {
+    /** Closes the current session without publishing a Disconnected state (used by connect). */
+    private fun cancelSession() {
+        job?.cancel()
+        job = null
+        closeQuietly()
+    }
+
+    private fun closeQuietly() = closeQuietly(socket)
+
+    /** Closes one session's socket and the things that belonged to it. */
+    private fun closeQuietly(sock: Socket?) {
+        // A late `finally` from an old attempt must not clear a newer session's output.
+        if (sock != null && socket !== sock) {
+            try {
+                sock.close()
+            } catch (_: IOException) {
+                // Already closed.
+            }
+            return
+        }
+        socket = null
         output = null
         _stats.value = null
         link?.close()
         link = null
-        try {
-            socket?.close()
-        } catch (_: IOException) {
-            // Already closed.
+        if (sock != null) {
+            try {
+                sock.close()
+            } catch (_: IOException) {
+                // Already closed.
+            }
         }
-        socket = null
     }
 
     /** Drops lines left over from a previous session so they cannot leak into a new one. */

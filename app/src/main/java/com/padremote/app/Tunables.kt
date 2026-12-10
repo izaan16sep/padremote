@@ -80,6 +80,14 @@ object Tunables {
     const val CONNECT_TIMEOUT_MS = 5000
     const val RTT_INTERVAL_MS = 1000L
     const val RTT_TIMEOUT_MS = 1000
+
+    // --- Pairing and auto-reconnect (M7, Section 4.3) ---
+    const val RECONNECT_MIN_MS = 1000L      // first retry: about 1 s
+    const val RECONNECT_STEP_MS = 1000L     // grows by a second per failed attempt
+    const val RECONNECT_MAX_MS = 5000L      // ...and stays at 5 s
+    const val RECONNECT_DISCOVERY_AFTER = 3 // after this many tries, ask NSD too
+    const val DISCOVERY_TIMEOUT_MS = 3500L
+    const val NSD_SERVICE_TYPE = "_padremote._tcp."
 }
 
 /**

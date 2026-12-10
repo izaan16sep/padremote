@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import atexit
 import logging
+import os
 import signal
 import socket
 import sys
@@ -13,7 +14,18 @@ import threading
 
 from logging.handlers import RotatingFileHandler
 
-from . import config, control, inject, mouse_settings, pairing, performance, udp_receiver
+from . import (
+    config,
+    control,
+    discovery,
+    firewall,
+    inject,
+    mouse_settings,
+    pairing,
+    performance,
+    tray,
+    udp_receiver,
+)
 from .stats import StatsProvider
 
 log = logging.getLogger("padserver")
@@ -101,6 +113,8 @@ def print_banner(
     pointer: str,
     lan_ips: list[str],
     performance_lines: list[str],
+    firewall_lines: list[str] | None = None,
+    tray_hint: bool = False,
 ) -> None:
     mode = (
         "DRY RUN (no SendInput, no Windows changes)"
@@ -120,8 +134,13 @@ def print_banner(
     print("  Performance:")
     for line in performance_lines:
         print(f"    {line}")
+    print("  Firewall:")
+    for line in firewall_lines or ["not checked"]:
+        print(f"    {line}")
+    if tray_hint:
+        print("  Tray      : right-click the PadRemote icon -> Pair phone for the QR code")
     print("  " + "-" * 46)
-    print("  On the phone: tap the status pill, type the LAN IP and the PIN.")
+    print("  On the phone: tap the status pill, scan the QR code, or type the LAN IP and the PIN.")
     print("  Test tool : python tools/udp_test.py --host 127.0.0.1 --pin " + pin)
     if dry_run:
         print("  Dry run: no SendInput and no Windows setting is changed.")
@@ -168,6 +187,55 @@ def configure_performance(dry_run: bool) -> list[performance.Step]:
     return performance.apply()
 
 
+def build_pairing(pin: str | None) -> pairing.PairingSession:
+    """One PIN/token store for the control server, tray and QR window (M7)."""
+    return pairing.PairingSession(
+        pin or pairing.new_pin(),
+        pairing.TokenStore(config.TOKENS_PATH),
+    )
+
+
+def apply_firewall(tcp_port: int, udp_port: int, dry_run: bool) -> list[str]:
+    """Add the two inbound rules when allowed; otherwise return the exact commands."""
+    try:
+        return firewall.ensure_rules(tcp_port, udp_port, dry_run=dry_run)
+    except (OSError, ValueError) as exc:
+        return [f"could not be checked ({exc}); allow Python on Private networks by hand"]
+
+
+def start_discovery(tcp_port: int, lan_ips: list[str], dry_run: bool) -> discovery.Discovery | None:
+    """Advertise _padremote._tcp; a missing zeroconf is a note, never a failure."""
+    if dry_run:
+        print("  Discovery : not started (--dry-run)", flush=True)
+        return None
+    service = discovery.Discovery(port=tcp_port, addresses=lan_ips)
+    notes = service.start()
+    for note in notes:
+        print(f"  Note: {note}", flush=True)
+    if service.started:
+        print("  Discovery : advertising _padremote._tcp", flush=True)
+    return service if service.started else None
+
+
+def start_tray(
+    session: pairing.PairingSession,
+    tcp_port: int,
+    lan_ips: list[str],
+    firewall_lines: list[str],
+    quit_event: threading.Event,
+    on_forget=None,
+) -> bool:
+    """Start pystray on its own thread. Missing pystray is a note, never a failure."""
+    return tray.start(
+        session=session,
+        tcp_port=tcp_port,
+        lan_ips=lan_ips,
+        firewall_lines=firewall_lines,
+        quit_event=quit_event,
+        on_forget=on_forget,
+    )
+
+
 def install_stop_handlers() -> None:
     """Restore the pointer settings on Ctrl+C, Ctrl+Break and SIGTERM, then exit.
 
@@ -190,11 +258,17 @@ def install_stop_handlers() -> None:
             log.debug("could not install a %s handler", name)
 
 
-def run_forever(server: control.ControlServer) -> None:
+def run_forever(server: control.ControlServer, quit_event: threading.Event | None = None) -> None:
     async def main() -> None:
         await server.start()
         try:
-            await asyncio.Event().wait()
+            if quit_event is None:
+                await asyncio.Event().wait()
+            else:
+                # The tray's Quit sets this from another thread. Poll instead of blocking a
+                # worker thread, so Ctrl+C still stops the server immediately.
+                while not quit_event.is_set():
+                    await asyncio.sleep(0.2)
         except asyncio.CancelledError:
             pass
         finally:
@@ -206,7 +280,19 @@ def run_forever(server: control.ControlServer) -> None:
         print("\nstopping")
 
 
+def _ensure_streams() -> None:
+    """Give pythonw a place to print (M7 "Start with Windows" runs the server windowless).
+
+    Without this every `print` in the banner would raise AttributeError at login, because
+    pythonw leaves sys.stdout and sys.stderr as None. The log file still gets everything.
+    """
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+
+
 def main(argv: list[str] | None = None) -> int:
+    _ensure_streams()
     parser = argparse.ArgumentParser(prog="padserver", description="PadRemote PC companion")
     parser.add_argument("--debug", action="store_true", help="print packet stats once a second")
     parser.add_argument(
@@ -215,6 +301,11 @@ def main(argv: list[str] | None = None) -> int:
         help="parse packets but never move the cursor or change Windows settings",
     )
     parser.add_argument("--pin", help="use this PIN instead of a random one (testing)")
+    parser.add_argument(
+        "--tray",
+        action="store_true",
+        help="show the tray icon: Pair phone (QR), Forget all phones, Start with Windows, Quit",
+    )
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--tcp-port", type=int, default=config.TCP_PORT)
     parser.add_argument("--udp-port", type=int, default=config.UDP_PORT)
@@ -228,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     pin = args.pin or pairing.new_pin()
+    session = build_pairing(pin)
     if not args.dry_run:
         inject.init()
         # M4: a previous hard kill may have left a button down; release once at startup.
@@ -235,15 +327,19 @@ def main(argv: list[str] | None = None) -> int:
 
     pointer = configure_pointer(args.dry_run)
     performance_lines = [step.line() for step in configure_performance(args.dry_run)]
+    lan_ips = local_ipv4_addresses()
+    firewall_lines = apply_firewall(args.tcp_port, args.udp_port, args.dry_run)
 
     print_banner(
-        pin,
+        session.pin,
         args.dry_run,
         args.tcp_port,
         args.udp_port,
         pointer,
-        local_ipv4_addresses(),
+        lan_ips,
         performance_lines,
+        firewall_lines=firewall_lines,
+        tray_hint=args.tray and not args.dry_run,
     )
 
     # M6: optional packages. A missing one never stops the server; say what it affects.
@@ -258,22 +354,39 @@ def main(argv: list[str] | None = None) -> int:
 
     server = control.ControlServer(
         udp=receiver,
-        pin=pin,
+        pin=session.pin,
         host=args.host,
         tcp_port=args.tcp_port,
         udp_port=args.udp_port,
         dry_run=args.dry_run,
         stats=stats_provider,
+        pairing_state=session,
     )
+
+    # M7: discovery and the optional tray icon. --dry-run starts neither.
+    discovery_service = start_discovery(args.tcp_port, lan_ips, args.dry_run)
+    quit_requested = threading.Event()
+    tray_started = False
+    if args.tray and not args.dry_run:
+        tray_started = start_tray(
+            session=session,
+            tcp_port=args.tcp_port,
+            lan_ips=lan_ips,
+            firewall_lines=firewall_lines,
+            quit_event=quit_requested,
+            on_forget=server.drop_current_threadsafe,
+        )
 
     stop = threading.Event()
     if args.debug:
         start_debug_printer(receiver, stop)
 
     try:
-        run_forever(server)
+        run_forever(server, quit_requested if tray_started else None)
     finally:
         stop.set()
+        if discovery_service is not None:
+            discovery_service.stop()
         receiver.stop()
         receiver.join(timeout=1.0)
         inject.shutdown()

@@ -12,7 +12,7 @@ import unittest
 from unittest import mock
 
 from padserver import __main__ as entry
-from padserver import config, mouse_settings
+from padserver import config, mouse_settings, pairing
 
 
 def banner_text(
@@ -152,9 +152,15 @@ class MainWiringTests(unittest.TestCase):
         with mock.patch.object(entry.sys, "platform", "win32"), \
                 mock.patch.object(entry, "setup_logging"), \
                 mock.patch.object(entry, "run_forever"), \
-                mock.patch.object(entry, "print_banner"), \
+                mock.patch.object(
+                    entry, "build_pairing",
+                    return_value=pairing.PairingSession("111111", pairing.TokenStore()),
+                ), \
+                mock.patch.object(entry, "apply_firewall", return_value=["rules ok"]), \
+                mock.patch.object(entry, "start_discovery", return_value=None) as discovery, \
+                mock.patch.object(entry, "start_tray", return_value=False) as tray, \
                 mock.patch.object(entry.udp_receiver, "UdpReceiver") as receiver, \
-                mock.patch.object(entry.control, "ControlServer"), \
+                mock.patch.object(entry.control, "ControlServer") as server, \
                 mock.patch.object(entry.inject, "init") as inject_init, \
                 mock.patch.object(entry.inject, "shutdown") as inject_shutdown, \
                 mock.patch.object(entry.inject, "release_all") as inject_release, \
@@ -184,6 +190,9 @@ class MainWiringTests(unittest.TestCase):
             "receiver": receiver,
             "banner": banner,
             "local_ips": local_ips,
+            "discovery": discovery,
+            "tray": tray,
+            "server": server,
         }
 
     def test_dry_run_main_touches_nothing(self):
@@ -199,6 +208,8 @@ class MainWiringTests(unittest.TestCase):
         calls["register"].assert_not_called()
         calls["inject_init"].assert_not_called()
         calls["inject_release"].assert_not_called()
+        calls["discovery"].assert_called_once_with(48650, ["192.168.43.5"], True)
+        calls["tray"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
         self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
 
@@ -216,6 +227,18 @@ class MainWiringTests(unittest.TestCase):
         calls["inject_release"].assert_called_once_with()
         self.assertFalse(calls["receiver"].call_args.kwargs["dry_run"])
         calls["local_ips"].assert_called_once_with()
+        calls["discovery"].assert_called_once()
+        calls["tray"].assert_not_called()
+
+    def test_tray_flag_uses_the_shared_pairing_session(self):
+        code, calls = self.run_main(["--tray", "--pin", "111111", "--no-log-file"])
+
+        self.assertEqual(code, 0)
+        calls["tray"].assert_called_once()
+        session = calls["tray"].call_args.kwargs["session"]
+        self.assertEqual(session.pin, "111111")
+        calls["server"].assert_called_once()
+        self.assertIs(calls["server"].call_args.kwargs["pairing_state"], session)
 
 
 if __name__ == "__main__":

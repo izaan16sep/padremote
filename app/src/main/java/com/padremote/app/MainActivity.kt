@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.padremote.app.data.PairedPcStore
 import com.padremote.app.data.SettingsStore
 import com.padremote.app.net.ConnectionHolder
 import com.padremote.app.ui.AppScaffold
@@ -14,8 +15,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // C-13: the connection outlives this Activity, so the holder gets the app context.
-        ConnectionHolder.attach(applicationContext)
         SettingsStore.attach(applicationContext)
+        // M7: load the saved pairing before the holder decides whether to auto-reconnect.
+        PairedPcStore.attach(applicationContext)
+        ConnectionHolder.attach(applicationContext)
         lifecycle.addObserver(
             LifecycleEventObserver { _, event ->
                 when (event) {

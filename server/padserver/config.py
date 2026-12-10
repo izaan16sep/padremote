@@ -48,10 +48,28 @@ TIMEOUT_S = 6.0
 BG_TIMEOUT_S = 60.0
 HELLO_TIMEOUT_S = 5.0
 
-# --- Pairing (Section 4.3) ---
+# --- Pairing (Section 4.3, M7) ---
 PIN_DIGITS = 6
 SESSION_MIN = 1
 SESSION_MAX = (1 << 32) - 1
+TOKEN_BYTES = 32               # random token issued after a successful PIN pairing
+TOKEN_SALT_BYTES = 16          # per-token salt; only a salted hash is written to disk
+PAIR_SCHEME = "padremote"      # QR payload: padremote://pair?host=..&port=..&pin=..&name=..
+
+# --- Discovery (Section 4.3, M7) ---
+MDNS_SERVICE_TYPE = "_padremote._tcp.local."
+MDNS_PROTOCOL = 1
+
+# --- Firewall (Section 8, M7) ---
+FIREWALL_PROFILES = "private,public"
+FIREWALL_REMOTE_IP = "LocalSubnet"
+FIREWALL_TCP_RULE = "PadRemote TCP"
+FIREWALL_UDP_RULE = "PadRemote UDP"
+NETSH_TIMEOUT_S = 5.0          # a hung netsh must never stall startup
+
+# --- Tray / Start with Windows (Section 8, M7) ---
+REGISTRY_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+AUTOSTART_VALUE = "PadRemote"
 
 # --- Peer policy (Section 8: private ranges only) ---
 LAN_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")

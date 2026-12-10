@@ -4,8 +4,9 @@ M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat tha
 UDP admission open. C-13 adds the phone's `bg` / `fg` messages: after `bg` the heartbeat
 uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` message
 (l/r/m, down/up) and M5 the `key` and `text` messages. M6 adds `sub` (stats once a
-second, only while the PC tab is visible) and `power`. Media and app messages belong to
-later milestones and are only logged here.
+second, only while the PC tab is visible) and `power`. M7 authenticates with a token
+from an earlier PIN pairing (or a PIN again as a fallback) and issues a new token in
+`welcome`. Media and app messages belong to later milestones and are only logged here.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS
 
 
 class _Conn:
-    __slots__ = ("writer", "ip", "session", "last_rx", "background", "stats_task")
+    __slots__ = ("writer", "ip", "session", "last_rx", "background", "stats_task", "issued_token")
 
     def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
         self.writer = writer
@@ -38,6 +39,8 @@ class _Conn:
         self.background = False
         # M6: the task that sends `stats` while the phone is subscribed.
         self.stats_task: asyncio.Task | None = None
+        # M7: a token issued by a PIN hello, sent back once in `welcome`.
+        self.issued_token: str | None = None
 
     async def send(self, message: dict) -> None:
         self.writer.write(json.dumps(message, separators=(",", ":")).encode() + b"\n")
@@ -48,15 +51,15 @@ class ControlServer:
     def __init__(
         self,
         udp,
-        pin: str,
+        pin: str | None = None,
         host: str = "0.0.0.0",
         tcp_port: int = config.TCP_PORT,
         udp_port: int = config.UDP_PORT,
         dry_run: bool = False,
         stats: StatsProvider | None = None,
+        pairing_state: pairing.PairingSession | None = None,
     ) -> None:
         self.udp = udp
-        self.pin = pin
         self.dry_run = dry_run
         self.stats = stats if stats is not None else StatsProvider()
         self._power_tasks: set[asyncio.Task] = set()
@@ -65,9 +68,19 @@ class ControlServer:
         self.udp_port = udp_port
         self._server: asyncio.AbstractServer | None = None
         self._current: _Conn | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
         self.bound_port = 0
+        # M7: the control server, tray and QR window share one PIN/token store.
+        self.pairing = pairing_state or pairing.PairingSession(
+            pin or pairing.new_pin(), pairing.TokenStore()
+        )
+
+    @property
+    def pin(self) -> str:
+        return self.pairing.pin
 
     async def start(self) -> None:
+        self._loop = asyncio.get_running_loop()
         self._server = await asyncio.start_server(self._handle, self.host, self.tcp_port)
         if self._server.sockets:
             self.bound_port = self._server.sockets[0].getsockname()[1]
@@ -83,6 +96,25 @@ class ControlServer:
             await self._server.wait_closed()
             self._server = None
         self.stats.close()
+
+    # --- M7: tray actions from another thread ---
+    def drop_current_threadsafe(self) -> None:
+        """Forget all phones also drops the live session, so the phone must pair again."""
+        loop = self._loop
+        if loop is None or not loop.is_running():
+            return
+        asyncio.run_coroutine_threadsafe(self._drop_current(), loop)
+
+    async def _drop_current(self) -> None:
+        conn = self._current
+        if conn is None:
+            return
+        self._current = None
+        self._stop_stats(conn)
+        inject.release_all()
+        self.udp.clear_peer(conn.session)
+        _quiet_close(conn.writer)
+        log.info("session %08x closed by the tray", conn.session)
 
     # --- connection lifecycle ---
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -111,14 +143,16 @@ class ControlServer:
             self._replace_current(conn)
             self.udp.set_peer(conn.session, ip)
             connected = True
-            await conn.send(
-                {
-                    "t": "welcome",
-                    "session": conn.session,
-                    "pc": config.PC_NAME,
-                    "udp_port": self.udp_port,
-                }
-            )
+            welcome = {
+                "t": "welcome",
+                "session": conn.session,
+                "pc": config.PC_NAME,
+                "udp_port": self.udp_port,
+            }
+            # M7: the token is shown once, only after a successful PIN pairing.
+            if conn.issued_token is not None:
+                welcome["token"] = conn.issued_token
+            await conn.send(welcome)
             log.info("phone %s connected, session %08x", ip, conn.session)
 
             beat = asyncio.create_task(self._heartbeat(conn))
@@ -142,7 +176,12 @@ class ControlServer:
             _quiet_close(writer)
 
     async def _handshake(self, reader: asyncio.StreamReader, conn: _Conn) -> str | None:
-        """None to close silently, "" on success, otherwise the reason to send in `denied`."""
+        """None to close silently, "" on success, otherwise the reason to send in `denied`.
+
+        M7: a `token` from an earlier pairing is used instead of the PIN. A token that is
+        wrong or was forgotten is refused with a clear reason so the phone can show the
+        pairing screen. A `pin` still works (PIN fallback) and issues a fresh token.
+        """
         raw = await asyncio.wait_for(reader.readline(), config.HELLO_TIMEOUT_S)
         if not raw:
             return None
@@ -154,8 +193,16 @@ class ControlServer:
             return "expected hello"
         if message.get("proto") != config.PROTO_VERSION:
             return f"proto {message.get('proto')!r} not supported"
-        if not pairing.check_pin(self.pin, message.get("pin")):
+
+        token = message.get("token")
+        if isinstance(token, str) and token:
+            if self.pairing.verify_token(token) is None:
+                return "This phone is not paired with this PC. Pair it again with the PIN."
+            return ""
+
+        if not self.pairing.check_pin(message.get("pin")):
             return "wrong PIN"
+        conn.issued_token = self.pairing.issue_token(message.get("device"))
         return ""
 
     async def _pump(self, reader: asyncio.StreamReader, conn: _Conn) -> None:

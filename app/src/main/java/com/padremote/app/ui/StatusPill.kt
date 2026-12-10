@@ -34,11 +34,13 @@ fun StatusPill(
     val color = when (state) {
         is ConnState.Connected -> StatusGreen
         is ConnState.Connecting -> StatusAmber
+        is ConnState.Reconnecting -> StatusAmber
         is ConnState.Disconnected -> StatusRed
     }
     val label = when (state) {
         is ConnState.Connected -> state.pcName
         is ConnState.Connecting -> "Connecting…"
+        is ConnState.Reconnecting -> "Reconnecting…"
         is ConnState.Disconnected -> "Not connected"
     }
     val rttMs = (state as? ConnState.Connected)?.rttMs

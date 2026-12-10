@@ -50,6 +50,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // M6: saved settings (Section 9). Exact version, released well over two weeks ago.
     implementation("androidx.datastore:datastore-preferences:1.1.1")
+    // M7: QR scanning through Google Play services (Section 9). No camera permission is
+    // needed; the scanner is a Play-services module. 16.1.0 is the stable release.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")

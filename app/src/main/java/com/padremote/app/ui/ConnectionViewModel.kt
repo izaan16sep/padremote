@@ -2,6 +2,7 @@ package com.padremote.app.ui
 
 import android.os.Build
 import androidx.lifecycle.ViewModel
+import com.padremote.app.Tunables
 import com.padremote.app.net.ConnState
 import com.padremote.app.net.ConnectionHolder
 import com.padremote.app.net.UdpSender
@@ -16,8 +17,11 @@ class ConnectionViewModel : ViewModel() {
     val state: StateFlow<ConnState> = ConnectionHolder.state
     val error: StateFlow<String?> = ConnectionHolder.error
 
-    fun connect(host: String, pin: String) {
-        ConnectionHolder.connect(host, pin, Build.MODEL ?: "android")
+    /** M7: the saved token was refused; the app opens the pairing screen. */
+    val pairingRequired: StateFlow<Boolean> = ConnectionHolder.pairingRequired
+
+    fun connect(host: String, pin: String, port: Int = Tunables.TCP_PORT) {
+        ConnectionHolder.connect(host, pin, port, Build.MODEL ?: "android")
     }
 
     /** The session's single UDP socket (C-07), available once `welcome` has arrived. */

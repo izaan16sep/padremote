@@ -62,9 +62,15 @@ class ConnectionService : Service() {
         // background, so the "Disconnected" state is shown even while locked.
         scope.launch {
             ConnectionHolder.state.collect { state ->
-                if (state is ConnState.Disconnected) {
-                    showDisconnected()
-                    stopSelf()
+                when (state) {
+                    is ConnState.Disconnected -> {
+                        showDisconnected()
+                        stopSelf()
+                    }
+                    // M7: a drop no longer stops the service (C-13). The locks stay held
+                    // through the retry loop; only a real Disconnected ends the service.
+                    is ConnState.Reconnecting -> showReconnecting(state.pcName)
+                    else -> Unit
                 }
             }
         }
@@ -133,6 +139,23 @@ class ConnectionService : Service() {
         } catch (_: Exception) {
             // A vendor restriction must not crash the app; the session keeps running.
             stopSelf()
+        }
+    }
+
+    /**
+     * M7: the app is retrying by itself. The service and its locks keep running, so the
+     * notification just says what is happening instead of ending the session.
+     */
+    private fun showReconnecting(name: String) {
+        val notification = buildNotification(
+            text = "Reconnecting to $name…",
+            ongoing = true,
+            showDisconnect = true,
+        )
+        try {
+            notificationManager()?.notify(NOTIFICATION_ID, notification)
+        } catch (_: Exception) {
+            // Notifications refused: the pill still shows the retry.
         }
     }
 
