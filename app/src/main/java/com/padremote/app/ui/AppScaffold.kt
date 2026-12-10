@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.padremote.app.net.ConnState
+import com.padremote.app.net.ConnectionHolder
 
 /** The five tabs of PLAN.md Section 7. Plain state, no navigation library. */
 private enum class Tab(val label: String, val glyph: String) {
@@ -48,6 +50,7 @@ fun AppScaffold(
     var debugVisible by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsState()
     val error by viewModel.error.collectAsState()
+    val pendingPower by ConnectionHolder.pendingPower.collectAsState()
 
     val context = LocalContext.current
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -78,15 +81,26 @@ fun AppScaffold(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                StatusPill(
-                    state = state,
-                    onClick = { pairing = true },
-                    onLongClick = { debugVisible = !debugVisible },
-                )
+            Column {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    StatusPill(
+                        state = state,
+                        onClick = { pairing = true },
+                        onLongClick = { debugVisible = !debugVisible },
+                    )
+                }
+                // M6: the 30 s Restart / Shutdown banner is visible on every tab.
+                pendingPower?.let { pending ->
+                    PowerBanner(
+                        pending = pending,
+                        onCancel = { ConnectionHolder.cancelPower() },
+                        onFinished = { ConnectionHolder.clearPending() },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
             }
         },
         bottomBar = {

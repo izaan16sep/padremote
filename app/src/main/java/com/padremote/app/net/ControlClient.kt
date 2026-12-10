@@ -2,6 +2,7 @@ package com.padremote.app.net
 
 import android.os.SystemClock
 import com.padremote.app.Tunables
+import com.padremote.app.pc.PcStats
 import com.padremote.app.perf.AppVisibility
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,11 @@ class ControlClient {
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
+
+    private val _stats = MutableStateFlow<PcStats?>(null)
+
+    /** M6: the latest `stats` line from the PC; null when none has arrived or the link is down. */
+    val stats: StateFlow<PcStats?> = _stats.asStateFlow()
 
     private var job: Job? = null
     private var socket: Socket? = null
@@ -131,6 +137,12 @@ class ControlClient {
         outQueue.trySend(line)
     }
 
+    /** M6: ask the PC to send (or stop sending) `stats` once a second. */
+    fun sendStatsSubscription(on: Boolean) = queueLine("""{"t":"sub","stats":$on}""")
+
+    /** M6: one power intent (lock/sleep/restart/shutdown/cancel). Names come from an enum. */
+    fun sendPower(action: String) = queueLine("""{"t":"power","a":"$action"}""")
+
     // --- session ---
     private suspend fun runSession(host: String, port: Int, pin: String, device: String) {
         val sock = Socket()
@@ -201,6 +213,11 @@ class ControlClient {
                 when (message.optString("t")) {
                     "ping" -> sendLine(out, """{"t":"pong"}""")
                     "pong" -> Unit
+                    "stats" -> _stats.value = PcStats(
+                        percent(message, "cpu"),
+                        percent(message, "gpu"),
+                        percent(message, "ram"),
+                    )
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -228,6 +245,12 @@ class ControlClient {
         }
     }
 
+    /** A 0..100 value, or null when the PC sent null or nothing (shown as "--"). */
+    private fun percent(message: JSONObject, name: String): Int? {
+        if (!message.has(name) || message.isNull(name)) return null
+        return message.optInt(name, -1).takeIf { it in 0..100 }
+    }
+
     private fun sendLine(out: OutputStream, json: String) {
         synchronized(writeLock) {
             out.write(json.toByteArray(Charsets.UTF_8))
@@ -238,6 +261,7 @@ class ControlClient {
 
     private fun closeQuietly() {
         output = null
+        _stats.value = null
         link?.close()
         link = null
         try {

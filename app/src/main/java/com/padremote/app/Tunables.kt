@@ -64,6 +64,15 @@ object Tunables {
     const val KEY_REPEAT_MS = 60L
     const val TEXT_CHUNK_CHARS = 256       // one `text` line never carries more than this
 
+    // --- PC tab (M6, Section 7.2) ---
+    const val STAT_AMBER_PERCENT = 80      // tile turns amber at this percent or more
+    const val STAT_RED_PERCENT = 92        // ...and red at this or more
+    const val POWER_DELAY_S = 30           // same as the server's config.POWER_DELAY_S
+    const val HOLD_MS = 1000L              // press-and-hold time for Restart / Shutdown
+    const val BANNER_TICK_MS = 250L        // how often the cancel banner redraws
+    const val DEFAULT_TRACKPAD_INDEX = 1   // Normal
+    const val DEFAULT_SCROLL_INDEX = 1     // Normal
+
     // --- Connection (M2, Section 4) ---
     const val TCP_PORT = 48650
     const val UDP_PORT = 48651          // fallback until the welcome says otherwise

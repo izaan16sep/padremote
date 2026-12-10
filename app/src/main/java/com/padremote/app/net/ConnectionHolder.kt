@@ -2,18 +2,23 @@ package com.padremote.app.net
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.padremote.app.Tunables
 import com.padremote.app.Tuning
 import com.padremote.app.input.KeyAction
 import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
 import com.padremote.app.input.TouchAccumulator
+import com.padremote.app.pc.PendingPower
+import com.padremote.app.pc.PowerAction
 import com.padremote.app.perf.AppVisibility
 import com.padremote.app.service.ConnectionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -43,6 +48,17 @@ object ConnectionHolder {
 
     val state: StateFlow<ConnState> = client.state
     val error: StateFlow<String?> = client.error
+
+    /** M6: latest CPU/GPU/RAM from the PC (only flows while the PC tab is visible). */
+    val stats = client.stats
+
+    private val _pending = MutableStateFlow<PendingPower?>(null)
+
+    /** M6: the Restart or Shutdown the PC is counting down, for the Cancel banner. */
+    val pendingPower: StateFlow<PendingPower?> = _pending.asStateFlow()
+
+    @Volatile
+    private var statsWanted = false
 
     /** Call once from MainActivity (and only then): the holder needs an application context. */
     fun attach(context: Context) {
@@ -75,6 +91,33 @@ object ConnectionHolder {
 
     /** M4: press/release from the Left/Right buttons or the gesture engine. */
     fun sendButton(button: Char, down: Boolean) = client.sendButton(button, down)
+
+    /** M6: the PC tab appeared or left. Stats are only requested while it is visible. */
+    fun setStatsVisible(visible: Boolean) {
+        statsWanted = visible
+        client.sendStatsSubscription(visible && AppVisibility.foreground)
+    }
+
+    /** M6: send a power intent. Returns false when there is no live session. */
+    fun sendPower(action: PowerAction): Boolean {
+        if (state.value !is ConnState.Connected) return false
+        client.sendPower(action.wire)
+        if (action.hasCountdown) {
+            _pending.value = PendingPower(action, SystemClock.elapsedRealtime())
+        }
+        return true
+    }
+
+    /** M6: abort a pending Restart or Shutdown on the PC and clear the banner. */
+    fun cancelPower() {
+        client.sendPower("cancel")
+        _pending.value = null
+    }
+
+    /** Called by the banner when the countdown has run out. */
+    fun clearPending() {
+        _pending.value = null
+    }
 
     /** M5: one key tap or one piece of typed text, queued in order with the button lines. */
     fun sendKey(action: KeyAction) = client.queueLine(action.toLine())
@@ -112,6 +155,8 @@ object ConnectionHolder {
         AppVisibility.setForeground(value)
         if (!value) releaseButtons()
         client.sendMode(background = !value)
+        // M6: no stats while the app is hidden; resume them when it returns to the PC tab.
+        if (statsWanted) client.sendStatsSubscription(value)
         if (!Tunables.PERFORMANCE_MODE) {
             if (value) startSender() else stopSender()
         }
@@ -125,6 +170,7 @@ object ConnectionHolder {
             if (previous !is ConnState.Connected) {
                 startSender()
                 startService(state.pcName)
+                if (statsWanted && AppVisibility.foreground) client.sendStatsSubscription(true)
             }
             return
         }

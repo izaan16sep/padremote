@@ -60,6 +60,10 @@ LAN_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 POWER_DELAY_S = 30
 HOLD_MS = 1000
 
+# --- PC tab stats and power commands (Section 4.2, 7.2, M6) ---
+STATS_INTERVAL_S = 1.0         # one `stats` line a second, only while the phone subscribes
+POWER_CMD_TIMEOUT_S = 5.0      # a hung shutdown.exe / rundll32 must not stall the server
+
 # --- Debug overlay output (Section 8, Section 11) ---
 DEBUG_INTERVAL_S = 1.0
 JITTER_WINDOW = 1024

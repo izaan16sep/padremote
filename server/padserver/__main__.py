@@ -14,6 +14,7 @@ import threading
 from logging.handlers import RotatingFileHandler
 
 from . import config, control, inject, mouse_settings, pairing, performance, udp_receiver
+from .stats import StatsProvider
 
 log = logging.getLogger("padserver")
 
@@ -245,6 +246,13 @@ def main(argv: list[str] | None = None) -> int:
         performance_lines,
     )
 
+    # M6: optional packages. A missing one never stops the server; say what it affects.
+    stats_provider = StatsProvider()
+    for note in stats_provider.describe_support():
+        print(f"  Note: {note}")
+    if stats_provider.describe_support():
+        print(flush=True)
+
     receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
     receiver.start()
 
@@ -254,6 +262,8 @@ def main(argv: list[str] | None = None) -> int:
         host=args.host,
         tcp_port=args.tcp_port,
         udp_port=args.udp_port,
+        dry_run=args.dry_run,
+        stats=stats_provider,
     )
 
     stop = threading.Event()

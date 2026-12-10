@@ -3,8 +3,9 @@
 M1 implements hello/welcome/denied plus the 2 s ping / 6 s timeout heartbeat that keeps
 UDP admission open. C-13 adds the phone's `bg` / `fg` messages: after `bg` the heartbeat
 uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` message
-(l/r/m, down/up) and M5 the `key` and `text` messages. Power, stats, media and app
-messages belong to later milestones and are only logged here.
+(l/r/m, down/up) and M5 the `key` and `text` messages. M6 adds `sub` (stats once a
+second, only while the PC tab is visible) and `power`. Media and app messages belong to
+later milestones and are only logged here.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ import secrets
 import socket
 import time
 
-from . import config, inject, pairing
+from . import config, inject, pairing, power
+from .stats import StatsProvider
 
 log = logging.getLogger(__name__)
 
@@ -25,7 +27,7 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS
 
 
 class _Conn:
-    __slots__ = ("writer", "ip", "session", "last_rx", "background")
+    __slots__ = ("writer", "ip", "session", "last_rx", "background", "stats_task")
 
     def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
         self.writer = writer
@@ -34,6 +36,8 @@ class _Conn:
         self.last_rx = time.monotonic()
         # C-13: the phone says bg while it is backgrounded or the screen is off.
         self.background = False
+        # M6: the task that sends `stats` while the phone is subscribed.
+        self.stats_task: asyncio.Task | None = None
 
     async def send(self, message: dict) -> None:
         self.writer.write(json.dumps(message, separators=(",", ":")).encode() + b"\n")
@@ -48,9 +52,14 @@ class ControlServer:
         host: str = "0.0.0.0",
         tcp_port: int = config.TCP_PORT,
         udp_port: int = config.UDP_PORT,
+        dry_run: bool = False,
+        stats: StatsProvider | None = None,
     ) -> None:
         self.udp = udp
         self.pin = pin
+        self.dry_run = dry_run
+        self.stats = stats if stats is not None else StatsProvider()
+        self._power_tasks: set[asyncio.Task] = set()
         self.host = host
         self.tcp_port = tcp_port
         self.udp_port = udp_port
@@ -66,12 +75,14 @@ class ControlServer:
 
     async def close(self) -> None:
         if self._current is not None:
+            self._stop_stats(self._current)
             self._current.writer.close()
             self._current = None
         if self._server is not None:
             self._server.close()
             await self._server.wait_closed()
             self._server = None
+        self.stats.close()
 
     # --- connection lifecycle ---
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -121,6 +132,7 @@ class ControlServer:
         finally:
             if beat is not None:
                 beat.cancel()
+            self._stop_stats(conn)
             if connected:
                 inject.release_all()
                 self.udp.clear_peer(conn.session)
@@ -179,8 +191,13 @@ class ControlServer:
             elif kind == "text":
                 # M5: never log the text itself (Section 8: typed text is never logged).
                 inject.text(message.get("s"))
+            elif kind == "sub":
+                # M6: `stats` true/false. Stats only flow while the PC tab is visible.
+                self._set_stats(conn, message.get("stats") is True)
+            elif kind == "power":
+                self._start_power(message.get("a"))
             else:
-                log.debug("ignoring %r: not part of M5", kind)
+                log.debug("ignoring %r: not part of M6", kind)
 
     async def _heartbeat(self, conn: _Conn) -> None:
         try:
@@ -197,6 +214,37 @@ class ControlServer:
             raise
         except (ConnectionError, OSError):
             return
+
+    # --- M6: stats and power ---
+    def _set_stats(self, conn: _Conn, wanted: bool) -> None:
+        running = conn.stats_task is not None and not conn.stats_task.done()
+        if wanted and not running:
+            conn.stats_task = asyncio.create_task(self._stats_loop(conn))
+        elif not wanted:
+            self._stop_stats(conn)
+
+    @staticmethod
+    def _stop_stats(conn: _Conn) -> None:
+        task, conn.stats_task = conn.stats_task, None
+        if task is not None:
+            task.cancel()
+
+    async def _stats_loop(self, conn: _Conn) -> None:
+        try:
+            while True:
+                message = await asyncio.to_thread(self.stats.sample)
+                await conn.send(message)
+                await asyncio.sleep(config.STATS_INTERVAL_S)
+        except asyncio.CancelledError:
+            raise
+        except (ConnectionError, OSError):
+            return
+
+    def _start_power(self, action: object) -> None:
+        """Run a power intent off the event loop, so a slow command never delays pings."""
+        task = asyncio.create_task(asyncio.to_thread(power.perform, action, self.dry_run))
+        self._power_tasks.add(task)
+        task.add_done_callback(self._power_tasks.discard)
 
     # --- helpers ---
     def _new_session(self) -> int:
