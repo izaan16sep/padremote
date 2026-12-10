@@ -8,3 +8,6 @@ pillow==12.3.0
 pystray==0.19.5
 
 # M8 adds pycaw, comtypes and the winrt-Windows.Media.Control family.
+pycaw==20260927
+comtypes==1.5.0
+winrt-Windows.Media.Control==4!10.0.28000.2957

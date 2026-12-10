@@ -7,6 +7,7 @@ import com.padremote.app.Tunables
 import com.padremote.app.Tuning
 import com.padremote.app.data.PairedPc
 import com.padremote.app.data.PairedPcStore
+import com.padremote.app.data.SettingsStore
 import com.padremote.app.input.KeyAction
 import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
@@ -61,6 +62,9 @@ object ConnectionHolder {
     /** M6: latest CPU/GPU/RAM from the PC (only flows while the PC tab is visible). */
     val stats = client.stats
 
+    /** M8: latest Windows media state for the Now tab and lock-screen notification. */
+    val nowPlaying = client.nowPlaying
+
     private val _pending = MutableStateFlow<PendingPower?>(null)
 
     /** M6: the Restart or Shutdown the PC is counting down, for the Cancel banner. */
@@ -83,6 +87,9 @@ object ConnectionHolder {
     private var lastHost = ""
     private var lastPort = Tunables.TCP_PORT
     private var lastDevice = "android"
+    private var nowScreenVisible = false
+    @Volatile
+    private var lockScreenMediaEnabled = true
 
     /** Call once from MainActivity (and only then): the holder needs an application context. */
     fun attach(context: Context) {
@@ -94,6 +101,12 @@ object ConnectionHolder {
         }
         scope.launch {
             PairedPcStore.paired.collect { onPaired(it) }
+        }
+        scope.launch {
+            SettingsStore.lockScreenMedia.collect {
+                lockScreenMediaEnabled = it
+                syncNowSubscription()
+            }
         }
     }
 
@@ -144,6 +157,18 @@ object ConnectionHolder {
             _pending.value = PendingPower(action, SystemClock.elapsedRealtime())
         }
         return true
+    }
+
+    /** M8: control the PC player from the Now tab or the lock-screen media controls. */
+    fun sendMediaAction(action: String, positionMs: Long? = null) =
+        client.sendMediaAction(action, positionMs)
+
+    fun sendMediaVolume(volume: Int) = client.sendMediaVolume(volume)
+
+    /** M8: position updates are useful while Now or the lock-screen media notice is shown. */
+    fun setNowVisible(visible: Boolean) {
+        nowScreenVisible = visible
+        syncNowSubscription()
     }
 
     /** M6: abort a pending Restart or Shutdown on the PC and clear the banner. */
@@ -225,6 +250,7 @@ object ConnectionHolder {
                     startSender()
                     startService(state.pcName)
                     if (statsWanted && AppVisibility.foreground) client.sendStatsSubscription(true)
+                    syncNowSubscription()
                 }
             }
 
@@ -270,6 +296,10 @@ object ConnectionHolder {
         val token = client.issuedToken.value ?: PairedPcStore.paired.value?.token
         if (token.isNullOrBlank() || lastHost.isBlank()) return
         PairedPcStore.save(pcName, lastHost, lastPort, token)
+    }
+
+    private fun syncNowSubscription() {
+        client.sendNowSubscription(nowScreenVisible || lockScreenMediaEnabled)
     }
 
     private fun connectWithToken(

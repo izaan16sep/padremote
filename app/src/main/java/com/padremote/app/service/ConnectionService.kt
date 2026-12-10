@@ -13,8 +13,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import com.padremote.app.MainActivity
+import com.padremote.app.data.SettingsStore
 import com.padremote.app.net.ConnState
 import com.padremote.app.net.ConnectionHolder
+import com.padremote.app.net.NowPlaying
 import com.padremote.app.perf.AppVisibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +38,12 @@ import kotlinx.coroutines.launch
  */
 class ConnectionService : Service() {
     private lateinit var locks: PerformanceLocks
+    private lateinit var mediaNotification: MediaNotification
     private var pcName: String = "PC"
+    private var nowPlaying = NowPlaying()
+    private var mediaEnabled = true
+    private var foregroundStarted = false
+    private var connectionActive = false
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val visibilityListener = {
@@ -55,8 +62,24 @@ class ConnectionService : Service() {
     override fun onCreate() {
         super.onCreate()
         locks = PerformanceLocks(this)
+        mediaNotification = MediaNotification(this) { action, position ->
+            ConnectionHolder.sendMediaAction(action, position)
+        }
         createChannel()
         AppVisibility.listener = visibilityListener
+        scope.launch {
+            SettingsStore.lockScreenMedia.collect { enabled ->
+                mediaEnabled = enabled
+                mediaNotification.setActive(enabled && foregroundStarted && connectionActive)
+                refreshForegroundNotification()
+            }
+        }
+        scope.launch {
+            ConnectionHolder.nowPlaying.collect {
+                nowPlaying = it
+                refreshForegroundNotification()
+            }
+        }
         // Watch the session: a real drop updates the notification and stops the service.
         // This does not depend on the holder being able to start a service in the
         // background, so the "Disconnected" state is shown even while locked.
@@ -101,6 +124,18 @@ class ConnectionService : Service() {
                 ConnectionHolder.disconnect()
             }
 
+            ACTION_MEDIA -> {
+                val action = intent.getStringExtra(EXTRA_MEDIA_ACTION)
+                if (!action.isNullOrBlank()) {
+                    val position = if (intent.hasExtra(EXTRA_MEDIA_POSITION)) {
+                        intent.getLongExtra(EXTRA_MEDIA_POSITION, 0L)
+                    } else {
+                        null
+                    }
+                    ConnectionHolder.sendMediaAction(action, position)
+                }
+            }
+
             else -> Unit
         }
         return START_NOT_STICKY
@@ -115,12 +150,16 @@ class ConnectionService : Service() {
             // Already unregistered.
         }
         locks.release()
+        mediaNotification.release()
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startInForeground() {
+        foregroundStarted = true
+        connectionActive = true
+        mediaNotification.setActive(mediaEnabled && connectionActive)
         val notification = buildNotification(
             text = "Connected to $pcName",
             ongoing = true,
@@ -131,7 +170,7 @@ class ConnectionService : Service() {
                 startForeground(
                     NOTIFICATION_ID,
                     notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+                    foregroundServiceType(),
                 )
             } else {
                 startForeground(NOTIFICATION_ID, notification)
@@ -142,11 +181,40 @@ class ConnectionService : Service() {
         }
     }
 
+    private fun refreshForegroundNotification() {
+        if (!foregroundStarted) return
+        mediaNotification.setActive(mediaEnabled && connectionActive)
+        try {
+            val notification = buildNotification(
+                text = if (connectionActive) "Connected to $pcName" else "Reconnecting to $pcName…",
+                ongoing = true,
+                showDisconnect = true,
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, foregroundServiceType())
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (_: Exception) {
+            // Notification restrictions do not interrupt the connection.
+        }
+    }
+
+    private fun foregroundServiceType(): Int =
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+            if (mediaEnabled && connectionActive) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            } else {
+                0
+            }
+
     /**
      * M7: the app is retrying by itself. The service and its locks keep running, so the
      * notification just says what is happening instead of ending the session.
      */
     private fun showReconnecting(name: String) {
+        connectionActive = false
+        mediaNotification.setActive(false)
         val notification = buildNotification(
             text = "Reconnecting to $name…",
             ongoing = true,
@@ -161,6 +229,9 @@ class ConnectionService : Service() {
 
     /** The status pill is red already; this leaves a "Disconnected" notification behind. */
     private fun showDisconnected() {
+        foregroundStarted = false
+        connectionActive = false
+        mediaNotification.setActive(false)
         val notification = buildNotification(
             text = "Disconnected",
             ongoing = false,
@@ -180,6 +251,14 @@ class ConnectionService : Service() {
         ongoing: Boolean,
         showDisconnect: Boolean,
     ): Notification {
+        if (mediaEnabled && connectionActive && showDisconnect) {
+            return mediaNotification.notification(
+                nowPlaying,
+                CHANNEL_ID,
+                openAppIntent(),
+                disconnectIntent(),
+            )
+        }
         val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle("PadRemote")
@@ -231,7 +310,10 @@ class ConnectionService : Service() {
     companion object {
         const val ACTION_START = "com.padremote.app.action.CONNECTED"
         const val ACTION_DISCONNECT = "com.padremote.app.action.DISCONNECT"
+        const val ACTION_MEDIA = "com.padremote.app.action.MEDIA"
         const val EXTRA_PC_NAME = "pc_name"
+        const val EXTRA_MEDIA_ACTION = "media_action"
+        const val EXTRA_MEDIA_POSITION = "media_position"
 
         private const val CHANNEL_ID = "connection"
         private const val NOTIFICATION_ID = 42

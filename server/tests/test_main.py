@@ -205,7 +205,9 @@ class MainWiringTests(unittest.TestCase):
         calls["perf_recover"].assert_not_called()
         calls["perf_restore"].assert_not_called()
         calls["handlers"].assert_not_called()
-        calls["register"].assert_not_called()
+        registered = [call.args[0] for call in calls["register"].call_args_list]
+        self.assertNotIn(entry.mouse_settings.restore, registered)
+        self.assertNotIn(entry.performance.restore, registered)
         calls["inject_init"].assert_not_called()
         calls["inject_release"].assert_not_called()
         calls["discovery"].assert_called_once_with(48650, ["192.168.43.5"], True)

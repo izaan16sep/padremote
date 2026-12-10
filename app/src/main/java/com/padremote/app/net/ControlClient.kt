@@ -49,6 +49,11 @@ class ControlClient {
     /** M6: the latest `stats` line from the PC; null when none has arrived or the link is down. */
     val stats: StateFlow<PcStats?> = _stats.asStateFlow()
 
+    private val _nowPlaying = MutableStateFlow(NowLogic.empty)
+
+    /** M8: latest media session data from the PC. */
+    val nowPlaying: StateFlow<NowPlaying> = _nowPlaying.asStateFlow()
+
     private val _issuedToken = MutableStateFlow<String?>(null)
 
     /** M7: the token in this `welcome`, present only after a successful PIN pairing. */
@@ -195,6 +200,21 @@ class ControlClient {
     /** M6: one power intent (lock/sleep/restart/shutdown/cancel). Names come from an enum. */
     fun sendPower(action: String) = queueLine("""{"t":"power","a":"$action"}""")
 
+    /** M8: subscribe to playback-position updates while Now or its lock-screen notice is shown. */
+    fun sendNowSubscription(on: Boolean) = queueLine("""{"t":"sub","now":$on}""")
+
+    /** M8: send one fixed media control action (seek uses position milliseconds). */
+    fun sendMediaAction(action: String, positionMs: Long? = null) {
+        val message = JSONObject().put("t", "media").put("a", action)
+        if (positionMs != null) message.put("pos", positionMs.coerceAtLeast(0L))
+        queueLine(message.toString())
+    }
+
+    /** M8: set the PC's master volume to a whole-number percent. */
+    fun sendMediaVolume(volume: Int) {
+        queueLine(JSONObject().put("t", "media").put("vol", volume.coerceIn(0, 100)).toString())
+    }
+
     // --- session ---
     /**
      * Runs one live session on [sock]. The socket is passed in and closed through the
@@ -245,6 +265,7 @@ class ControlClient {
         link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
         sock.soTimeout = 0
         output = out
+        _nowPlaying.value = NowLogic.empty
         // The user may have backgrounded the app while the handshake was in flight.
         if (!AppVisibility.foreground) sendLine(out, BG_LINE)
 
@@ -289,6 +310,29 @@ class ControlClient {
                         percent(message, "gpu"),
                         percent(message, "ram"),
                     )
+                    "now" -> {
+                        val current = _nowPlaying.value
+                        _nowPlaying.value = NowLogic.update(
+                            current = current,
+                            title = message.optString("title", current.title),
+                            artist = message.optString("artist", current.artist),
+                            status = message.optString("status", current.status),
+                            positionMs = message.optLong("pos", current.positionMs),
+                            durationMs = message.optLong("dur", current.durationMs),
+                            volumePresent = message.has("vol"),
+                            volume = if (message.has("vol") && !message.isNull("vol")) {
+                                message.optInt("vol", 0)
+                            } else {
+                                null
+                            },
+                            artPresent = message.has("art"),
+                            artBase64 = if (message.has("art") && !message.isNull("art")) {
+                                message.optString("art").takeIf { it.isNotBlank() }
+                            } else {
+                                null
+                            },
+                        )
+                    }
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -356,6 +400,7 @@ class ControlClient {
         socket = null
         output = null
         _stats.value = null
+        _nowPlaying.value = NowLogic.empty
         link?.close()
         link = null
         if (sock != null) {

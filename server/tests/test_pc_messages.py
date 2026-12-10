@@ -8,6 +8,7 @@ import unittest
 from unittest import mock
 
 from padserver import config, control, udp_receiver
+from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
 HOST = "127.0.0.1"
@@ -38,6 +39,7 @@ class PcMessageTests(unittest.IsolatedAsyncioTestCase):
         self.server = control.ControlServer(
             self.receiver, PIN, host=HOST, tcp_port=0,
             udp_port=self.receiver.bound_port, stats=self.stats,
+            media_provider=FakeMediaProvider(),
         )
         await self.server.start()
 
@@ -61,6 +63,13 @@ class PcMessageTests(unittest.IsolatedAsyncioTestCase):
             line = await asyncio.wait_for(reader.readline(), 3.0)
             message = json.loads(line)
             if message.get("t") == "stats":
+                return message
+
+    async def next_message(self, reader, kind):
+        while True:
+            line = await asyncio.wait_for(reader.readline(), 3.0)
+            message = json.loads(line)
+            if message.get("t") == kind:
                 return message
 
     async def wait_for(self, predicate, timeout: float = 3.0) -> bool:
@@ -129,14 +138,20 @@ class PcMessageTests(unittest.IsolatedAsyncioTestCase):
         run.assert_not_called()
         lock.assert_not_called()
         await self.send(writer, {"t": "ping"})
-        self.assertEqual(json.loads(await asyncio.wait_for(reader.readline(), 3.0))["t"], "pong")
+        self.assertEqual((await self.next_message(reader, "pong"))["t"], "pong")
         writer.close()
 
 
 class DryRunPowerTests(unittest.IsolatedAsyncioTestCase):
     async def test_dry_run_server_passes_the_flag_on(self):
         receiver = udp_receiver.UdpReceiver(port=0, host=HOST, dry_run=True)
-        server = control.ControlServer(receiver, PIN, dry_run=True, stats=FakeStats())
+        server = control.ControlServer(
+            receiver,
+            PIN,
+            dry_run=True,
+            stats=FakeStats(),
+            media_provider=FakeMediaProvider(),
+        )
         with mock.patch.object(control.power, "perform") as perform:
             server._start_power("shutdown")
             await asyncio.sleep(0.1)

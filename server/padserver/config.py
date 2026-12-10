@@ -78,9 +78,16 @@ LAN_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 POWER_DELAY_S = 30
 HOLD_MS = 1000
 
-# --- PC tab stats and power commands (Section 4.2, 7.2, M6) ---
+# --- PC tab stats, power commands and media (Sections 4.2, 7.2, M6/M8) ---
 STATS_INTERVAL_S = 1.0         # one `stats` line a second, only while the phone subscribes
 POWER_CMD_TIMEOUT_S = 5.0      # a hung shutdown.exe / rundll32 must not stall the server
+MEDIA_POLL_S = 1.0             # media changes and subscribed playback position checks
+MEDIA_ART_MAX_BYTES = 30_720   # maximum compressed JPEG sent over TCP
+MEDIA_SOURCE_ART_MAX_BYTES = 10_000_000  # cap source art before decoding it
+MEDIA_ART_DIMENSION = 320
+MEDIA_ART_QUALITIES = (85, 70, 55, 40)
+MEDIA_ART_SCALE = 0.75
+MEDIA_VOLUME_STEP = 0.05
 
 # --- Debug overlay output (Section 8, Section 11) ---
 DEBUG_INTERVAL_S = 1.0

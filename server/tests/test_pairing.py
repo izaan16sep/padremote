@@ -11,6 +11,7 @@ import urllib.parse
 from pathlib import Path
 
 from padserver import config, control, pairing, udp_receiver
+from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
 HOST = "127.0.0.1"
@@ -119,6 +120,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
             tcp_port=0,
             udp_port=self.receiver.bound_port,
             pairing_state=self.session,
+            media_provider=FakeMediaProvider(),
         )
         await self.server.start()
 
@@ -233,8 +235,8 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
 
         # The tray's "Forget all phones" runs off the event loop thread.
         await asyncio.to_thread(self.server.drop_current_threadsafe)
-        closed = await asyncio.wait_for(reader.readline(), 3.0)
-        self.assertEqual(closed, b"")
+        await asyncio.wait_for(reader.read(), 3.0)
+        self.assertTrue(reader.at_eof())
         self.assertIsNone(self.server._current)
         writer.close()
 

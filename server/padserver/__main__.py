@@ -20,6 +20,7 @@ from . import (
     discovery,
     firewall,
     inject,
+    media,
     mouse_settings,
     pairing,
     performance,
@@ -349,6 +350,12 @@ def main(argv: list[str] | None = None) -> int:
     if stats_provider.describe_support():
         print(flush=True)
 
+    media_provider = media.WindowsMediaBackend()
+    for note in media_provider.describe_support():
+        print(f"  Note: {note}", flush=True)
+    if media_provider.describe_support():
+        print(flush=True)
+
     receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
     receiver.start()
 
@@ -361,6 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         stats=stats_provider,
         pairing_state=session,
+        media_provider=media_provider,
     )
 
     # M7: discovery and the optional tray icon. --dry-run starts neither.

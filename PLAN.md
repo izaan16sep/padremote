@@ -19,8 +19,9 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M4 | Complete (accepted, 9 Dec 2026). Gesture engine, two-finger scroll with inertia, natural-scroll toggle, Left/Right hold buttons, ordered button messages, stuck-button releases and the server `btn` path with `release_all()` |
 | M5 | Code complete, waiting for green build and phone test. Soft keyboard + special-keys bar (Pad screen), server `key` / `text` messages, held keys released by `release_all()` (C-15) |
 | M6 | Code complete, waiting for green build and phone test. PC tab: CPU/GPU/RAM tiles, Lock/Sleep/Restart/Shutdown with hold-to-confirm and the 30 s Cancel banner, trackpad and scroll speed saved in DataStore (C-16) |
-| M7 | Code complete, waiting for green build and phone test. QR / IP+PIN pairing with a 32-byte token (only a salted hash is stored), mDNS discovery, auto-reconnect with 1 s → 5 s backoff, tray app (Pair phone, Forget all phones, Start with Windows, Quit), firewall rules (C-17) |
-| M8 – M10 | Not started |
+| M7 | Complete (accepted, 10 Dec 2026). QR / IP+PIN pairing with a 32-byte token (only a salted hash is stored), mDNS discovery, auto-reconnect with 1 s → 5 s backoff, tray app (Pair phone, Forget all phones, Start with Windows, Quit), firewall rules (C-17) |
+| M8 | Code complete, waiting for green build and phone test. Now tab, Windows media controls, volume, seek, and optional lock-screen MediaStyle notification (C-18) |
+| M9–M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 
@@ -106,12 +107,12 @@ Newline-delimited UTF-8 JSON, one object per line, field `t` = message type. `TC
 | phone→PC | `btn` | `b` (l/r/m), `s` (down/up) |
 | phone→PC | `key` | `k` (key name), `s` (down/up/tap), `mods` (list) |
 | phone→PC | `text` | `s` – Unicode text to type |
-| phone→PC | `media` | `a` (playpause/next/prev/mute/volup/voldown) or `vol` 0–100 |
+| phone→PC | `media` | `a` (playpause/next/prev/mute/volup/voldown), `vol` 0–100, or `a:"seek"` with `pos` in milliseconds |
 | phone→PC | `power` | `a` (lock/sleep/restart/shutdown/cancel) |
 | phone→PC | `app` / `mode` | `id` from the server's own lists |
-| phone→PC | `sub` | `stats` true/false (only while the PC tab is visible) |
+| phone→PC | `sub` | `stats` true/false (only while the PC tab is visible); M8 also uses `now` true/false (while the Now tab is visible or lock-screen media is enabled) |
 | PC→phone | `stats` | `cpu`, `gpu` (null if unknown), `ram` – every 1 s while subscribed |
-| PC→phone | `now` | `title`, `artist`, `status`, `pos`, `dur`, `vol`, `art` (base64 JPEG, only on track change) |
+| PC→phone | `now` | `title`, `artist`, `status`, `pos` / `dur` in milliseconds, `vol` 0–100, `art` (base64 JPEG, only on track change) |
 | PC→phone | `apps` | list of `id`, `name` |
 | phone→PC | `bg` | – (C-13) the app went to the background or the screen is off; the server uses `BG_TIMEOUT_S` (60 s) |
 | phone→PC | `fg` | – (C-13) the app is back in the foreground; `TIMEOUT_S` (6 s) applies again |
@@ -255,12 +256,12 @@ Global: dark theme, rounded glassy cards, bottom navigation **Now · Pad · Apps
 - Caption under the buttons: Restart and Shutdown wait 30 seconds on the PC, so you can save your work. Hold to use them.
 - **Trackpad speed:** segmented control Slow · Normal · Fast · Faster (default Normal).
 - **Scroll speed:** Slow · Normal · Fast (default Normal). Caption: how far the pointer moves for a finger's move, and how many lines two-finger scroll.
-- **PC music on the lock screen:** On/Off. On means the phone's lock screen shows a media notification (title, artist, art, play/pause/next/previous) that controls the PC's player. *This is my reading of the setting; confirm in Section 13.*
+- **PC music on the lock screen:** On/Off, default On. On means the phone's lock screen shows a media notification (title, artist, art, play/pause/next/previous) that controls the PC's player.
 - All settings persist in DataStore and apply instantly.
 
 ### 7.3 Now (inferred)
 
-Now-playing from the PC: album art, title, artist, progress, play/pause, previous/next, volume slider, mute. Backed by a foreground service for the lock-screen notification.
+Now-playing from the PC: album art, title, artist, progress (position/duration in milliseconds), play/pause, previous/next, seek when the player supports it, volume slider, mute. The phone subscribes while this tab is visible; track/state changes still arrive when it is hidden. Backed by the existing foreground service and the framework MediaSession / Notification.MediaStyle for the optional lock-screen notification.
 
 ### 7.4 Apps (inferred)
 
@@ -302,7 +303,7 @@ server/
     discovery.py       zeroconf advertisement
     stats.py           CPU/RAM via psutil; GPU via NVML, else PDH counter, else null
     power.py           lock, sleep, restart, shutdown, cancel
-    media.py           Windows media session (now playing, controls); volume via pycaw
+    media.py           isolated Windows media worker (now playing, controls); volume via pycaw
     apps.py            launches only entries from apps.json
   tools/
     udp_test.py        circle generator (M1 acceptance test)
@@ -311,7 +312,7 @@ server/
   build_exe.bat        PyInstaller, one file, windowed
 ```
 
-- Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only.
+- Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only. M8's media packages are optional and imported defensively; missing packages leave the server running and the phone shows "Nothing playing".
 - Power commands: lock = `user32.LockWorkStation()`; sleep = `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` (hibernates instead if hibernation is on; document `powercfg /h off` for true sleep); restart = `shutdown /r /t 30`; shutdown = `shutdown /s /t 30`; cancel = `shutdown /a`.
 - Firewall: on first run, if missing, add inbound allow rules for the TCP and UDP ports on the Private profile (needs admin; otherwise print the exact `netsh advfirewall` commands). The Wi-Fi network must be marked Private in Windows. (Implemented in M7/M10. Until then, if the phone cannot connect in M2, click Allow on the Windows Firewall prompt for Python on Private networks.)
 - Only accept peers from private address ranges (10/8, 172.16/12, 192.168/16) plus loopback (needed for local tests).
@@ -376,6 +377,7 @@ app/src/main/java/com/padremote/app/
 ```
 
 - (C-13) `ConnectionService` is a foreground service with `android:foregroundServiceType="connectedDevice"`, started when the session becomes `Connected` and stopped on disconnect. It shows a low-importance notification "PadRemote connected to <PC name>" with a Disconnect action, holds the wake and Wi-Fi locks (Section 5.5), and survives the Activity so swiping the app away from recent apps does not disconnect while the service runs. `POST_NOTIFICATIONS` is requested once at runtime on the first connect on Android 13+; if it is refused the service still works (the system just hides the notification). `ConnectionHolder` owns the `ControlClient` (TCP session and UDP socket) and the sender thread, so the ViewModel no longer owns the connection. There is no auto-reconnect yet (M7); a dropped connection turns the pill red and the notification text says "Disconnected".
+- (M8) The existing `ConnectionService` also uses the already-listed `FOREGROUND_SERVICE_MEDIA_PLAYBACK` type while "PC music on the lock screen" is on (default on). The Android framework `MediaSession` and `Notification.MediaStyle` provide lock-screen metadata and controls; no extra library or permission is added. Turning the setting off returns to the ordinary connection notification.
 
 - (C-05) Unit tests: `app/src/test/java/com/padremote/app/` holds `SpeedCurveTest`, `PointerAccumulatorTest` and `ProtocolMoveTest`; they run on the JVM in GitHub Actions, so no Android Studio is needed. (C-13) `perf/PerformanceCheckTest` and `perf/KeepaliveTest` cover the Performance setup decisions and the background keepalive interval. Keep `SpeedCurve`, `PointerAccumulator`, `Protocol`, `PerformanceCheck`, `Keepalive` and `AppVisibility` free of `android.*` imports (pass `density` and the clock in as parameters) so they stay testable.
 - (C-13) Lifecycle: on `ON_STOP` the phone sends `bg` and switches the keepalive to `BG_KEEPALIVE_MS`; `ON_START` sends `fg`. With `PERFORMANCE_MODE` on, the sender, keepalive, wake lock and Wi-Fi lock keep running in the background and while locked. On pause, send `btn up` for anything held. There is no auto-reconnect in M3; reconnect with backoff 0.5 s → 4 s arrives in M7. Expose `StateFlow<ConnState>`: Disconnected, Connecting, Connected(pcName, rttMs).
@@ -425,6 +427,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 | `BG_KEEPALIVE_MS` (C-13) | 100 (background / screen off) |
 | `BG_TIMEOUT_S` (C-13, server) | 60 |
 | `POWER_DELAY_S`, `HOLD_MS` | 30, 1000 |
+| `MEDIA_POLL_S`, `MEDIA_ART_MAX_BYTES`, `MEDIA_VOLUME_STEP` (server) | 1.0, 30,720, 5% |
 | `MOUSE_AUTOFIX`, `MOUSE_SPEED_TARGET` (server) | True, 10 |
 
 (C-10) In `Tunables.kt` every decimal tunable is a `Float` constant written with an `f` suffix (`1.3f`, not `1.3`): a bare `1.3` is a `Double` and does not compile where a `Float` is expected.
@@ -485,6 +488,8 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 - C-16, 9 Dec 2026: M6 decisions, no protocol change. (1) New `stats.py` and `power.py`; `psutil` and `nvidia-ml-py` are imported defensively and a missing one gives `null` tiles ("--") plus a plain-words note in the console. The PDH GPU fallback of Section 8 is **not** built: no NVIDIA GPU means `gpu: null`. (2) `sub` starts or stops one stats task per connection (1 `stats` line a second, `STATS_INTERVAL_S`); the phone subscribes only while the PC tab is composed and unsubscribes on leaving it and on `ON_STOP`. (3) `power` accepts only the fixed names lock, sleep, restart, shutdown, cancel; restart/shutdown use `shutdown /r|/s /t 30`; `--dry-run` runs none of them. Power runs off the event loop so a slow command never delays pings. (4) The 30 s countdown and Cancel banner are phone-side (`POWER_DELAY_S`, shown on every tab); the PC sends no acknowledgement. (5) New dependency `androidx.datastore:datastore-preferences:1.1.1` (Section 9). Trackpad and scroll speed live in `SettingsStore` and write `Tuning` at once. (6) The "PC music on the lock screen" switch is left out until M8, so there is no dead control. New tunables `STAT_AMBER_PERCENT`, `STAT_RED_PERCENT`, `POWER_DELAY_S`, `HOLD_MS`, `BANNER_TICK_MS`. Touches M6, Sections 0.1, 4.2, 7.2, 8, 9.
 
 - C-17, 10 Dec 2026: M7 decisions, pairing protocol addition (a `token` field in `hello` and `welcome`). (1) The QR payload is `padremote://pair?host=..&port=..&pin=..&name=..` (URL-encoded; `PAIR_SCHEME`), and the phone scans it with `play-services-code-scanner:16.1.0` (a Play-services module, so **no camera permission**) or types the IP and PIN by hand. (2) A successful PIN `hello` issues a random 32-byte token, returned **once** in `welcome`; only an HMAC-SHA256 hash with a random 16-byte salt is written to `%APPDATA%\PadRemote\tokens.json` (atomic write, `TOKEN_BYTES`, `TOKEN_SALT_BYTES`). Reconnects send `{"t":"hello","token":..}`; a wrong or forgotten token gets `denied` with a plain-words reason and the phone opens the pairing screen. (3) The PIN stays valid for the whole server run (a new PIN each run), so `python -m padserver` works exactly as before, the console PIN fallback keeps working and the tray's "Pair phone" simply uses the current PIN; `--pin` is unchanged. (4) Discovery: the server advertises `_padremote._tcp` with zeroconf (`MDNS_SERVICE_TYPE`, `MDNS_PROTOCOL`); the phone uses `NsdManager` with a 3.5 s timeout, tries the last known IP first and asks NSD from the third attempt onward. No new Android permission is needed. (5) Auto-reconnect (`net/ReconnectLogic.kt`, pure Kotlin, unit-tested): every drop shows the amber "Reconnecting…" pill, waits `delayMs(attempt)` = 1 s + 1 s per attempt capped at 5 s, keeps the foreground service and performance locks, releases held buttons and flings on every drop, and stops only on Disconnect or a rejected token. `ConnState.Reconnecting(pcName, attempt)` was added and `ControlClient` now closes per-attempt sockets so a stale retry cannot close a newer session. (6) Tray (`tray.py`, pystray + Pillow, defensive imports): Pair phone (Tk QR window in `qrwindow.py` on its own thread, so closing it never stops the server), Forget all phones (clears the token file and drops the live session), Start with Windows (HKCU Run key, `REGISTRY_RUN_KEY`, uses `pythonw` and a no-op stdout guard so the windowless start still prints nothing), Quit (ends the asyncio server through its normal shutdown, which restores the C-02 and C-14 settings). The tray is **opt-in with `--tray`**, so console mode is unchanged; `--dry-run` starts neither the tray nor discovery and runs no netsh. (7) Firewall (`firewall.py`): one inbound TCP and one inbound UDP rule (`PadRemote TCP` / `PadRemote UDP`), profile private,public, `remoteip=LocalSubnet`; they are added automatically only when the process is already administrator, otherwise the exact `netsh advfirewall firewall add rule` commands are printed and shown in the QR window. It never prompts at startup. (8) New optional server packages `zeroconf`, `qrcode`, `pillow` and `pystray` are pinned in `requirements.txt` and imported defensively: a missing one only prints a plain note and the server still starts. New tunables `RECONNECT_MIN_MS`, `RECONNECT_STEP_MS`, `RECONNECT_MAX_MS`, `RECONNECT_DISCOVERY_AFTER`, `DISCOVERY_TIMEOUT_MS`, `NSD_SERVICE_TYPE`. (9) Tests: `tests/test_pairing.py` (token shape, hash-only file, restart, forget all, wrong/revoked token, PIN fallback, QR URI, dropping the live session) and `tests/test_firewall.py` (builder plus admin/non-admin/dry-run with every netsh call faked), and the JVM tests `ReconnectLogicTest` and `PairingLogicTest`; the full server suite is 205 tests. Touches M7, Sections 0.1, 4.2, 4.3, 8, 9 and 11.
+
+- C-18, 10 Dec 2026: M8 fills in media wire details omitted from the original spec: `now.pos` / `dur` and `media` seek positions are milliseconds; the phone sends `sub.now` while the Now tab is visible or lock-screen media is enabled; track/state changes still push when hidden, while playing-position updates are limited to that subscription and one per second. A new track carries optional base64 JPEG art (transmitted JPEG at most 30,720 bytes); subsequent updates omit art. Status is `playing`, `paused` or `stopped`, with an empty title shown as "Nothing playing". The user's approval permits these two protocol additions. "PC music on the lock screen" defaults on, uses the existing connection service with framework `MediaSession` / `Notification.MediaStyle`, and adds no dependency or permission. Media polling and controls run on one dedicated worker thread so Windows calls cannot delay pointer input; missing optional packages are reported plainly. Volume-step commands use 5%. Touches M8, Sections 4.2, 7.2, 7.3, 8, 9, 10 and 11.
 
 ## Appendix A: Hot-path pseudocode
 

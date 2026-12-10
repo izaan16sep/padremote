@@ -11,6 +11,7 @@ import socket
 import unittest
 
 from padserver import config, control, protocol, udp_receiver
+from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
 HOST = "127.0.0.1"
@@ -29,6 +30,7 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
             host=HOST,
             tcp_port=0,
             udp_port=self.receiver.bound_port,
+            media_provider=FakeMediaProvider(),
         )
         await self.server.start()
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -59,6 +61,13 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
                 return True
             await asyncio.sleep(0.01)
         return predicate()
+
+    async def next_message(self, reader, kind: str) -> dict:
+        while True:
+            line = await asyncio.wait_for(reader.readline(), 3.0)
+            message = json.loads(line)
+            if message.get("t") == kind:
+                return message
 
 
 class HandshakeTests(ServerTestCase):
@@ -93,7 +102,7 @@ class HandshakeTests(ServerTestCase):
         try:
             writer.write(b'{"t":"ping"}\n')
             await writer.drain()
-            pong = json.loads(await asyncio.wait_for(reader.readline(), 3.0))
+            pong = await self.next_message(reader, "pong")
             self.assertEqual(pong["t"], "pong")
         finally:
             writer.close()
@@ -169,7 +178,8 @@ class PointerTests(ServerTestCase):
         reader2, writer2, reply2 = await self.hello()
         try:
             self.assertNotEqual(reply1["session"], reply2["session"])
-            self.assertEqual(await asyncio.wait_for(reader1.read(), 3.0), b"")
+            await asyncio.wait_for(reader1.read(), 3.0)
+            self.assertTrue(reader1.at_eof())
             self.assertEqual(self.receiver.filters.session, reply2["session"])
             self.udp.send(protocol.pack_move(1, reply1["session"], 5, 5))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
