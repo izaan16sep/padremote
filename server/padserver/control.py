@@ -6,7 +6,7 @@ uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` m
 (l/r/m, down/up) and M5 the `key` and `text` messages. M6 adds `sub` (stats once a
 second, only while the PC tab is visible) and `power`. M7 authenticates with a token
 from an earlier PIN pairing (or a PIN again as a fallback) and issues a new token in
-`welcome`. Media and app messages belong to later milestones and are only logged here.
+`welcome`. M8 adds the `media` intents and the `sub` media flag for `now` pushes.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import secrets
 import socket
 import time
 
-from . import config, inject, pairing, power
+from . import config, inject, media as media_mod, pairing, power
 from .stats import StatsProvider
 
 log = logging.getLogger(__name__)
@@ -28,7 +28,10 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS
 
 
 class _Conn:
-    __slots__ = ("writer", "ip", "session", "last_rx", "background", "stats_task", "issued_token")
+    __slots__ = (
+        "writer", "ip", "session", "last_rx", "background", "stats_task",
+        "media_task", "issued_token",
+    )
 
     def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
         self.writer = writer
@@ -39,6 +42,8 @@ class _Conn:
         self.background = False
         # M6: the task that sends `stats` while the phone is subscribed.
         self.stats_task: asyncio.Task | None = None
+        # M8: the task that pushes `now` while the phone wants media (Now tab or lock screen).
+        self.media_task: asyncio.Task | None = None
         # M7: a token issued by a PIN hello, sent back once in `welcome`.
         self.issued_token: str | None = None
 
@@ -58,10 +63,13 @@ class ControlServer:
         dry_run: bool = False,
         stats: StatsProvider | None = None,
         pairing_state: pairing.PairingSession | None = None,
+        media: media_mod.MediaProvider | None = None,
     ) -> None:
         self.udp = udp
         self.dry_run = dry_run
         self.stats = stats if stats is not None else StatsProvider()
+        # M8: optional, so a test or a stripped-down start simply has no now-playing.
+        self.media = media
         self._power_tasks: set[asyncio.Task] = set()
         self.host = host
         self.tcp_port = tcp_port
@@ -89,6 +97,7 @@ class ControlServer:
     async def close(self) -> None:
         if self._current is not None:
             self._stop_stats(self._current)
+            self._stop_media(self._current)
             self._current.writer.close()
             self._current = None
         if self._server is not None:
@@ -111,6 +120,7 @@ class ControlServer:
             return
         self._current = None
         self._stop_stats(conn)
+        self._stop_media(conn)
         inject.release_all()
         self.udp.clear_peer(conn.session)
         _quiet_close(conn.writer)
@@ -167,6 +177,7 @@ class ControlServer:
             if beat is not None:
                 beat.cancel()
             self._stop_stats(conn)
+            self._stop_media(conn)
             if connected:
                 inject.release_all()
                 self.udp.clear_peer(conn.session)
@@ -240,11 +251,17 @@ class ControlServer:
                 inject.text(message.get("s"))
             elif kind == "sub":
                 # M6: `stats` true/false. Stats only flow while the PC tab is visible.
+                # M8: `media` true/false is the same idea for `now`.
                 self._set_stats(conn, message.get("stats") is True)
+                if "media" in message:
+                    self._set_media(conn, message.get("media") is True)
+            elif kind == "media":
+                # M8: fixed intent names, a volume 0-100 or an absolute seek in ms.
+                media_mod.handle_command(self.media, message)
             elif kind == "power":
                 self._start_power(message.get("a"))
             else:
-                log.debug("ignoring %r: not part of M6", kind)
+                log.debug("ignoring %r: not part of M9", kind)
 
     async def _heartbeat(self, conn: _Conn) -> None:
         try:
@@ -286,6 +303,21 @@ class ControlServer:
             raise
         except (ConnectionError, OSError):
             return
+
+    # --- M8: now playing ---
+    def _set_media(self, conn: _Conn, wanted: bool) -> None:
+        running = conn.media_task is not None and not conn.media_task.done()
+        if wanted and not running and self.media is not None:
+            streamer = media_mod.MediaStreamer(self.media, conn.send)
+            conn.media_task = asyncio.create_task(streamer.run())
+        elif not wanted:
+            self._stop_media(conn)
+
+    @staticmethod
+    def _stop_media(conn: _Conn) -> None:
+        task, conn.media_task = conn.media_task, None
+        if task is not None:
+            task.cancel()
 
     def _start_power(self, action: object) -> None:
         """Run a power intent off the event loop, so a slow command never delays pings."""

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +42,7 @@ fun PcScreen(modifier: Modifier = Modifier) {
     val stats by ConnectionHolder.stats.collectAsState()
     val trackpad by SettingsStore.trackpad.collectAsState()
     val scroll by SettingsStore.scroll.collectAsState()
+    val lockScreen by SettingsStore.lockScreenMedia.collectAsState()
     val connected = state as? ConnState.Connected
 
     DisposableEffect(Unit) {
@@ -88,6 +90,22 @@ fun PcScreen(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        // M8: Section 7.2's "PC music on the lock screen" (default on).
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("PC music on the lock screen", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "The phone's lock screen shows the PC's track and play/pause, next and previous.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = lockScreen, onCheckedChange = { SettingsStore.setLockScreenMedia(it) })
+        }
     }
 }
 

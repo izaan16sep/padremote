@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import unittest
+from contextlib import ExitStack
 from unittest import mock
 
 from padserver import __main__ as entry
@@ -149,32 +150,40 @@ class MainWiringTests(unittest.TestCase):
     """main() itself must honour --dry-run, not just the helper."""
 
     def run_main(self, argv: list[str]):
-        with mock.patch.object(entry.sys, "platform", "win32"), \
-                mock.patch.object(entry, "setup_logging"), \
-                mock.patch.object(entry, "run_forever"), \
-                mock.patch.object(
-                    entry, "build_pairing",
-                    return_value=pairing.PairingSession("111111", pairing.TokenStore()),
-                ), \
-                mock.patch.object(entry, "apply_firewall", return_value=["rules ok"]), \
-                mock.patch.object(entry, "start_discovery", return_value=None) as discovery, \
-                mock.patch.object(entry, "start_tray", return_value=False) as tray, \
-                mock.patch.object(entry.udp_receiver, "UdpReceiver") as receiver, \
-                mock.patch.object(entry.control, "ControlServer") as server, \
-                mock.patch.object(entry.inject, "init") as inject_init, \
-                mock.patch.object(entry.inject, "shutdown") as inject_shutdown, \
-                mock.patch.object(entry.inject, "release_all") as inject_release, \
-                mock.patch.object(mouse_settings, "apply") as apply, \
-                mock.patch.object(mouse_settings, "restore") as restore, \
-                mock.patch.object(entry.performance, "apply", return_value=[]) as perf_apply, \
-                mock.patch.object(entry.performance, "recover") as perf_recover, \
-                mock.patch.object(entry.performance, "restore") as perf_restore, \
-                mock.patch.object(entry, "install_stop_handlers") as handlers, \
-                mock.patch.object(entry.atexit, "register") as register, \
-                mock.patch.object(
-                    entry, "local_ipv4_addresses", return_value=["192.168.43.5"]
-                ) as local_ips, \
-                mock.patch.object(entry, "print_banner") as banner:
+        fake_media = mock.MagicMock()
+        fake_media.describe_support.return_value = []
+        with ExitStack() as stack:
+
+            def patch(obj, name, **kwargs):
+                return stack.enter_context(mock.patch.object(obj, name, **kwargs))
+
+            patch(entry.sys, "platform", new="win32")
+            patch(entry, "setup_logging")
+            patch(entry, "run_forever")
+            patch(
+                entry, "build_pairing",
+                return_value=pairing.PairingSession("111111", pairing.TokenStore()),
+            )
+            build_media = patch(entry, "build_media", return_value=fake_media)
+            patch(entry, "apply_firewall", return_value=["rules ok"])
+            discovery = patch(entry, "start_discovery", return_value=None)
+            tray = patch(entry, "start_tray", return_value=False)
+            receiver = patch(entry.udp_receiver, "UdpReceiver")
+            server = patch(entry.control, "ControlServer")
+            inject_init = patch(entry.inject, "init")
+            inject_shutdown = patch(entry.inject, "shutdown")
+            inject_release = patch(entry.inject, "release_all")
+            apply = patch(mouse_settings, "apply")
+            restore = patch(mouse_settings, "restore")
+            perf_apply = patch(entry.performance, "apply", return_value=[])
+            perf_recover = patch(entry.performance, "recover")
+            perf_restore = patch(entry.performance, "restore")
+            handlers = patch(entry, "install_stop_handlers")
+            register = patch(entry.atexit, "register")
+            local_ips = patch(
+                entry, "local_ipv4_addresses", return_value=["192.168.43.5"]
+            )
+            banner = patch(entry, "print_banner")
             code = entry.main(argv)
         return code, {
             "inject_init": inject_init,
@@ -193,6 +202,8 @@ class MainWiringTests(unittest.TestCase):
             "discovery": discovery,
             "tray": tray,
             "server": server,
+            "media": fake_media,
+            "build_media": build_media,
         }
 
     def test_dry_run_main_touches_nothing(self):
@@ -212,6 +223,10 @@ class MainWiringTests(unittest.TestCase):
         calls["tray"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
         self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
+        calls["build_media"].assert_called_once_with(True)
+        calls["media"].start.assert_called_once_with()
+        calls["media"].stop.assert_called_once_with()
+        self.assertIs(calls["server"].call_args.kwargs["media"], calls["media"])
 
     def test_live_main_applies_and_restores(self):
         code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
@@ -229,6 +244,9 @@ class MainWiringTests(unittest.TestCase):
         calls["local_ips"].assert_called_once_with()
         calls["discovery"].assert_called_once()
         calls["tray"].assert_not_called()
+        calls["build_media"].assert_called_once_with(False)
+        calls["media"].start.assert_called_once_with()
+        calls["media"].stop.assert_called_once_with()
 
     def test_tray_flag_uses_the_shared_pairing_session(self):
         code, calls = self.run_main(["--tray", "--pin", "111111", "--no-log-file"])

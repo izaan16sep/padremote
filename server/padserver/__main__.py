@@ -20,6 +20,7 @@ from . import (
     discovery,
     firewall,
     inject,
+    media,
     mouse_settings,
     pairing,
     performance,
@@ -195,6 +196,11 @@ def build_pairing(pin: str | None) -> pairing.PairingSession:
     )
 
 
+def build_media(dry_run: bool) -> media.MediaProvider:
+    """M8: now playing and volume. Missing packages are notes, never a failure."""
+    return media.MediaProvider(dry_run=dry_run)
+
+
 def apply_firewall(tcp_port: int, udp_port: int, dry_run: bool) -> list[str]:
     """Add the two inbound rules when allowed; otherwise return the exact commands."""
     try:
@@ -349,6 +355,15 @@ def main(argv: list[str] | None = None) -> int:
     if stats_provider.describe_support():
         print(flush=True)
 
+    # M8: now playing and PC volume, on their own thread so the input path never waits.
+    media_provider = build_media(args.dry_run)
+    media_provider.start()
+    notes = media_provider.describe_support()
+    for note in notes:
+        print(f"  Note: {note}")
+    if notes:
+        print(flush=True)
+
     receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
     receiver.start()
 
@@ -361,6 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         dry_run=args.dry_run,
         stats=stats_provider,
         pairing_state=session,
+        media=media_provider,
     )
 
     # M7: discovery and the optional tray icon. --dry-run starts neither.
@@ -387,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
         stop.set()
         if discovery_service is not None:
             discovery_service.stop()
+        media_provider.stop()
         receiver.stop()
         receiver.join(timeout=1.0)
         inject.shutdown()

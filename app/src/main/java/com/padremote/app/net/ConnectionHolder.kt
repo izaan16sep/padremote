@@ -7,6 +7,7 @@ import com.padremote.app.Tunables
 import com.padremote.app.Tuning
 import com.padremote.app.data.PairedPc
 import com.padremote.app.data.PairedPcStore
+import com.padremote.app.data.SettingsStore
 import com.padremote.app.input.KeyAction
 import com.padremote.app.input.ScrollAccumulator
 import com.padremote.app.input.SenderThread
@@ -61,6 +62,9 @@ object ConnectionHolder {
     /** M6: latest CPU/GPU/RAM from the PC (only flows while the PC tab is visible). */
     val stats = client.stats
 
+    /** M8: latest now-playing from the PC (Now tab and the lock-screen controls). */
+    val now = client.now
+
     private val _pending = MutableStateFlow<PendingPower?>(null)
 
     /** M6: the Restart or Shutdown the PC is counting down, for the Cancel banner. */
@@ -68,6 +72,15 @@ object ConnectionHolder {
 
     @Volatile
     private var statsWanted = false
+
+    // --- M8 media subscription ---
+    /** True while the Now tab is on screen. */
+    @Volatile
+    private var mediaVisible = false
+
+    /** The "PC music on the lock screen" setting (Section 7.2), default on. */
+    @Volatile
+    private var lockScreenMedia = Tunables.LOCK_SCREEN_MEDIA_DEFAULT
 
     // --- M7 reconnect state ---
     private var retryJob: Job? = null
@@ -94,6 +107,13 @@ object ConnectionHolder {
         }
         scope.launch {
             PairedPcStore.paired.collect { onPaired(it) }
+        }
+        // M8: the lock-screen switch lives in DataStore; keep the PC subscription in sync.
+        scope.launch {
+            SettingsStore.lockScreenMedia.collect {
+                lockScreenMedia = it
+                updateMediaSubscription()
+            }
         }
     }
 
@@ -134,6 +154,35 @@ object ConnectionHolder {
     fun setStatsVisible(visible: Boolean) {
         statsWanted = visible
         client.sendStatsSubscription(visible && AppVisibility.foreground)
+    }
+
+    /** M8: the Now tab appeared or left. `now` is also needed for the lock-screen controls. */
+    fun setMediaVisible(visible: Boolean) {
+        mediaVisible = visible
+        updateMediaSubscription()
+    }
+
+    /** M8: one media intent from the Now tab or the lock-screen controls. */
+    fun sendMedia(action: String) {
+        if (state.value !is ConnState.Connected) return
+        client.sendMedia(action)
+    }
+
+    /** M8: the volume slider's final value, 0..100. */
+    fun sendVolume(volume: Int) {
+        if (state.value !is ConnState.Connected) return
+        client.sendVolume(volume)
+    }
+
+    /** M8: seek to an absolute position from the Now tab or the lock screen. */
+    fun seekTo(positionMs: Long) {
+        if (state.value !is ConnState.Connected) return
+        client.sendSeek(positionMs)
+    }
+
+    private fun updateMediaSubscription() {
+        val wanted = (mediaVisible || lockScreenMedia) && AppVisibility.foreground
+        client.sendMediaSubscription(wanted)
     }
 
     /** M6: send a power intent. Returns false when there is no live session. */
@@ -195,6 +244,8 @@ object ConnectionHolder {
         client.sendMode(background = !value)
         // M6: no stats while the app is hidden; resume them when it returns to the PC tab.
         if (statsWanted) client.sendStatsSubscription(value)
+        // M8: the lock screen still wants `now` while the app is in the background.
+        updateMediaSubscription()
         if (!Tunables.PERFORMANCE_MODE) {
             if (value) startSender() else stopSender()
         }
@@ -225,6 +276,7 @@ object ConnectionHolder {
                     startSender()
                     startService(state.pcName)
                     if (statsWanted && AppVisibility.foreground) client.sendStatsSubscription(true)
+                    updateMediaSubscription()
                 }
             }
 

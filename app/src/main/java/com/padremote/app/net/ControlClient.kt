@@ -1,7 +1,11 @@
 package com.padremote.app.net
 
 import android.os.SystemClock
+import android.util.Base64
 import com.padremote.app.Tunables
+import com.padremote.app.input.JsonText
+import com.padremote.app.media.NowLogic
+import com.padremote.app.media.NowPlaying
 import com.padremote.app.pc.PcStats
 import com.padremote.app.perf.AppVisibility
 import kotlinx.coroutines.CancellationException
@@ -53,6 +57,11 @@ class ControlClient {
 
     /** M7: the token in this `welcome`, present only after a successful PIN pairing. */
     val issuedToken: StateFlow<String?> = _issuedToken.asStateFlow()
+
+    private val _now = MutableStateFlow<NowPlaying?>(null)
+
+    /** M8: the latest `now` line from the PC; null before the first one or when disconnected. */
+    val now: StateFlow<NowPlaying?> = _now.asStateFlow()
 
     private val _pairingRequired = MutableStateFlow(false)
 
@@ -195,6 +204,19 @@ class ControlClient {
     /** M6: one power intent (lock/sleep/restart/shutdown/cancel). Names come from an enum. */
     fun sendPower(action: String) = queueLine("""{"t":"power","a":"$action"}""")
 
+    /** M8: one media intent (playpause/next/prev/mute/volup/voldown). */
+    fun sendMedia(action: String) = queueLine("""{"t":"media","a":"${JsonText.escape(action)}"}""")
+
+    /** M8: set the PC volume, 0..100. */
+    fun sendVolume(volume: Int) = queueLine("""{"t":"media","vol":${volume.coerceIn(0, 100)}}""")
+
+    /** M8: seek to an absolute position in milliseconds (clamped again on the PC). */
+    fun sendSeek(positionMs: Long) =
+        queueLine("""{"t":"media","seek":${positionMs.coerceAtLeast(0L)}}""")
+
+    /** M8: ask the PC for `now` while the Now tab or the lock-screen notification wants it. */
+    fun sendMediaSubscription(on: Boolean) = queueLine("""{"t":"sub","media":$on}""")
+
     // --- session ---
     /**
      * Runs one live session on [sock]. The socket is passed in and closed through the
@@ -289,6 +311,17 @@ class ControlClient {
                         percent(message, "gpu"),
                         percent(message, "ram"),
                     )
+                    "now" -> _now.value = NowLogic.merge(
+                        previous = _now.value,
+                        title = message.optString("title"),
+                        artist = message.optString("artist"),
+                        status = message.optString("status", "none"),
+                        posMs = message.optLong("pos", 0L),
+                        durMs = message.optLong("dur", 0L),
+                        vol = message.optInt("vol", 0),
+                        mute = message.optBoolean("mute", false),
+                        art = decodeArt(message.optString("art")),
+                    )
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -325,6 +358,12 @@ class ControlClient {
         return message.optInt(name, -1).takeIf { it in 0..100 }
     }
 
+    /** M8: album art is base64 JPEG; anything that will not decode is simply left out. */
+    private fun decodeArt(value: String): ByteArray? {
+        if (value.isBlank()) return null
+        return runCatching { Base64.decode(value, Base64.DEFAULT) }.getOrNull()
+    }
+
     private fun sendLine(out: OutputStream, json: String) {
         synchronized(writeLock) {
             out.write(json.toByteArray(Charsets.UTF_8))
@@ -356,6 +395,7 @@ class ControlClient {
         socket = null
         output = null
         _stats.value = null
+        _now.value = null
         link?.close()
         link = null
         if (sock != null) {
