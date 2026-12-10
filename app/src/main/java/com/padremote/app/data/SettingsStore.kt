@@ -33,7 +33,7 @@ object SettingsStore {
 
     private val _trackpad = MutableStateFlow(Tunables.DEFAULT_TRACKPAD_INDEX)
     private val _scroll = MutableStateFlow(Tunables.DEFAULT_SCROLL_INDEX)
-    private val _lockScreenMedia = MutableStateFlow(true)
+    private val _lockScreenMedia = MutableStateFlow(Tunables.LOCK_SCREEN_MEDIA_DEFAULT)
     val trackpad: StateFlow<Int> = _trackpad.asStateFlow()
     val scroll: StateFlow<Int> = _scroll.asStateFlow()
     val lockScreenMedia: StateFlow<Boolean> = _lockScreenMedia.asStateFlow()
@@ -50,7 +50,9 @@ object SettingsStore {
                 val saved = dataStore.data.first()
                 applyTrackpad(saved[trackpadKey] ?: Tunables.DEFAULT_TRACKPAD_INDEX)
                 applyScroll(saved[scrollKey] ?: Tunables.DEFAULT_SCROLL_INDEX)
-                applyLockScreenMedia(saved[lockScreenMediaKey] ?: true)
+                applyLockScreenMedia(
+                    saved[lockScreenMediaKey] ?: Tunables.LOCK_SCREEN_MEDIA_DEFAULT
+                )
             } catch (_: Exception) {
                 // Unreadable settings file: keep the defaults, never crash.
             }

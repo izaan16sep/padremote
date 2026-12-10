@@ -88,6 +88,9 @@ object Tunables {
     const val RECONNECT_DISCOVERY_AFTER = 3 // after this many tries, ask NSD too
     const val DISCOVERY_TIMEOUT_MS = 3500L
     const val NSD_SERVICE_TYPE = "_padremote._tcp."
+
+    // --- Now tab (M8, Section 7.3) ---
+    const val LOCK_SCREEN_MEDIA_DEFAULT = true   // Section 7.2: PC music on the lock screen
 }
 
 /**
