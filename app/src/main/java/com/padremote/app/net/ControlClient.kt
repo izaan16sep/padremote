@@ -30,6 +30,8 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import kotlin.coroutines.coroutineContext
 
+data class RemoteApp(val id: String, val name: String)
+
 /**
  * TCP control channel (PLAN.md Section 4.2). M2 added hello/welcome and the heartbeat;
  * M7 sends a token from an earlier pairing (or the PIN as a fallback), receives a new
@@ -53,6 +55,11 @@ class ControlClient {
 
     /** M8: latest media session data from the PC. */
     val nowPlaying: StateFlow<NowPlaying> = _nowPlaying.asStateFlow()
+
+    private val _apps = MutableStateFlow<List<RemoteApp>>(emptyList())
+
+    /** M9: display-only app IDs and names from the PC's own configuration. */
+    val apps: StateFlow<List<RemoteApp>> = _apps.asStateFlow()
 
     private val _issuedToken = MutableStateFlow<String?>(null)
 
@@ -215,6 +222,12 @@ class ControlClient {
         queueLine(JSONObject().put("t", "media").put("vol", volume.coerceIn(0, 100)).toString())
     }
 
+    /** M9: only the configured app ID crosses the wire; the target stays on the PC. */
+    fun sendApp(id: String) {
+        if (id.isBlank()) return
+        queueLine(JSONObject().put("t", "app").put("id", id).toString())
+    }
+
     // --- session ---
     /**
      * Runs one live session on [sock]. The socket is passed in and closed through the
@@ -333,6 +346,7 @@ class ControlClient {
                             },
                         )
                     }
+                    "apps" -> _apps.value = parseApps(message)
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -369,6 +383,18 @@ class ControlClient {
         return message.optInt(name, -1).takeIf { it in 0..100 }
     }
 
+    private fun parseApps(message: JSONObject): List<RemoteApp> {
+        val values = message.optJSONArray("apps") ?: return emptyList()
+        return buildList {
+            for (index in 0 until values.length()) {
+                val value = values.optJSONObject(index) ?: continue
+                val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                if (none { it.id == id }) add(RemoteApp(id, name))
+            }
+        }
+    }
+
     private fun sendLine(out: OutputStream, json: String) {
         synchronized(writeLock) {
             out.write(json.toByteArray(Charsets.UTF_8))
@@ -401,6 +427,7 @@ class ControlClient {
         output = null
         _stats.value = null
         _nowPlaying.value = NowLogic.empty
+        _apps.value = emptyList()
         link?.close()
         link = null
         if (sock != null) {

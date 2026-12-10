@@ -11,6 +11,7 @@ import socket
 import unittest
 
 from padserver import config, control, protocol, udp_receiver
+from tests.apps_fakes import FakeAppCatalog
 from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
@@ -31,6 +32,7 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
             tcp_port=0,
             udp_port=self.receiver.bound_port,
             media_provider=FakeMediaProvider(),
+            app_catalog=FakeAppCatalog(),
         )
         await self.server.start()
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -78,6 +80,8 @@ class HandshakeTests(ServerTestCase):
             self.assertTrue(1 <= reply["session"] <= config.SESSION_MAX)
             self.assertEqual(reply["pc"], config.PC_NAME)
             self.assertEqual(reply["udp_port"], self.receiver.bound_port)
+            app_list = json.loads(await asyncio.wait_for(reader.readline(), 3.0))
+            self.assertEqual(app_list, {"t": "apps", "apps": []})
         finally:
             writer.close()
 

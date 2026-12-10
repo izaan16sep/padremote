@@ -11,6 +11,7 @@ import urllib.parse
 from pathlib import Path
 
 from padserver import config, control, pairing, udp_receiver
+from tests.apps_fakes import FakeAppCatalog
 from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
@@ -121,6 +122,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
             udp_port=self.receiver.bound_port,
             pairing_state=self.session,
             media_provider=FakeMediaProvider(),
+            app_catalog=FakeAppCatalog(),
         )
         await self.server.start()
 

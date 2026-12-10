@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from padserver import config, control, media
+from tests.apps_fakes import FakeAppCatalog
 
 try:
     from PIL import Image
@@ -225,7 +226,11 @@ class MediaCommandTests(unittest.TestCase):
 
 class MediaDispatchTests(unittest.IsolatedAsyncioTestCase):
     async def test_now_subscription_does_not_change_stats_subscription(self):
-        server = control.ControlServer(udp=None, media_provider=FakeProvider([]))
+        server = control.ControlServer(
+            udp=None,
+            media_provider=FakeProvider([]),
+            app_catalog=FakeAppCatalog(),
+        )
         reader = asyncio.StreamReader()
         reader.feed_data(b'{"t":"sub","now":true}\n')
         reader.feed_eof()
@@ -255,7 +260,11 @@ class MediaDispatchTests(unittest.IsolatedAsyncioTestCase):
                 return True
 
         provider = DispatchProvider([])
-        server = control.ControlServer(udp=None, media_provider=provider)
+        server = control.ControlServer(
+            udp=None,
+            media_provider=provider,
+            app_catalog=FakeAppCatalog(),
+        )
         try:
             commands = [
                 {"a": "playpause"}, {"a": "next"}, {"a": "prev"}, {"a": "mute"},

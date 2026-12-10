@@ -7,6 +7,7 @@ uses the long BG_TIMEOUT_S so a locked phone is not dropped. M4 adds the `btn` m
 second, only while the PC tab is visible) and `power`. M7 authenticates with a token
 from an earlier PIN pairing (or a PIN again as a fallback) and issues a new token in
 `welcome`. M8 media polling and controls run on a dedicated worker.
+M9 sends the PC-owned app list and dispatches app IDs through its catalog.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ import socket
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import config, inject, media, pairing, power
+from . import apps, config, inject, media, pairing, power
 from .stats import StatsProvider
 
 log = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ _LAN_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in config.LAN_NETWORKS
 class _Conn:
     __slots__ = (
         "writer", "ip", "session", "last_rx", "background", "stats_task",
-        "media_task", "now_subscribed", "issued_token",
+        "media_task", "apps_task", "now_subscribed", "issued_token",
     )
 
     def __init__(self, writer: asyncio.StreamWriter, ip: str) -> None:
@@ -47,6 +48,8 @@ class _Conn:
         self.issued_token: str | None = None
         # M8: media updates carry position only while the Now tab is visible.
         self.media_task: asyncio.Task | None = None
+        # M9: watch the server-owned app list for edits while a phone is connected.
+        self.apps_task: asyncio.Task | None = None
         self.now_subscribed = False
 
     async def send(self, message: dict) -> None:
@@ -66,13 +69,16 @@ class ControlServer:
         stats: StatsProvider | None = None,
         pairing_state: pairing.PairingSession | None = None,
         media_provider=None,
+        app_catalog=None,
     ) -> None:
         self.udp = udp
         self.dry_run = dry_run
         self.stats = stats if stats is not None else StatsProvider()
         self.media_provider = media_provider if media_provider is not None else media.WindowsMediaBackend()
+        self.app_catalog = app_catalog if app_catalog is not None else apps.AppCatalog()
         self._media_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pad-media")
         self._media_tasks: set[asyncio.Future] = set()
+        self._app_tasks: set[asyncio.Task] = set()
         self._power_tasks: set[asyncio.Task] = set()
         self.host = host
         self.tcp_port = tcp_port
@@ -101,9 +107,13 @@ class ControlServer:
         for task in tuple(self._media_tasks):
             task.cancel()
         self._media_tasks.clear()
+        for task in tuple(self._app_tasks):
+            task.cancel()
+        self._app_tasks.clear()
         if self._current is not None:
             self._stop_stats(self._current)
             self._stop_media(self._current)
+            self._stop_apps(self._current)
             self._current.writer.close()
             self._current = None
         if self._server is not None:
@@ -128,6 +138,7 @@ class ControlServer:
         self._current = None
         self._stop_stats(conn)
         self._stop_media(conn)
+        self._stop_apps(conn)
         inject.release_all()
         self.udp.clear_peer(conn.session)
         _quiet_close(conn.writer)
@@ -170,10 +181,12 @@ class ControlServer:
             if conn.issued_token is not None:
                 welcome["token"] = conn.issued_token
             await conn.send(welcome)
+            await conn.send({"t": "apps", "apps": await asyncio.to_thread(self.app_catalog.list_apps)})
             log.info("phone %s connected, session %08x", ip, conn.session)
 
             beat = asyncio.create_task(self._heartbeat(conn))
             conn.media_task = asyncio.create_task(self._media_loop(conn))
+            conn.apps_task = asyncio.create_task(self._apps_loop(conn))
             await self._pump(reader, conn)
         except asyncio.TimeoutError:
             log.info("handshake timed out for %s", ip)
@@ -186,6 +199,7 @@ class ControlServer:
                 beat.cancel()
             self._stop_stats(conn)
             self._stop_media(conn)
+            self._stop_apps(conn)
             if connected:
                 inject.release_all()
                 self.udp.clear_peer(conn.session)
@@ -268,6 +282,8 @@ class ControlServer:
                 self._start_power(message.get("a"))
             elif kind == "media":
                 self._start_media_control(message)
+            elif kind == "app":
+                self._start_app(message)
             else:
                 log.debug("ignoring %r: not part of the current protocol", kind)
 
@@ -317,6 +333,38 @@ class ControlServer:
         task, conn.media_task = conn.media_task, None
         if task is not None:
             task.cancel()
+
+    @staticmethod
+    def _stop_apps(conn: _Conn) -> None:
+        task, conn.apps_task = conn.apps_task, None
+        if task is not None:
+            task.cancel()
+
+    async def _apps_loop(self, conn: _Conn) -> None:
+        try:
+            while True:
+                await asyncio.sleep(config.APP_POLL_S)
+                changed = await asyncio.to_thread(self.app_catalog.changed_apps)
+                if changed is not None:
+                    await conn.send({"t": "apps", "apps": changed})
+        except asyncio.CancelledError:
+            raise
+        except (ConnectionError, OSError):
+            return
+        except Exception:
+            log.exception("app list update failed; the control session remains connected")
+
+    def _start_app(self, message: dict) -> None:
+        app_id = message.get("id")
+        if not isinstance(app_id, str) or not app_id:
+            log.warning("refused an invalid app id")
+            return
+        if self.dry_run:
+            log.info("dry-run ignored app launch request for %r", app_id)
+            return
+        task = asyncio.create_task(asyncio.to_thread(self.app_catalog.launch, app_id))
+        self._app_tasks.add(task)
+        task.add_done_callback(self._app_tasks.discard)
 
     async def _media_loop(self, conn: _Conn) -> None:
         publisher = media.MediaPublisher(self.media_provider)

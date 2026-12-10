@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from padserver import config, control, udp_receiver
+from tests.apps_fakes import FakeAppCatalog
 from tests.media_fakes import FakeMediaProvider
 
 PIN = "123456"
@@ -28,6 +29,7 @@ class KeyboardMessageTests(unittest.IsolatedAsyncioTestCase):
             tcp_port=0,
             udp_port=self.receiver.bound_port,
             media_provider=FakeMediaProvider(),
+            app_catalog=FakeAppCatalog(),
         )
         await self.server.start()
 

@@ -59,6 +59,8 @@ class KeyboardTests(unittest.TestCase):
             "z": 0x5A,
             "0": 0x30,
             "f5": 0x74,
+            "=": 0xBB,
+            "-": 0xBD,
         }
         for name, vk in expected.items():
             with self.subTest(name=name):

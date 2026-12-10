@@ -21,7 +21,8 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M6 | Code complete, waiting for green build and phone test. PC tab: CPU/GPU/RAM tiles, Lock/Sleep/Restart/Shutdown with hold-to-confirm and the 30 s Cancel banner, trackpad and scroll speed saved in DataStore (C-16) |
 | M7 | Complete (accepted, 10 Dec 2026). QR / IP+PIN pairing with a 32-byte token (only a salted hash is stored), mDNS discovery, auto-reconnect with 1 s → 5 s backoff, tray app (Pair phone, Forget all phones, Start with Windows, Quit), firewall rules (C-17) |
 | M8 | Code complete, waiting for green build and phone test. Now tab, Windows media controls, volume, seek, and optional lock-screen MediaStyle notification (C-18) |
-| M9–M10 | Not started |
+| M9 | Code complete, waiting for green build and phone test. Server-owned app grid and hard-coded Presentation, Media, and Browser/PDF key layouts (C-19) |
+| M10 | Not started |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 
@@ -109,11 +110,11 @@ Newline-delimited UTF-8 JSON, one object per line, field `t` = message type. `TC
 | phone→PC | `text` | `s` – Unicode text to type |
 | phone→PC | `media` | `a` (playpause/next/prev/mute/volup/voldown), `vol` 0–100, or `a:"seek"` with `pos` in milliseconds |
 | phone→PC | `power` | `a` (lock/sleep/restart/shutdown/cancel) |
-| phone→PC | `app` / `mode` | `id` from the server's own lists |
+| phone→PC | `app` | `id` from the server's own list; the phone never sends a target |
 | phone→PC | `sub` | `stats` true/false (only while the PC tab is visible); M8 also uses `now` true/false (while the Now tab is visible or lock-screen media is enabled) |
 | PC→phone | `stats` | `cpu`, `gpu` (null if unknown), `ram` – every 1 s while subscribed |
 | PC→phone | `now` | `title`, `artist`, `status`, `pos` / `dur` in milliseconds, `vol` 0–100, `art` (base64 JPEG, only on track change) |
-| PC→phone | `apps` | list of `id`, `name` |
+| PC→phone | `apps` | `apps`: list of `id`, `name` only; targets stay on the PC |
 | phone→PC | `bg` | – (C-13) the app went to the background or the screen is off; the server uses `BG_TIMEOUT_S` (60 s) |
 | phone→PC | `fg` | – (C-13) the app is back in the foreground; `TIMEOUT_S` (6 s) applies again |
 | both | `ping` / `pong` | every 2 s; 6 s of silence = disconnected, 60 s while the phone is in `bg` mode (C-13) |
@@ -269,7 +270,7 @@ Grid of tiles from the server's `apps.json` (id, name, target). Tap launches on 
 
 ### 7.5 Modes (inferred)
 
-Switchable control layouts that replace the area under the pad: **Presentation** (previous, next, start F5, blank B, end Esc), **Media** (play/pause, volume, seek), **Browser/PDF** (back, forward, new tab, zoom in/out, page up/down). Hard-coded in the app for v1.
+Switchable control layouts that replace the keyboard area under the pad; the trackpad and Left/Right buttons stay available. **Presentation:** previous (Left), next (Right), start (F5), blank (B), end (Esc). **Media:** seek back/forward (Left/Right), play/pause (Space), volume down/up (Down/Up). **Browser/PDF:** back/forward (Alt+Left/Right), new tab (Ctrl+T), zoom in (Ctrl+Shift+Equals), zoom out (Ctrl+Minus), page up/down (PageUp/PageDown). These are hard-coded key taps in the app and use the existing `key` message; no new mode protocol is needed.
 
 ### 7.6 Performance setup (C-13)
 
@@ -313,6 +314,7 @@ server/
 ```
 
 - Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only. M8's media packages are optional and imported defensively; missing packages leave the server running and the phone shows "Nothing playing".
+- M9: `%APPDATA%\PadRemote\apps.json` is a top-level array of `{id, name, target}` entries. If absent, the server creates harmless Notepad, Calculator and Wikipedia examples. The phone receives only IDs and names; launches resolve an ID against this server-owned file and use `os.startfile` without accepting a phone-supplied path or command. The catalog is checked once per `APP_POLL_S`; malformed edits are logged and the last valid list stays active.
 - Power commands: lock = `user32.LockWorkStation()`; sleep = `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` (hibernates instead if hibernation is on; document `powercfg /h off` for true sleep); restart = `shutdown /r /t 30`; shutdown = `shutdown /s /t 30`; cancel = `shutdown /a`.
 - Firewall: on first run, if missing, add inbound allow rules for the TCP and UDP ports on the Private profile (needs admin; otherwise print the exact `netsh advfirewall` commands). The Wi-Fi network must be marked Private in Windows. (Implemented in M7/M10. Until then, if the phone cannot connect in M2, click Allow on the Windows Firewall prompt for Python on Private networks.)
 - Only accept peers from private address ranges (10/8, 172.16/12, 192.168/16) plus loopback (needed for local tests).
@@ -428,6 +430,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 | `BG_TIMEOUT_S` (C-13, server) | 60 |
 | `POWER_DELAY_S`, `HOLD_MS` | 30, 1000 |
 | `MEDIA_POLL_S`, `MEDIA_ART_MAX_BYTES`, `MEDIA_VOLUME_STEP` (server) | 1.0, 30,720, 5% |
+| `APP_POLL_S` (server) | 1.0 |
 | `MOUSE_AUTOFIX`, `MOUSE_SPEED_TARGET` (server) | True, 10 |
 
 (C-10) In `Tunables.kt` every decimal tunable is a `Float` constant written with an `f` suffix (`1.3f`, not `1.3`): a bare `1.3` is a `Double` and does not compile where a `Float` is expected.
@@ -490,6 +493,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 - C-17, 10 Dec 2026: M7 decisions, pairing protocol addition (a `token` field in `hello` and `welcome`). (1) The QR payload is `padremote://pair?host=..&port=..&pin=..&name=..` (URL-encoded; `PAIR_SCHEME`), and the phone scans it with `play-services-code-scanner:16.1.0` (a Play-services module, so **no camera permission**) or types the IP and PIN by hand. (2) A successful PIN `hello` issues a random 32-byte token, returned **once** in `welcome`; only an HMAC-SHA256 hash with a random 16-byte salt is written to `%APPDATA%\PadRemote\tokens.json` (atomic write, `TOKEN_BYTES`, `TOKEN_SALT_BYTES`). Reconnects send `{"t":"hello","token":..}`; a wrong or forgotten token gets `denied` with a plain-words reason and the phone opens the pairing screen. (3) The PIN stays valid for the whole server run (a new PIN each run), so `python -m padserver` works exactly as before, the console PIN fallback keeps working and the tray's "Pair phone" simply uses the current PIN; `--pin` is unchanged. (4) Discovery: the server advertises `_padremote._tcp` with zeroconf (`MDNS_SERVICE_TYPE`, `MDNS_PROTOCOL`); the phone uses `NsdManager` with a 3.5 s timeout, tries the last known IP first and asks NSD from the third attempt onward. No new Android permission is needed. (5) Auto-reconnect (`net/ReconnectLogic.kt`, pure Kotlin, unit-tested): every drop shows the amber "Reconnecting…" pill, waits `delayMs(attempt)` = 1 s + 1 s per attempt capped at 5 s, keeps the foreground service and performance locks, releases held buttons and flings on every drop, and stops only on Disconnect or a rejected token. `ConnState.Reconnecting(pcName, attempt)` was added and `ControlClient` now closes per-attempt sockets so a stale retry cannot close a newer session. (6) Tray (`tray.py`, pystray + Pillow, defensive imports): Pair phone (Tk QR window in `qrwindow.py` on its own thread, so closing it never stops the server), Forget all phones (clears the token file and drops the live session), Start with Windows (HKCU Run key, `REGISTRY_RUN_KEY`, uses `pythonw` and a no-op stdout guard so the windowless start still prints nothing), Quit (ends the asyncio server through its normal shutdown, which restores the C-02 and C-14 settings). The tray is **opt-in with `--tray`**, so console mode is unchanged; `--dry-run` starts neither the tray nor discovery and runs no netsh. (7) Firewall (`firewall.py`): one inbound TCP and one inbound UDP rule (`PadRemote TCP` / `PadRemote UDP`), profile private,public, `remoteip=LocalSubnet`; they are added automatically only when the process is already administrator, otherwise the exact `netsh advfirewall firewall add rule` commands are printed and shown in the QR window. It never prompts at startup. (8) New optional server packages `zeroconf`, `qrcode`, `pillow` and `pystray` are pinned in `requirements.txt` and imported defensively: a missing one only prints a plain note and the server still starts. New tunables `RECONNECT_MIN_MS`, `RECONNECT_STEP_MS`, `RECONNECT_MAX_MS`, `RECONNECT_DISCOVERY_AFTER`, `DISCOVERY_TIMEOUT_MS`, `NSD_SERVICE_TYPE`. (9) Tests: `tests/test_pairing.py` (token shape, hash-only file, restart, forget all, wrong/revoked token, PIN fallback, QR URI, dropping the live session) and `tests/test_firewall.py` (builder plus admin/non-admin/dry-run with every netsh call faked), and the JVM tests `ReconnectLogicTest` and `PairingLogicTest`; the full server suite is 205 tests. Touches M7, Sections 0.1, 4.2, 4.3, 8, 9 and 11.
 
 - C-18, 10 Dec 2026: M8 fills in media wire details omitted from the original spec: `now.pos` / `dur` and `media` seek positions are milliseconds; the phone sends `sub.now` while the Now tab is visible or lock-screen media is enabled; track/state changes still push when hidden, while playing-position updates are limited to that subscription and one per second. A new track carries optional base64 JPEG art (transmitted JPEG at most 30,720 bytes); subsequent updates omit art. Status is `playing`, `paused` or `stopped`, with an empty title shown as "Nothing playing". The user's approval permits these two protocol additions. "PC music on the lock screen" defaults on, uses the existing connection service with framework `MediaSession` / `Notification.MediaStyle`, and adds no dependency or permission. Media polling and controls run on one dedicated worker thread so Windows calls cannot delay pointer input; missing optional packages are reported plainly. Volume-step commands use 5%. Touches M8, Sections 4.2, 7.2, 7.3, 8, 9, 10 and 11.
+- C-19, 10 Dec 2026: M9 resolves omitted app-list and mode details without adding a dependency, permission or new mode protocol. `apps.json` is a top-level array of `{id,name,target}`; the missing file is populated with Notepad, Calculator and Wikipedia examples. TCP sends `{"t":"apps","apps":[{"id","name"}]}` initially and again when the file changes (checked every `APP_POLL_S`, 1 s); only the phone's configured `id` returns in `{"t":"app","id":...}`. Malformed edits are logged and leave the last valid list active; unknown IDs are refused and logged. Targets are launched only by `os.startfile` after server-side ID lookup. Modes stay on the phone and send existing `key` taps: Presentation (Left, Right, F5, B, Esc); Media (Left/Right seek, Space play/pause, Down/Up volume); Browser/PDF (Alt+Left/Right, Ctrl+T, Ctrl+Shift+Equals, Ctrl+Minus, PageUp/PageDown). Equals and minus use their existing keyboard virtual-key codes. Touches M9, Sections 4.2, 7.4, 7.5, 8, 9, 10 and 11.
 
 ## Appendix A: Hot-path pseudocode
 

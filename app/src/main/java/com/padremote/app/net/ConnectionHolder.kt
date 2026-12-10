@@ -65,6 +65,9 @@ object ConnectionHolder {
     /** M8: latest Windows media state for the Now tab and lock-screen notification. */
     val nowPlaying = client.nowPlaying
 
+    /** M9: app IDs and names configured by the PC. */
+    val apps = client.apps
+
     private val _pending = MutableStateFlow<PendingPower?>(null)
 
     /** M6: the Restart or Shutdown the PC is counting down, for the Cancel banner. */
@@ -164,6 +167,9 @@ object ConnectionHolder {
         client.sendMediaAction(action, positionMs)
 
     fun sendMediaVolume(volume: Int) = client.sendMediaVolume(volume)
+
+    /** M9: launch a PC-configured app by ID only. */
+    fun launchApp(id: String) = client.sendApp(id)
 
     /** M8: position updates are useful while Now or the lock-screen media notice is shown. */
     fun setNowVisible(visible: Boolean) {

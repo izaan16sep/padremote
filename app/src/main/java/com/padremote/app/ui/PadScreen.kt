@@ -53,7 +53,10 @@ import com.padremote.app.net.NetworkBinder
  * press-and-hold buttons under the pad.
  */
 @Composable
-fun PadScreen(modifier: Modifier = Modifier) {
+fun PadScreen(
+    modifier: Modifier = Modifier,
+    belowPadControls: (@Composable () -> Unit)? = null,
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
 
@@ -67,11 +70,11 @@ fun PadScreen(modifier: Modifier = Modifier) {
 
     // Focusing the hidden field raises the soft keyboard; clearing focus and hiding the
     // window's keyboard closes it. Only stable Compose APIs are used here.
-    LaunchedEffect(keyboardOpen) {
-        if (keyboardOpen) {
+    LaunchedEffect(keyboardOpen, belowPadControls == null) {
+        if (belowPadControls == null && keyboardOpen) {
             withFrameNanos { }   // let the field attach before it is asked for focus
             runCatching { keyboardFocus.requestFocus() }
-        } else {
+        } else if (belowPadControls == null) {
             focusManager.clearFocus()
             hideSoftKeyboard(view)
         }
@@ -124,7 +127,9 @@ fun PadScreen(modifier: Modifier = Modifier) {
             )
         }
 
-        if (keyboardOpen) {
+        if (belowPadControls != null) {
+            belowPadControls()
+        } else if (keyboardOpen) {
             KeyboardCatcher(
                 focus = keyboardFocus,
                 mods = mods,
@@ -152,13 +157,15 @@ fun PadScreen(modifier: Modifier = Modifier) {
             HoldButton("Right", Modifier.weight(1f)) { down ->
                 ConnectionHolder.sendButton('r', down)
             }
-            TapButton(
-                label = "\u2328",
-                selected = keyboardOpen,
-                modifier = Modifier.weight(0.6f),
-            ) {
-                keyboardOpen = !keyboardOpen
-                if (!keyboardOpen) mods = ModifierState()
+            if (belowPadControls == null) {
+                TapButton(
+                    label = "\u2328",
+                    selected = keyboardOpen,
+                    modifier = Modifier.weight(0.6f),
+                ) {
+                    keyboardOpen = !keyboardOpen
+                    if (!keyboardOpen) mods = ModifierState()
+                }
             }
         }
     }

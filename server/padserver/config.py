@@ -88,6 +88,7 @@ MEDIA_ART_DIMENSION = 320
 MEDIA_ART_QUALITIES = (85, 70, 55, 40)
 MEDIA_ART_SCALE = 0.75
 MEDIA_VOLUME_STEP = 0.05
+APP_POLL_S = 1.0               # reload apps.json and push changes to the connected phone
 
 # --- Debug overlay output (Section 8, Section 11) ---
 DEBUG_INTERVAL_S = 1.0
