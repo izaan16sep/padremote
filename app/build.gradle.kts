@@ -4,9 +4,43 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val releaseSigningEnvironment = mapOf(
+    "PADREMOTE_KEYSTORE_PATH" to System.getenv("PADREMOTE_KEYSTORE_PATH"),
+    "PADREMOTE_KEYSTORE_PASSWORD" to System.getenv("PADREMOTE_KEYSTORE_PASSWORD"),
+    "PADREMOTE_KEY_ALIAS" to System.getenv("PADREMOTE_KEY_ALIAS"),
+    "PADREMOTE_KEY_PASSWORD" to System.getenv("PADREMOTE_KEY_PASSWORD"),
+)
+val releaseBuildRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+if (releaseBuildRequested) {
+    val missingSigningValues = releaseSigningEnvironment
+        .filterValues { it.isNullOrBlank() }
+        .keys
+    if (missingSigningValues.isNotEmpty()) {
+        throw GradleException(
+            "A release APK must be signed. Set: ${missingSigningValues.joinToString()}."
+        )
+    }
+}
+
 android {
     namespace = "com.padremote.app"
     compileSdk = 35
+
+    signingConfigs {
+        create("release") {
+            val keystorePath = releaseSigningEnvironment.getValue("PADREMOTE_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+            }
+            storePassword =
+                releaseSigningEnvironment.getValue("PADREMOTE_KEYSTORE_PASSWORD").orEmpty()
+            keyAlias = releaseSigningEnvironment.getValue("PADREMOTE_KEY_ALIAS").orEmpty()
+            keyPassword =
+                releaseSigningEnvironment.getValue("PADREMOTE_KEY_PASSWORD").orEmpty()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.padremote.app"
@@ -18,6 +52,7 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

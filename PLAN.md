@@ -22,7 +22,7 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M7 | Complete (accepted, 10 Dec 2026). QR / IP+PIN pairing with a 32-byte token (only a salted hash is stored), mDNS discovery, auto-reconnect with 1 s → 5 s backoff, tray app (Pair phone, Forget all phones, Start with Windows, Quit), firewall rules (C-17) |
 | M8 | Code complete, waiting for green build and phone test. Now tab, Windows media controls, volume, seek, and optional lock-screen MediaStyle notification (C-18) |
 | M9 | Code complete, waiting for green build and phone test. Server-owned app grid and hard-coded Presentation, Media, and Browser/PDF key layouts (C-19) |
-| M10 | Not started |
+| M10 | Code complete, waiting for green build, signing secrets and fresh-PC/phone test |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 
@@ -310,10 +310,11 @@ server/
     udp_test.py        circle generator (M1 acceptance test)
   tests/
   requirements.txt
-  build_exe.bat        PyInstaller, one file, windowed
+  launcher.py         PyInstaller entry point
+  build_exe.bat       PyInstaller, one-file Windows executable
 ```
 
-- Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only. M8's media packages are optional and imported defensively; missing packages leave the server running and the phone shows "Nothing playing".
+- Libraries: `psutil`, `zeroconf`, `qrcode`, `pillow`, `pystray`, `nvidia-ml-py` (optional), `pycaw`, `comtypes`, and the `winrt-Windows.Media.Control` family. Check each package name with pip before use. M1 uses the standard library only. M8's media packages are optional and imported defensively; missing packages leave the server running and the phone shows "Nothing playing". M10's build-only PyInstaller version is pinned in `requirements-build.txt`.
 - M9: `%APPDATA%\PadRemote\apps.json` is a top-level array of `{id, name, target}` entries. If absent, the server creates harmless Notepad, Calculator and Wikipedia examples. The phone receives only IDs and names; launches resolve an ID against this server-owned file and use `os.startfile` without accepting a phone-supplied path or command. The catalog is checked once per `APP_POLL_S`; malformed edits are logged and the last valid list stays active.
 - Power commands: lock = `user32.LockWorkStation()`; sleep = `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` (hibernates instead if hibernation is on; document `powercfg /h off` for true sleep); restart = `shutdown /r /t 30`; shutdown = `shutdown /s /t 30`; cancel = `shutdown /a`.
 - Firewall: on first run, if missing, add inbound allow rules for the TCP and UDP ports on the Private profile (needs admin; otherwise print the exact `netsh advfirewall` commands). The Wi-Fi network must be marked Private in Windows. (Implemented in M7/M10. Until then, if the phone cannot connect in M2, click Allow on the Windows Firewall prompt for Python on Private networks.)
@@ -362,7 +363,9 @@ jobs:
 
 - Kotlin, Jetpack Compose, Material 3, single Activity, ViewModel + StateFlow, coroutines. Tab switching with plain state, no navigation library.
 - Allowed dependencies: Compose BOM, `activity-compose`, `lifecycle-viewmodel-compose`, `datastore-preferences`, `kotlinx-coroutines-android`, `play-services-code-scanner`. Use built-in `org.json` for JSON and the framework `MediaSession` + `Notification.MediaStyle` for the lock-screen controls. (C-05) The only allowed **test** dependency is `testImplementation("junit:junit:4.13.2")`; it never ships in the APK. Kotlin unit tests live under `app/src/test/java/...`, and the shared packet vectors are embedded as Kotlin constants (do not parse `vectors.json` with `org.json` in a JVM test: that class is a stub there).
-- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `VIBRATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `CHANGE_NETWORK_STATE`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. (C-13) `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is restricted on Google Play, so it is for sideloaded builds only and must be reconsidered at M10.
+- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `WAKE_LOCK`, `VIBRATE`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_CONNECTED_DEVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `CHANGE_NETWORK_STATE`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`. (C-13) `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is restricted on Google Play. M10 review retains it for the current sideload-only project; do not publish this APK on Google Play without removing/reworking that permission and its setup flow.
+
+**M10 release signing:** `.github/workflows/release.yml` builds a signed APK only when manually run. It reads a user-owned signing keystore and its credentials from repository Actions secrets; no signing key or password belongs in the repository. Keep an offline backup of the keystore: future updates must use the same key.
 
 ```
 app/src/main/java/com/padremote/app/
@@ -494,6 +497,7 @@ For every milestone the AI delivers code, the tests it ran, and the Rule 12 summ
 
 - C-18, 10 Dec 2026: M8 fills in media wire details omitted from the original spec: `now.pos` / `dur` and `media` seek positions are milliseconds; the phone sends `sub.now` while the Now tab is visible or lock-screen media is enabled; track/state changes still push when hidden, while playing-position updates are limited to that subscription and one per second. A new track carries optional base64 JPEG art (transmitted JPEG at most 30,720 bytes); subsequent updates omit art. Status is `playing`, `paused` or `stopped`, with an empty title shown as "Nothing playing". The user's approval permits these two protocol additions. "PC music on the lock screen" defaults on, uses the existing connection service with framework `MediaSession` / `Notification.MediaStyle`, and adds no dependency or permission. Media polling and controls run on one dedicated worker thread so Windows calls cannot delay pointer input; missing optional packages are reported plainly. Volume-step commands use 5%. Touches M8, Sections 4.2, 7.2, 7.3, 8, 9, 10 and 11.
 - C-19, 10 Dec 2026: M9 resolves omitted app-list and mode details without adding a dependency, permission or new mode protocol. `apps.json` is a top-level array of `{id,name,target}`; the missing file is populated with Notepad, Calculator and Wikipedia examples. TCP sends `{"t":"apps","apps":[{"id","name"}]}` initially and again when the file changes (checked every `APP_POLL_S`, 1 s); only the phone's configured `id` returns in `{"t":"app","id":...}`. Malformed edits are logged and leave the last valid list active; unknown IDs are refused and logged. Targets are launched only by `os.startfile` after server-side ID lookup. Modes stay on the phone and send existing `key` taps: Presentation (Left, Right, F5, B, Esc); Media (Left/Right seek, Space play/pause, Down/Up volume); Browser/PDF (Alt+Left/Right, Ctrl+T, Ctrl+Shift+Equals, Ctrl+Minus, PageUp/PageDown). Equals and minus use their existing keyboard virtual-key codes. Touches M9, Sections 4.2, 7.4, 7.5, 8, 9, 10 and 11.
+- C-20, 10 Dec 2026: M10 packages the server as a one-file Windows executable with pinned build-only PyInstaller and adds a manual GitHub Actions workflow for a signed release APK. APK signing uses a user-owned keystore stored only in Actions secrets; no key is committed. The regular Actions workflow continues to build the debug APK and now builds/tests the Windows executable. The restricted battery-optimization permission is retained because PadRemote is sideload-only; a future Google Play release must first remove/rework that permission and setup flow. README documents first-run, pairing, Windows performance and pointer changes/restoration, network advice, fallback settings, signing and troubleshooting. Touches M10, Sections 8, 9, 10 and 12.
 
 ## Appendix A: Hot-path pseudocode
 
