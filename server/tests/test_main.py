@@ -147,9 +147,10 @@ class LanAddressTests(unittest.TestCase):
 
 
 class MainWiringTests(unittest.TestCase):
-    """main() itself must honour --dry-run, not just the helper."""
+    """main() itself must honour --dry-run, --no-tray and the unpaired startup QR."""
 
-    def run_main(self, argv: list[str]):
+    def run_main(self, argv: list[str], session=None):
+        output = io.StringIO()
         with ExitStack() as stack:
 
             def patch(obj, name, **kwargs):
@@ -160,11 +161,18 @@ class MainWiringTests(unittest.TestCase):
             patch(entry, "run_forever")
             patch(
                 entry, "build_pairing",
-                return_value=pairing.PairingSession("111111", pairing.TokenStore()),
+                return_value=session or pairing.PairingSession("111111", pairing.TokenStore()),
             )
             patch(entry, "apply_firewall", return_value=["rules ok"])
             discovery = patch(entry, "start_discovery", return_value=None)
-            tray = patch(entry, "start_tray", return_value=False)
+            tray = patch(
+                entry, "start_tray",
+                return_value=entry.tray.TrayStatus(True, "started"),
+            )
+            qr = patch(
+                entry, "start_pairing_window",
+                return_value=entry.qrwindow.WindowStatus(True, "opened (QR image ready)"),
+            )
             receiver = patch(entry.udp_receiver, "UdpReceiver")
             server = patch(entry.control, "ControlServer")
             inject_init = patch(entry.inject, "init")
@@ -181,7 +189,8 @@ class MainWiringTests(unittest.TestCase):
                 entry, "local_ipv4_addresses", return_value=["192.168.43.5"]
             )
             banner = patch(entry, "print_banner")
-            code = entry.main(argv)
+            with contextlib.redirect_stdout(output):
+                code = entry.main(argv)
         return code, {
             "inject_init": inject_init,
             "inject_shutdown": inject_shutdown,
@@ -198,7 +207,9 @@ class MainWiringTests(unittest.TestCase):
             "local_ips": local_ips,
             "discovery": discovery,
             "tray": tray,
+            "qr": qr,
             "server": server,
+            "output": output.getvalue(),
         }
 
     def test_dry_run_main_touches_nothing(self):
@@ -218,8 +229,10 @@ class MainWiringTests(unittest.TestCase):
         calls["inject_release"].assert_not_called()
         calls["discovery"].assert_called_once_with(48650, ["192.168.43.5"], True)
         calls["tray"].assert_not_called()
+        calls["qr"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
         self.assertEqual(calls["banner"].call_args.args[5], ["192.168.43.5"])
+        self.assertIn("tray not started (--dry-run)", calls["output"])
 
     def test_live_main_applies_and_restores(self):
         code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
@@ -236,10 +249,11 @@ class MainWiringTests(unittest.TestCase):
         self.assertFalse(calls["receiver"].call_args.kwargs["dry_run"])
         calls["local_ips"].assert_called_once_with()
         calls["discovery"].assert_called_once()
-        calls["tray"].assert_not_called()
+        calls["tray"].assert_called_once()
+        calls["qr"].assert_called_once()
 
-    def test_tray_flag_uses_the_shared_pairing_session(self):
-        code, calls = self.run_main(["--tray", "--pin", "111111", "--no-log-file"])
+    def test_tray_and_qr_start_by_default_with_the_shared_session(self):
+        code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
 
         self.assertEqual(code, 0)
         calls["tray"].assert_called_once()
@@ -247,6 +261,31 @@ class MainWiringTests(unittest.TestCase):
         self.assertEqual(session.pin, "111111")
         calls["server"].assert_called_once()
         self.assertIs(calls["server"].call_args.kwargs["pairing_state"], session)
+        self.assertIs(calls["qr"].call_args.kwargs["session"], session)
+
+    def test_a_paired_phone_skips_the_automatic_qr_window(self):
+        session = pairing.PairingSession("111111", pairing.TokenStore())
+        session.issue_token("Pixel")
+        code, calls = self.run_main(["--pin", "111111", "--no-log-file"], session=session)
+
+        self.assertEqual(code, 0)
+        calls["tray"].assert_called_once()
+        calls["qr"].assert_not_called()
+        self.assertIn("phone is already paired", calls["output"])
+
+    def test_no_tray_is_the_headless_switch(self):
+        code, calls = self.run_main(["--no-tray", "--pin", "111111", "--no-log-file"])
+
+        self.assertEqual(code, 0)
+        calls["tray"].assert_not_called()
+        calls["qr"].assert_not_called()
+        self.assertIn("tray not started (--no-tray)", calls["output"])
+
+    def test_the_startup_line_says_both_started(self):
+        code, calls = self.run_main(["--pin", "111111", "--no-log-file"])
+
+        self.assertEqual(code, 0)
+        self.assertIn("tray started; QR window opened (QR image ready)", calls["output"])
 
 
 if __name__ == "__main__":

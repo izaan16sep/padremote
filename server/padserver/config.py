@@ -70,6 +70,10 @@ NETSH_TIMEOUT_S = 5.0          # a hung netsh must never stall startup
 # --- Tray / Start with Windows (Section 8, M7) ---
 REGISTRY_RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 AUTOSTART_VALUE = "PadRemote"
+# How long startup waits for pystray/Tk to report that the tray icon or QR window
+# really appeared. The first Tk import on a cold machine can take a few seconds; this
+# only bounds the report, never the server itself.
+UI_START_TIMEOUT_S = 5.0
 
 # --- Peer policy (Section 8: private ranges only) ---
 LAN_NETWORKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")

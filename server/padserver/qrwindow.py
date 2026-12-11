@@ -1,29 +1,50 @@
-"""The tray's "Pair phone" QR window (Section 4.3, M7).
+"""The pairing QR window (Section 4.3, M7).
 
-The window runs on its own daemon thread with its own Tk root, so closing it never
-stops the server. `qrcode`, Pillow and tkinter are optional: if one is missing the same
-window (or the console) still shows the IP, port and PIN to type by hand.
+It opens automatically at startup when no phone is paired yet and from the tray's
+"Pair phone" item. The window runs on its own daemon thread with its own Tk root, so
+closing it never stops the server. `qrcode`, Pillow and tkinter are optional: if one is
+missing the same window (or the console) still shows the IP, port and PIN to type by hand.
 """
 
 from __future__ import annotations
 
 import logging
 import threading
+from dataclasses import dataclass
 
+from . import config
 from .pairing import PairingInfo
 
 log = logging.getLogger(__name__)
 
 
-def show_pairing_window(info: PairingInfo, notes: list[str] | None = None) -> None:
-    """Open the window on a new daemon thread and return immediately."""
+@dataclass(frozen=True)
+class WindowStatus:
+    """Whether the window really opened, in words a user can act on (Section 8)."""
+
+    started: bool
+    detail: str
+
+    def __bool__(self) -> bool:
+        return self.started
+
+
+def show_pairing_window(info: PairingInfo, notes: list[str] | None = None) -> WindowStatus:
+    """Open the window on a new daemon thread and report whether it appeared."""
+    ready = threading.Event()
+    result: list[WindowStatus] = []
     thread = threading.Thread(
         target=_run,
-        args=(info, list(notes or [])),
+        args=(info, list(notes or []), ready, result),
         name="pair-window",
         daemon=True,
     )
     thread.start()
+    if not ready.wait(config.UI_START_TIMEOUT_S):
+        return WindowStatus(
+            False, f"did not appear within {config.UI_START_TIMEOUT_S:g} s"
+        )
+    return result[0] if result else WindowStatus(False, "could not confirm it started")
 
 
 def plain_text(info: PairingInfo, notes: list[str] | None = None) -> str:
@@ -42,12 +63,24 @@ def plain_text(info: PairingInfo, notes: list[str] | None = None) -> str:
     return "\n".join(lines)
 
 
-def _run(info: PairingInfo, notes: list[str]) -> None:
+def _run(
+    info: PairingInfo,
+    notes: list[str],
+    ready: threading.Event,
+    result: list[WindowStatus],
+) -> None:
     try:
         import tkinter as tk
         from tkinter import font as tkfont
-    except ImportError:
+    except ImportError as exc:
         print("\n" + plain_text(info, notes) + "\n", flush=True)
+        result.append(
+            WindowStatus(
+                False,
+                f"not started (tkinter is missing: {exc}); the details are in the console",
+            )
+        )
+        ready.set()
         return
 
     try:
@@ -55,8 +88,31 @@ def _run(info: PairingInfo, notes: list[str]) -> None:
     except Exception as exc:  # no display, Tcl error, ...
         print(f"\n  Note: could not open the QR window ({exc}).\n", flush=True)
         print(plain_text(info, notes) + "\n", flush=True)
+        result.append(WindowStatus(False, f"not started (could not open a window: {exc})"))
+        ready.set()
         return
 
+    try:
+        detail = _build_window(tk, tkfont, root, info, notes)
+    except Exception as exc:  # a broken optional piece must not break the server
+        log.warning("could not build the QR window: %s", exc)
+        try:
+            root.destroy()
+        except Exception:
+            pass
+        result.append(WindowStatus(False, f"not started ({exc})"))
+        ready.set()
+        return
+
+    result.append(WindowStatus(True, detail))
+    ready.set()
+    try:
+        root.mainloop()
+    except Exception as exc:
+        log.warning("the QR window stopped: %s", exc)
+
+
+def _build_window(tk, tkfont, root, info: PairingInfo, notes: list[str]) -> str:
     root.title(f"PadRemote - pair phone (PIN {info.pin})")
     frame = tk.Frame(root, padx=18, pady=14)
     frame.pack(fill="both", expand=True)
@@ -67,7 +123,13 @@ def _run(info: PairingInfo, notes: list[str]) -> None:
         font=("Segoe UI", 14, "bold"),
     ).pack(anchor="w")
 
-    photo = _qr_photo(tk, info)
+    photo = None
+    qr_reason = ""
+    if info.host:
+        photo, qr_reason = _qr_photo(tk, info)
+    else:
+        qr_reason = "no LAN IP found - run ipconfig"
+
     if photo is not None:
         label = tk.Label(frame, image=photo)
         label.image = photo  # keep a reference, or Tk drops the image
@@ -75,7 +137,7 @@ def _run(info: PairingInfo, notes: list[str]) -> None:
     else:
         tk.Label(
             frame,
-            text="QR code unavailable (pip install qrcode pillow).\nType the IP and PIN below.",
+            text=f"QR code unavailable ({qr_reason}).\nType the IP and PIN below.",
             justify="left",
             fg="#8a2b2b",
         ).pack(anchor="w", pady=(10, 0))
@@ -115,24 +177,27 @@ def _run(info: PairingInfo, notes: list[str]) -> None:
         root.after(400, lambda: root.attributes("-topmost", False))
     except Exception:
         pass
-    root.mainloop()
+
+    if photo is not None:
+        return "opened (QR image ready)"
+    return f"opened (text only: {qr_reason})"
 
 
 def _qr_photo(tk, info: PairingInfo):
-    """A Tk image of the pairing URI, or None when qrcode/Pillow is missing."""
+    """A Tk image of the pairing URI, or (None, reason) when it cannot be drawn."""
     try:
         import qrcode
         from PIL import ImageTk
     except ImportError as exc:
         log.info("QR image unavailable: %s", exc)
-        return None
+        return None, "qrcode or Pillow is missing - pip install qrcode pillow"
 
     try:
         qr = qrcode.QRCode(border=2, box_size=8)
         qr.add_data(info.uri())
         qr.make(fit=True)
         image = qr.make_image(fill_color="black", back_color="white").get_image()
-        return ImageTk.PhotoImage(image)
+        return ImageTk.PhotoImage(image), ""
     except Exception as exc:  # a missing optional piece must not break the window
         log.info("QR image could not be drawn: %s", exc)
-        return None
+        return None, f"could not draw the QR code: {exc}"

@@ -24,6 +24,7 @@ from . import (
     mouse_settings,
     pairing,
     performance,
+    qrwindow,
     tray,
     udp_receiver,
 )
@@ -225,7 +226,7 @@ def start_tray(
     firewall_lines: list[str],
     quit_event: threading.Event,
     on_forget=None,
-) -> bool:
+) -> tray.TrayStatus:
     """Start pystray on its own thread. Missing pystray is a note, never a failure."""
     return tray.start(
         session=session,
@@ -235,6 +236,17 @@ def start_tray(
         quit_event=quit_event,
         on_forget=on_forget,
     )
+
+
+def start_pairing_window(
+    session: pairing.PairingSession,
+    tcp_port: int,
+    lan_ips: list[str],
+    firewall_lines: list[str],
+) -> qrwindow.WindowStatus:
+    """Open the QR window for the same session the control server and tray use."""
+    info = tray.pairing_info(session, tcp_port, lan_ips)
+    return qrwindow.show_pairing_window(info, firewall_lines)
 
 
 def install_stop_handlers() -> None:
@@ -305,7 +317,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--tray",
         action="store_true",
-        help="show the tray icon: Pair phone (QR), Forget all phones, Start with Windows, Quit",
+        help="compatibility flag; the tray is on by default",
+    )
+    parser.add_argument(
+        "--no-tray",
+        action="store_true",
+        help="do not start the tray icon or the pairing QR window",
     )
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--tcp-port", type=int, default=config.TCP_PORT)
@@ -340,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         lan_ips,
         performance_lines,
         firewall_lines=firewall_lines,
-        tray_hint=args.tray and not args.dry_run,
+        tray_hint=not args.dry_run and not args.no_tray,
     )
 
     # M6: optional packages. A missing one never stops the server; say what it affects.
@@ -371,12 +388,13 @@ def main(argv: list[str] | None = None) -> int:
         media_provider=media_provider,
     )
 
-    # M7: discovery and the optional tray icon. --dry-run starts neither.
+    # M7: discovery and the tray/QR window. They are on by default; --no-tray is the
+    # headless switch and --dry-run still starts neither.
     discovery_service = start_discovery(args.tcp_port, lan_ips, args.dry_run)
     quit_requested = threading.Event()
-    tray_started = False
-    if args.tray and not args.dry_run:
-        tray_started = start_tray(
+    ui_enabled = not args.dry_run and not args.no_tray
+    if ui_enabled:
+        tray_status = start_tray(
             session=session,
             tcp_port=args.tcp_port,
             lan_ips=lan_ips,
@@ -384,13 +402,33 @@ def main(argv: list[str] | None = None) -> int:
             quit_event=quit_requested,
             on_forget=server.drop_current_threadsafe,
         )
+        if session.tokens.count() == 0:
+            qr_status = start_pairing_window(
+                session=session,
+                tcp_port=args.tcp_port,
+                lan_ips=lan_ips,
+                firewall_lines=firewall_lines,
+            )
+        else:
+            qr_status = qrwindow.WindowStatus(
+                False,
+                "not needed (a phone is already paired; use the tray's Pair phone)",
+            )
+    else:
+        reason = "--dry-run" if args.dry_run else "--no-tray"
+        tray_status = tray.TrayStatus(False, f"not started ({reason})")
+        qr_status = qrwindow.WindowStatus(False, f"not started ({reason})")
+
+    ui_line = f"tray {tray_status.detail}; QR window {qr_status.detail}"
+    print(f"  UI       : {ui_line}", flush=True)
+    log.info("Startup UI: %s", ui_line)
 
     stop = threading.Event()
     if args.debug:
         start_debug_printer(receiver, stop)
 
     try:
-        run_forever(server, quit_requested if tray_started else None)
+        run_forever(server, quit_requested if ui_enabled else None)
     finally:
         stop.set()
         if discovery_service is not None:

@@ -1,10 +1,10 @@
 """System-tray menu (Section 8, M7): Pair phone, Forget all phones, Start with Windows, Quit.
 
-pystray and Pillow are optional. Without them the console server keeps running; the
-console prints a plain sentence saying what is missing. The tray loop runs on a daemon
-thread, so the asyncio server (and Ctrl+C in console mode) is unchanged. Quit only asks
-the main thread to stop; the normal shutdown path still restores the C-02 and C-14
-Windows settings.
+The tray is on by default now (plain `python -m padserver` shows it); `--no-tray` turns it
+off. pystray and Pillow remain optional: without them the console server keeps running and
+the startup line says what is missing. The tray loop runs on a daemon thread, so the
+asyncio server (and Ctrl+C in console mode) is unchanged. Quit only asks the main thread to
+stop; the normal shutdown path still restores the C-02 and C-14 Windows settings.
 """
 
 from __future__ import annotations
@@ -13,11 +13,31 @@ import logging
 import subprocess
 import sys
 import threading
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import config, pairing, qrwindow
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class TrayStatus:
+    """Whether the icon really appeared, in words a user can act on (Section 8)."""
+
+    started: bool
+    detail: str
+
+    def __bool__(self) -> bool:
+        return self.started
+
+
+def pairing_info(
+    session: pairing.PairingSession, tcp_port: int, lan_ips: list[str]
+) -> pairing.PairingInfo:
+    """The same IP/port/PIN/name for the tray QR window and the startup QR window."""
+    host = lan_ips[0] if lan_ips else ""
+    return pairing.PairingInfo(host=host, port=tcp_port, pin=session.pin, name=config.PC_NAME)
 
 
 def start(
@@ -27,74 +47,90 @@ def start(
     firewall_lines: list[str],
     quit_event: threading.Event,
     on_forget=None,
-) -> bool:
-    """Start the tray on a background thread. Returns False (with a note) if unavailable."""
+) -> TrayStatus:
+    """Start the tray on a background thread. Returns why it did or did not appear."""
     try:
         import pystray
         from PIL import Image, ImageDraw
-    except ImportError:
-        print(
-            "  Note: pystray or Pillow is not installed, so there is no tray icon. "
-            "Install them with: pip install pystray pillow\n"
-            "        The console server still works; use the PIN printed above.",
-            flush=True,
+    except ImportError as exc:
+        return TrayStatus(
+            False,
+            f"not started ({exc}; pip install pystray pillow)",
         )
-        return False
 
-    host = lan_ips[0] if lan_ips else ""
-    info = pairing.PairingInfo(host=host, port=tcp_port, pin=session.pin, name=config.PC_NAME)
-    image = _icon_image(Image, ImageDraw)
+    info = pairing_info(session, tcp_port, lan_ips)
+    try:
+        image = _icon_image(Image, ImageDraw)
 
-    def on_pair(icon=None, item=None):
-        qrwindow.show_pairing_window(info, firewall_lines)
+        def on_pair(icon=None, item=None):
+            status = qrwindow.show_pairing_window(info, firewall_lines)
+            log.info("QR window from the tray: %s", status.detail)
+            print(f"  Tray: QR window {status.detail}.", flush=True)
 
-    def on_forget_phones(icon=None, item=None):
-        count = session.tokens.forget_all()
-        if on_forget is not None:
-            on_forget()
-        print(f"  Tray: forgot {count} paired phone(s).", flush=True)
+        def on_forget_phones(icon=None, item=None):
+            count = session.tokens.forget_all()
+            if on_forget is not None:
+                on_forget()
+            print(f"  Tray: forgot {count} paired phone(s).", flush=True)
 
-    def on_autostart(icon=None, item=None):
-        wanted = not autostart_enabled()
-        if set_autostart(wanted):
-            print(
-                f"  Tray: Start with Windows is {'on' if wanted else 'off'}.",
-                flush=True,
-            )
-        else:
-            print("  Tray: could not change the Windows Run key.", flush=True)
-        try:
-            icon.update_menu()
-        except Exception:
-            pass
+        def on_autostart(icon=None, item=None):
+            wanted = not autostart_enabled()
+            if set_autostart(wanted):
+                print(
+                    f"  Tray: Start with Windows is {'on' if wanted else 'off'}.",
+                    flush=True,
+                )
+            else:
+                print("  Tray: could not change the Windows Run key.", flush=True)
+            try:
+                icon.update_menu()
+            except Exception:
+                pass
 
-    def on_quit(icon=None, item=None):
-        log.info("tray Quit")
-        try:
-            icon.stop()
-        except Exception:
-            pass
-        quit_event.set()
+        def on_quit(icon=None, item=None):
+            log.info("tray Quit")
+            try:
+                icon.stop()
+            except Exception:
+                pass
+            quit_event.set()
 
-    menu = pystray.Menu(
-        pystray.MenuItem("Pair phone", on_pair, default=True),
-        pystray.MenuItem("Forget all phones", on_forget_phones),
-        pystray.MenuItem("Start with Windows", on_autostart, checked=lambda item: autostart_enabled()),
-        pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Quit", on_quit),
-    )
-    icon = pystray.Icon("PadRemote", image, "PadRemote", menu)
+        menu = pystray.Menu(
+            pystray.MenuItem("Pair phone", on_pair, default=True),
+            pystray.MenuItem("Forget all phones", on_forget_phones),
+            pystray.MenuItem(
+                "Start with Windows", on_autostart, checked=lambda item: autostart_enabled()
+            ),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Quit", on_quit),
+        )
+        icon = pystray.Icon("PadRemote", image, "PadRemote", menu)
+    except Exception as exc:  # a broken icon must never stop the server
+        return TrayStatus(False, f"not started ({exc})")
+
+    ready = threading.Event()
+    failed: list[str] = []
+
+    def setup(tray_icon):
+        tray_icon.visible = True
+        ready.set()
 
     def run() -> None:
         try:
-            icon.run()
+            icon.run(setup=setup)
         except Exception as exc:  # a tray failure must never stop the server
+            failed.append(str(exc) or type(exc).__name__)
+            ready.set()
             log.warning("tray stopped: %s", exc)
-            print(f"  Note: the tray icon stopped ({exc}). The server keeps running.", flush=True)
 
     threading.Thread(target=run, name="padremote-tray", daemon=True).start()
-    print("  Tray      : running (right-click the PadRemote icon -> Pair phone)", flush=True)
-    return True
+    if not ready.wait(config.UI_START_TIMEOUT_S):
+        return TrayStatus(
+            False, f"did not appear within {config.UI_START_TIMEOUT_S:g} s"
+        )
+    if failed:
+        return TrayStatus(False, f"not started ({failed[0]})")
+    return TrayStatus(True, "started")
 
 
 def _icon_image(Image, ImageDraw):

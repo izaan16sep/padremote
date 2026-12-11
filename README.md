@@ -15,10 +15,10 @@ PadRemote turns an Android phone into a wireless trackpad and PC control panel f
 Download and extract the `PadRemote-windows` artifact from a successful GitHub Actions run. Open PowerShell in the extracted folder and run:
 
 ```powershell
-.\PadRemote.exe --tray
+.\PadRemote.exe
 ```
 
-Keep the PowerShell window open while using PadRemote. The server prints the PC name, LAN address, ports, pairing PIN, and any setup notes. The tray icon can show a QR code from **Pair phone**. Use **Quit** in the tray menu or press Ctrl+C in PowerShell to stop normally and restore Windows settings.
+Keep the PowerShell window open while using PadRemote. The server prints the PC name, LAN address, ports, pairing PIN, and any setup notes. On the first run (no paired phone) it opens the QR pairing window automatically; **Pair phone** in the tray menu opens it again. Use **Quit** in the tray menu or press Ctrl+C in PowerShell to stop normally and restore Windows settings.
 
 If you prefer the console-only source mode, install Python 3.11 or later, then from the repository's `server` folder run:
 
@@ -27,7 +27,7 @@ python -m pip install -r requirements.txt
 python -m padserver
 ```
 
-This keeps `python -m padserver` as the existing console mode. Add `--tray` to enable the tray menu. The server starts without optional packages, but will print a plain-language note when a feature such as discovery, the tray, media controls, or statistics is unavailable.
+The tray icon and the automatic QR window start by default; `--no-tray` is the headless switch (`--tray` is still accepted for older shortcuts). The server starts without optional packages, but prints a plain-language note when a feature such as discovery, the tray, the QR window, media controls, or statistics is unavailable. One startup line says whether the tray and QR window started, and why not if they did not.
 
 ### Firewall and pairing
 

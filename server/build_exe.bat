@@ -13,5 +13,10 @@ python -m PyInstaller --clean --noconfirm --onefile --console --name PadRemote ^
   --collect-all PIL ^
   --collect-all qrcode ^
   --collect-all zeroconf ^
+  --hidden-import pystray._win32 ^
+  --hidden-import PIL.ImageTk ^
+  --hidden-import PIL.ImageDraw ^
+  --hidden-import tkinter ^
+  --hidden-import tkinter.font ^
   launcher.py
 if errorlevel 1 exit /b %errorlevel%
