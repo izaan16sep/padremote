@@ -10,7 +10,7 @@ object WakeOnLan {
     fun magicPacket(macAddress: String): ByteArray {
         require(macPattern.matches(macAddress)) { "Invalid MAC address" }
         val mac = macAddress.split(":").map { it.toInt(16).toByte() }
-        return ByteArray(6) { 0xFF.toByte() } + ByteArray(16).also { packet ->
+        return ByteArray(6) { 0xFF.toByte() } + ByteArray(16 * mac.size).also { packet ->
             repeat(16) { index ->
                 mac.forEachIndexed { offset, value -> packet[index * 6 + offset] = value }
             }

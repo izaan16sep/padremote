@@ -38,41 +38,41 @@ class ProtocolMoveTest {
                 encode(case.seq, case.session, case.dx, case.dy),
             )
         }
+    }
 
-        @Test
-        fun v2_appends_four_bytes_of_hmac_sha256() {
-            val key = ByteArray(32) { it.toByte() }
-            val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
-            Protocol.encodeMove(buffer, 1, 7, 5, -5)
-            Protocol.appendMac(buffer, hmac(key), ByteArray(32))
-            val packet = ByteArray(buffer.remaining())
-            buffer.get(packet)
-            assertEquals(Protocol.PACKET_SIZE, packet.size)
-            assertEquals("02010100070000000500fbfff1a8af1c", hex(packet))
-        }
+    @Test
+    fun v2_appends_four_bytes_of_hmac_sha256() {
+        val key = ByteArray(32) { it.toByte() }
+        val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
+        Protocol.encodeMove(buffer, 1, 7, 5, -5)
+        Protocol.appendMac(buffer, hmac(key), ByteArray(32))
+        val packet = ByteArray(buffer.remaining())
+        buffer.get(packet)
+        assertEquals(Protocol.PACKET_SIZE, packet.size)
+        assertEquals("02010100070000000500fbfff1a8af1c", hex(packet))
+    }
 
-        @Test
-        fun v2_pong_requires_a_valid_mac() {
-            val key = ByteArray(32) { it.toByte() }
-            val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
-            buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            buffer.put(Protocol.PROTO_VERSION.toByte())
-            buffer.put(Protocol.TYPE_PONG.toByte())
-            buffer.putShort(3.toShort())
-            buffer.putInt(7)
-            buffer.putInt(4242)
-            buffer.flip()
-            val mac = hmac(key)
-            Protocol.appendMac(buffer, mac, ByteArray(32))
-            val packet = ByteArray(buffer.remaining())
-            buffer.get(packet)
-            assertEquals(
-                4242L,
-                Protocol.decodePong(packet, packet.size, 7, mac, ByteArray(32)) ?: -1L,
-            )
-            packet[packet.lastIndex] = (packet.last().toInt() xor 1).toByte()
-            assertNull(Protocol.decodePong(packet, packet.size, 7, mac, ByteArray(32)))
-        }
+    @Test
+    fun v2_pong_requires_a_valid_mac() {
+        val key = ByteArray(32) { it.toByte() }
+        val buffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
+        buffer.order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        buffer.put(Protocol.PROTO_VERSION.toByte())
+        buffer.put(Protocol.TYPE_PONG.toByte())
+        buffer.putShort(3.toShort())
+        buffer.putInt(7)
+        buffer.putInt(4242)
+        buffer.flip()
+        val mac = hmac(key)
+        Protocol.appendMac(buffer, mac, ByteArray(32))
+        val packet = ByteArray(buffer.remaining())
+        buffer.get(packet)
+        assertEquals(
+            4242L,
+            Protocol.decodePong(packet, packet.size, 7, mac, ByteArray(32)) ?: -1L,
+        )
+        packet[packet.lastIndex] = (packet.last().toInt() xor 1).toByte()
+        assertNull(Protocol.decodePong(packet, packet.size, 7, mac, ByteArray(32)))
     }
 
     @Test
