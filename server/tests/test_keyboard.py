@@ -30,7 +30,9 @@ class KeyboardMessageTests(unittest.IsolatedAsyncioTestCase):
             udp_port=self.receiver.bound_port,
             media_provider=FakeMediaProvider(),
             app_catalog=FakeAppCatalog(),
+            legacy=True,
         )
+        self.server.pairing.open_pair_window()
         await self.server.start()
 
     async def asyncTearDown(self) -> None:
@@ -42,7 +44,7 @@ class KeyboardMessageTests(unittest.IsolatedAsyncioTestCase):
         reader, writer = await asyncio.open_connection(HOST, self.server.bound_port)
         writer.write(
             json.dumps(
-                {"t": "hello", "proto": config.PROTO_VERSION, "pin": PIN, "device": "test"}
+                {"t": "hello", "proto": config.LEGACY_PROTO_VERSION, "pin": PIN, "device": "test"}
             ).encode()
             + b"\n"
         )

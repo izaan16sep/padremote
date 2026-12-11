@@ -30,8 +30,11 @@ data class PairedPc(
     val pcName: String,
     val lastIp: String,
     val port: Int,
+    val fingerprint: String?,
+    val wakeMacs: List<String> = emptyList(),
 ) {
-    val canReconnect: Boolean get() = !token.isNullOrBlank() && lastIp.isNotBlank()
+    val canReconnect: Boolean
+        get() = !token.isNullOrBlank() && lastIp.isNotBlank() && !fingerprint.isNullOrBlank()
 }
 
 object PairedPcStore {
@@ -40,6 +43,8 @@ object PairedPcStore {
     private val nameKey = stringPreferencesKey("pc_name")
     private val ipKey = stringPreferencesKey("last_ip")
     private val portKey = intPreferencesKey("port")
+    private val fingerprintKey = stringPreferencesKey("tls_fingerprint")
+    private val wakeMacsKey = stringPreferencesKey("wake_macs")
 
     private val _paired = MutableStateFlow<PairedPc?>(null)
     val paired: StateFlow<PairedPc?> = _paired.asStateFlow()
@@ -62,6 +67,8 @@ object PairedPcStore {
                         pcName = name.ifBlank { "PC" },
                         lastIp = ip,
                         port = saved[portKey] ?: Tunables.TCP_PORT,
+                        fingerprint = saved[fingerprintKey],
+                        wakeMacs = parseMacs(saved[wakeMacsKey].orEmpty()),
                     )
                 }
             } catch (_: Exception) {
@@ -71,10 +78,20 @@ object PairedPcStore {
     }
 
     /** A successful PIN pairing supplied [token]; the PC name and IP are the newest. */
-    fun save(pcName: String, lastIp: String, port: Int, token: String) {
+    fun save(
+        pcName: String,
+        lastIp: String,
+        port: Int,
+        token: String,
+        fingerprint: String,
+        wakeMacs: List<String> = _paired.value?.wakeMacs.orEmpty(),
+    ) {
         val cleanToken = token.trim()
-        if (cleanToken.isEmpty() || lastIp.isBlank()) return
-        val value = PairedPc(cleanToken, pcName.ifBlank { "PC" }, lastIp, port)
+        if (cleanToken.isEmpty() || lastIp.isBlank() || fingerprint.length != 64) return
+        val value = PairedPc(
+            cleanToken, pcName.ifBlank { "PC" }, lastIp, port, fingerprint,
+            parseMacs(wakeMacs.joinToString(",")),
+        )
         _paired.value = value
         write(value)
     }
@@ -118,6 +135,9 @@ object PairedPcStore {
                     it[nameKey] = value.pcName
                     it[ipKey] = value.lastIp
                     it[portKey] = value.port
+                    value.fingerprint?.let { fingerprint -> it[fingerprintKey] = fingerprint }
+                    if (value.wakeMacs.isEmpty()) it.remove(wakeMacsKey)
+                    else it[wakeMacsKey] = value.wakeMacs.joinToString(",")
                     val token = value.token
                     if (token.isNullOrBlank()) it.remove(tokenKey) else it[tokenKey] = token
                 }
@@ -126,4 +146,11 @@ object PairedPcStore {
             }
         }
     }
+
+    private fun parseMacs(value: String): List<String> =
+        value.split(",")
+            .map { it.trim().uppercase() }
+            .filter { it.matches(Regex("^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$")) }
+            .distinct()
+            .take(16)
 }

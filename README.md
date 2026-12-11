@@ -20,6 +20,19 @@ Download and extract the `PadRemote-windows` artifact from a successful GitHub A
 
 Keep the PowerShell window open while using PadRemote. The server prints the PC name, LAN address, ports, pairing PIN, and any setup notes. On the first run (no paired phone) it opens the QR pairing window automatically; **Pair phone** in the tray menu opens it again. Use **Quit** in the tray menu or press Ctrl+C in PowerShell to stop normally and restore Windows settings.
 
+## padstudio
+
+The optional desktop app is named `padstudio`. It runs separately from the pointer hot path. Open it from the PadRemote tray with **Open padstudio**, or run:
+
+```powershell
+.\PadRemote.exe --studio
+.\PadRemote.exe --island
+```
+
+`padstudio` uses a loopback-only JSON-lines API on `127.0.0.1:48652` and a local token. The current build provides live status, Island settings, pairing, media, system widgets, guarded theme/accent/wallpaper/desktop-icon/taskbar controls, a basic tool hub, and built-in scene controls. The Android Desktop screen can control scenes, guarded toggles, wallpapers, tools, layouts, display settings, audio outputs and per-app volume, and monitor helpers over the secure protocol-v2 connection. These commands are unavailable in `--legacy` mode. Automatic scene triggers, advanced presets and some third-party integrations remain incomplete. The Island never activates keyboard focus or moves the pointer.
+
+Desktop extras are local and bounded. Add `.bmp`, `.jpg`, `.jpeg` or `.png` wallpaper files to `%APPDATA%\PadRemote\wallpapers`. Optional key-combo macros are read from `%APPDATA%\PadRemote\macros.json`; entries contain an `id`, `name`, one allowlisted `key`, and optional `mods` (`ctrl`, `alt`, `shift`, `win`), never scripts or arbitrary commands. Clipboard text sync is off by default: enable it in padstudio, then explicitly request text from the phone; transfers are text-only, capped at 16,384 characters, are not logged or stored by the phone, and are not copied until the user taps Copy. Wake-on-LAN depends on the PC's firmware, NIC and network supporting wake packets.
+
 If you prefer the console-only source mode, install Python 3.11 or later, then from the repository's `server` folder run:
 
 ```powershell
@@ -33,7 +46,9 @@ The tray icon and the automatic QR window start by default; `--no-tray` is the h
 
 On startup, PadRemote adds inbound TCP and UDP rules for the local subnet when it already has permission to do so. If Windows refuses, the server prints the exact firewall commands; run those commands in an elevated PowerShell window, or allow the app on the Private network in Windows Firewall. Do not expose the ports to the public internet. Set the home Wi-Fi network to **Private** in Windows.
 
-In the phone app, tap the status pill and scan the QR code or enter the displayed LAN IP and PIN. After the first pairing, the phone reconnects using its saved token. If discovery does not find the PC, use the displayed IP and PIN.
+In the phone app, tap the status pill and scan the QR code or enter the displayed LAN IP, PIN and TLS SHA-256 fingerprint. The default protocol uses TLS 1.2+ and pins the PC's self-signed certificate; the QR fingerprint is derived from the certificate's DER encoding. UDP pointer packets are authenticated with a per-session key delivered only inside the TLS welcome. Existing v1 pairing tokens are invalidated during the upgrade, so pair the phone again. After pairing, the phone reconnects using its saved token and certificate pin.
+
+Protocol v1 is disabled by default. `python -m padserver --legacy` explicitly enables its unencrypted TCP/UDP transport for older clients; use it only on a trusted network. The current Android app requires secure protocol v2 and will not connect in legacy mode.
 
 ## Windows settings while connected
 
@@ -54,7 +69,7 @@ python -m pip install -r requirements-build.txt
 .\build_exe.bat
 ```
 
-The one-file console executable is written to `server\dist\PadRemote.exe`. The regular GitHub Actions workflow runs the Python server tests and produces the same executable as the `PadRemote-windows` artifact.
+The one-file console executable is written to `server\dist\PadRemote.exe`. The regular GitHub Actions workflow runs the Python server tests and produces the executable as the `PadRemote-windows` artifact.
 
 ## Android APK
 

@@ -5,7 +5,13 @@ import java.net.URI
 import java.net.URLDecoder
 
 /** One scanned (or typed) pairing offer. */
-data class PairingOffer(val host: String, val port: Int, val pin: String, val name: String?)
+data class PairingOffer(
+    val host: String,
+    val port: Int,
+    val pin: String,
+    val name: String?,
+    val fingerprint: String,
+)
 
 /** What a hello sends: a token from an earlier pairing, or the PIN for the first one. */
 sealed interface Credential {
@@ -15,7 +21,7 @@ sealed interface Credential {
 
 /**
  * M7 pairing rules, pure Kotlin (no `android.*` imports, C-05). The QR payload is
- * built by the PC: `padremote://pair?host=..&port=..&pin=..&name=..`.
+ * built by the PC: `padremote://pair?host=..&port=..&pin=..&name=..&fp=<SHA-256>`.
  */
 object PairingLogic {
     private const val SCHEME = "padremote"
@@ -33,11 +39,14 @@ object PairingLogic {
             val params = parseQuery(uri.rawQuery)
             val host = params["host"] ?: return null
             val pin = params["pin"] ?: return null
+            val fingerprint = normalizeFingerprint(params["fp"]) ?: return null
             val port = params["port"]?.toIntOrNull() ?: Tunables.TCP_PORT
             if (!HOST_PATTERN.matches(host)) return null
             if (port !in 1..65535) return null
             if (!isPin(pin)) return null
-            PairingOffer(host, port, pin, params["name"]?.takeIf { it.isNotBlank() })
+            PairingOffer(
+                host, port, pin, params["name"]?.takeIf { it.isNotBlank() }, fingerprint,
+            )
         } catch (_: Exception) {
             null
         }
@@ -57,6 +66,13 @@ object PairingLogic {
 
     fun isPin(value: String): Boolean =
         value.length == Tunables.PIN_DIGITS && value.all { it.isDigit() }
+
+    fun normalizeFingerprint(value: String?): String? {
+        val normalized = value?.filterNot { it == ':' || it.isWhitespace() }
+            ?.uppercase()
+            ?: return null
+        return normalized.takeIf { it.length == 64 && it.all { char -> char in "0123456789ABCDEF" } }
+    }
 
     private fun parseQuery(raw: String?): Map<String, String> {
         if (raw.isNullOrEmpty()) return emptyMap()

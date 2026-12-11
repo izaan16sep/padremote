@@ -31,15 +31,22 @@ class DatagramFilter:
         self._lock = threading.Lock()
         self._session: int | None = None
         self._ip: str | None = None
+        self._key: bytes | None = None
+        self._version = config.PROTO_VERSION
         self._newest = -1
         self._newest_ext = -1
         self._first_ext = -1
         self._epoch = 0
 
-    def activate(self, session: int, ip: str) -> None:
+    def activate(
+        self, session: int, ip: str, key: bytes | None = None,
+        version: int = config.PROTO_VERSION,
+    ) -> None:
         with self._lock:
             self._session = session
             self._ip = _norm_ip(ip)
+            self._key = key
+            self._version = version
             self._newest = -1
             self._newest_ext = -1
             self._first_ext = -1
@@ -50,10 +57,18 @@ class DatagramFilter:
             if session is None or session == self._session:
                 self._session = None
                 self._ip = None
+                self._key = None
 
     @property
     def session(self) -> int | None:
-        return self._session
+        with self._lock:
+            return self._session
+
+    def credentials(self, ip: str, session: int) -> tuple[bytes | None, int] | None:
+        with self._lock:
+            if self._session != session or self._ip != _norm_ip(ip):
+                return None
+            return self._key, self._version
 
     def classify(self, ip: str, session: int, seq: int) -> int:
         with self._lock:
@@ -131,11 +146,13 @@ class UdpReceiver(threading.Thread):
         port: int = config.UDP_PORT,
         host: str = "0.0.0.0",
         dry_run: bool = False,
+        protocol_version: int = config.PROTO_VERSION,
     ) -> None:
         super().__init__(name="udp-rx", daemon=True)
         self.port = port
         self.host = host
         self.dry_run = dry_run
+        self.protocol_version = protocol_version
         self.filters = DatagramFilter()
         self.stats = PacketStats()
         self.ready = threading.Event()
@@ -149,8 +166,14 @@ class UdpReceiver(threading.Thread):
         self._last_rx = 0.0
 
     # --- control surface used by the TCP side ---
-    def set_peer(self, session: int, ip: str) -> None:
-        self.filters.activate(session, ip)
+    def set_peer(
+        self, session: int, ip: str, key: bytes | None = None,
+        version: int | None = None,
+    ) -> None:
+        self.filters.activate(
+            session, ip, key,
+            self.protocol_version if version is None else version,
+        )
 
     def clear_peer(self, session: int | None = None) -> None:
         self.filters.clear(session)
@@ -212,7 +235,16 @@ class UdpReceiver(threading.Thread):
             log.info("UDP receiver stopped")
 
     def _absorb(self, data: bytes, ip: str, sock: socket.socket, addr) -> None:
-        packet = protocol.decode(data)
+        session = protocol.packet_session(data)
+        if session is None:
+            self.stats.invalid += 1
+            return
+        credentials = self.filters.credentials(ip, session)
+        if credentials is None:
+            self.stats.rejected += 1
+            return
+        key, version = credentials
+        packet = protocol.decode(data, key=key, version=version)
         if packet is None:
             self.stats.invalid += 1
             return
@@ -244,7 +276,7 @@ class UdpReceiver(threading.Thread):
             self.stats.pings += 1
             try:
                 sock.sendto(
-                    protocol.pack_pong(seq, session, a), addr
+                    protocol.pack_pong(seq, session, a, key=key, version=version), addr
                 )
             except OSError:
                 pass

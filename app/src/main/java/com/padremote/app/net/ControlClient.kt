@@ -1,6 +1,7 @@
 package com.padremote.app.net
 
 import android.os.SystemClock
+import android.util.Base64
 import com.padremote.app.Tunables
 import com.padremote.app.pc.PcStats
 import com.padremote.app.perf.AppVisibility
@@ -28,9 +29,18 @@ import java.net.Socket
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import javax.net.ssl.SSLSocket
 import kotlin.coroutines.coroutineContext
 
 data class RemoteApp(val id: String, val name: String)
+data class DeskScene(val id: String, val name: String, val active: Boolean)
+data class DeskToggle(val id: String, val name: String, val value: Boolean)
+data class DeskTool(val id: String, val name: String, val state: String)
+data class DeskWallpaper(val id: String, val name: String)
+data class DeskMacro(val id: String, val name: String)
+data class DeskMonitor(val id: String, val name: String, val width: Int, val height: Int)
+data class DeskAudioApp(val id: String, val name: String, val volume: Int)
+data class DeskAudioOutput(val id: String, val name: String, val isDefault: Boolean)
 
 /**
  * TCP control channel (PLAN.md Section 4.2). M2 added hello/welcome and the heartbeat;
@@ -60,6 +70,30 @@ class ControlClient {
 
     /** M9: display-only app IDs and names from the PC's own configuration. */
     val apps: StateFlow<List<RemoteApp>> = _apps.asStateFlow()
+    private val _deskScenes = MutableStateFlow<List<DeskScene>>(emptyList())
+    val deskScenes: StateFlow<List<DeskScene>> = _deskScenes.asStateFlow()
+    private val _deskToggles = MutableStateFlow<List<DeskToggle>>(emptyList())
+    val deskToggles: StateFlow<List<DeskToggle>> = _deskToggles.asStateFlow()
+    private val _deskTools = MutableStateFlow<List<DeskTool>>(emptyList())
+    val deskTools: StateFlow<List<DeskTool>> = _deskTools.asStateFlow()
+    private val _deskWallpapers = MutableStateFlow<List<DeskWallpaper>>(emptyList())
+    val deskWallpapers: StateFlow<List<DeskWallpaper>> = _deskWallpapers.asStateFlow()
+    private val _deskMessage = MutableStateFlow<String?>(null)
+    val deskMessage: StateFlow<String?> = _deskMessage.asStateFlow()
+    private val _deskClipboardText = MutableStateFlow<String?>(null)
+    val deskClipboardText: StateFlow<String?> = _deskClipboardText.asStateFlow()
+    private val _deskMacros = MutableStateFlow<List<DeskMacro>>(emptyList())
+    val deskMacros: StateFlow<List<DeskMacro>> = _deskMacros.asStateFlow()
+    private val _deskMonitors = MutableStateFlow<List<DeskMonitor>>(emptyList())
+    val deskMonitors: StateFlow<List<DeskMonitor>> = _deskMonitors.asStateFlow()
+    private val _deskAudioApps = MutableStateFlow<List<DeskAudioApp>>(emptyList())
+    val deskAudioApps: StateFlow<List<DeskAudioApp>> = _deskAudioApps.asStateFlow()
+    private val _deskAudioOutputs = MutableStateFlow<List<DeskAudioOutput>>(emptyList())
+    val deskAudioOutputs: StateFlow<List<DeskAudioOutput>> = _deskAudioOutputs.asStateFlow()
+    private val _deskThumbnails = MutableStateFlow<Map<String, ByteArray>>(emptyMap())
+    val deskThumbnails: StateFlow<Map<String, ByteArray>> = _deskThumbnails.asStateFlow()
+    private val _wakeMacs = MutableStateFlow<List<String>>(emptyList())
+    val wakeMacs: StateFlow<List<String>> = _wakeMacs.asStateFlow()
 
     private val _issuedToken = MutableStateFlow<String?>(null)
 
@@ -122,6 +156,7 @@ class ControlClient {
         port: Int,
         credential: Credential,
         device: String,
+        fingerprint: String,
         retry: Boolean = false,
         pcNameHint: String? = null,
     ) {
@@ -142,7 +177,13 @@ class ControlClient {
         }
         // Created here, on the calling thread, so `cancelSession()` always sees the socket
         // that belongs to the attempt it is cancelling.
-        val sock = Socket()
+        val sock = try {
+            PinnedTls.createSocket(fingerprint)
+        } catch (exc: Exception) {
+            _error.value = describe(exc)
+            _state.value = ConnState.Disconnected()
+            return
+        }
         socket = sock
         job = scope.launch(Dispatchers.IO) {
             try {
@@ -228,6 +269,30 @@ class ControlClient {
         queueLine(JSONObject().put("t", "app").put("id", id).toString())
     }
 
+    /** M23: Desktop intents contain only server-owned IDs and bounded values. */
+    fun sendDesk(
+        action: String,
+        id: String? = null,
+        value: Boolean? = null,
+        number: Int? = null,
+    ) {
+        if (action !in setOf(
+                "scene", "toggle", "wp", "tool", "island", "layout", "display",
+                "monitor", "macro", "audio_app", "audio_output", "clipboard",
+                "thumb",
+            )
+        ) return
+        val message = JSONObject().put("t", "desk").put("a", action)
+        if (id != null) message.put("id", id)
+        if (value != null) message.put("v", value)
+        if (number != null) message.put("v", number)
+        queueLine(message.toString())
+    }
+
+    fun setDeskMessage(message: String) {
+        _deskMessage.value = message
+    }
+
     // --- session ---
     /**
      * Runs one live session on [sock]. The socket is passed in and closed through the
@@ -243,8 +308,8 @@ class ControlClient {
     ) {
         sock.connect(InetSocketAddress(host, port), Tunables.CONNECT_TIMEOUT_MS)
         sock.tcpNoDelay = true
-        // Bounded handshake only; cleared once the session is live.
         sock.soTimeout = Tunables.CONNECT_TIMEOUT_MS
+        (sock as? SSLSocket)?.startHandshake()
 
         val out = sock.getOutputStream()
         val reader = BufferedReader(InputStreamReader(sock.getInputStream(), Charsets.UTF_8))
@@ -267,6 +332,13 @@ class ControlClient {
         // The server issues 1..2^32-1; org.json returns a Long above 2^31-1, so getInt
         // would throw. The two's-complement Int still encodes the correct u32 on the wire.
         val session = welcome.getLong("session").toInt()
+        if (welcome.optInt("proto") != Protocol.PROTO_VERSION) {
+            throw IOException("The PC did not negotiate secure protocol v2.")
+        }
+        parseWakeMacs(welcome.optJSONArray("macs"))
+            .takeIf { it.isNotEmpty() }
+            ?.let { _wakeMacs.value = it }
+        val udpKey = decodeUdpKey(welcome.optString("udp_key"))
         val pcName = welcome.optString("pc", "PC")
         activePcName = pcName
         val newToken = welcome.optString("token").takeIf { it.isNotBlank() }
@@ -275,7 +347,12 @@ class ControlClient {
             retryOnDrop = true
         }
         // C-07: one socket and one seq for MOVE and PING; the sender thread drives it.
-        link = UdpSender(host, welcome.optInt("udp_port", Tunables.UDP_PORT), session)
+        link = UdpSender(
+            host,
+            welcome.optInt("udp_port", Tunables.UDP_PORT),
+            session,
+            udpKey,
+        )
         sock.soTimeout = 0
         output = out
         _nowPlaying.value = NowLogic.empty
@@ -347,6 +424,41 @@ class ControlClient {
                         )
                     }
                     "apps" -> _apps.value = parseApps(message)
+                    "desk_state" -> parseDeskState(message)
+                    "desk_thumb" -> parseDeskThumbnail(message)
+                    "desk_result" -> {
+                        val succeeded = message.optBoolean("ok")
+                        _deskMessage.value = if (succeeded) {
+                            message.optString("msg").ifBlank { "Desktop action completed" }
+                        } else {
+                            message.optString("msg").ifBlank { "Desktop action failed" }
+                        }
+                        if (succeeded && message.optString("a") == "toggle") {
+                            val id = message.optString("id")
+                            if (id.isNotBlank()) {
+                                val value = message.optBoolean("v")
+                                _deskToggles.value = _deskToggles.value.map { toggle ->
+                                    if (toggle.id == id) toggle.copy(value = value) else toggle
+                                }
+                            }
+                        }
+                        if (succeeded && message.optString("a") == "tool") {
+                            val id = message.optString("id")
+                            if (id.isNotBlank()) {
+                                val state = if (message.optBoolean("v")) "running" else "stopped"
+                                _deskTools.value = _deskTools.value.map { tool ->
+                                    if (tool.id == id) tool.copy(state = state) else tool
+                                }
+                            }
+                        }
+                        if (message.optString("a") == "clipboard") {
+                            val text = message.optString("text")
+                            _deskClipboardText.value =
+                                text.takeIf { message.optBoolean("ok") && it.length <= 16_384 }
+                        }
+                    }
+                    "desk_unavailable" -> _deskMessage.value =
+                        message.optString("msg").ifBlank { "padstudio is not running" }
                     "denied" -> throw IOException(
                         message.optString("reason").ifBlank { "The PC closed the connection." }
                     )
@@ -366,6 +478,15 @@ class ControlClient {
         }
         message.put("device", device)
         return message.toString()
+    }
+
+    private fun decodeUdpKey(value: String): ByteArray {
+        if (value.length != 64 || value.any { it !in "0123456789abcdefABCDEF" }) {
+            throw IOException("The PC returned an invalid UDP authentication key.")
+        }
+        return ByteArray(32) { index ->
+            value.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
     }
 
     private fun readJson(reader: BufferedReader): JSONObject? {
@@ -391,6 +512,132 @@ class ControlClient {
                 val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
                 val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
                 if (none { it.id == id }) add(RemoteApp(id, name))
+            }
+        }
+    }
+
+    private fun parseWakeMacs(values: org.json.JSONArray?): List<String> {
+        if (values == null) return emptyList()
+        return buildList {
+            for (index in 0 until values.length()) {
+                val value = values.optString(index).uppercase()
+                if (
+                    value.matches(Regex("^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$"))
+                    && value !in this
+                ) add(value)
+                if (size == 16) break
+            }
+        }
+    }
+
+    private fun parseDeskThumbnail(message: JSONObject) {
+        val id = message.optString("id")
+        val encoded = message.optString("jpg")
+        if (
+            !id.matches(Regex("^[0-9a-f]{16}$"))
+            || encoded.isBlank()
+            || encoded.length > 40_960
+        ) return
+        val bytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull()
+            ?: return
+        if (
+            bytes.size !in 1..30_720
+            || bytes[0] != 0xFF.toByte()
+            || bytes.getOrNull(1) != 0xD8.toByte()
+        ) return
+        _deskThumbnails.value = _deskThumbnails.value + (id to bytes)
+    }
+
+    private fun parseDeskState(message: JSONObject) {
+        val scenes = message.optJSONArray("scenes")
+        if (scenes != null) {
+            _deskScenes.value = buildList {
+                for (index in 0 until scenes.length()) {
+                    val value = scenes.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskScene(id, name, value.optBoolean("active")))
+                }
+            }
+        }
+        val toggles = message.optJSONArray("toggles")
+        if (toggles != null) {
+            _deskToggles.value = buildList {
+                for (index in 0 until toggles.length()) {
+                    val value = toggles.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskToggle(id, name, value.optBoolean("value")))
+                }
+            }
+        }
+        val tools = message.optJSONArray("tools")
+        if (tools != null) {
+            _deskTools.value = buildList {
+                for (index in 0 until tools.length()) {
+                    val value = tools.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskTool(id, name, value.optString("state")))
+                }
+            }
+        }
+        val wallpapers = message.optJSONArray("wallpapers")
+        if (wallpapers != null) {
+            _deskWallpapers.value = buildList {
+                for (index in 0 until wallpapers.length()) {
+                    val value = wallpapers.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskWallpaper(id, name))
+                }
+            }
+        }
+        val macros = message.optJSONArray("macros")
+        if (macros != null) {
+            _deskMacros.value = buildList {
+                for (index in 0 until macros.length()) {
+                    val value = macros.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskMacro(id, name))
+                }
+            }
+        }
+        val monitors = message.optJSONArray("monitors")
+        if (monitors != null) {
+            _deskMonitors.value = buildList {
+                for (index in 0 until monitors.length()) {
+                    val value = monitors.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskMonitor(
+                        id, name, value.optInt("width"), value.optInt("height"),
+                    ))
+                }
+            }
+        }
+        val audioApps = message.optJSONArray("audio_apps")
+        if (audioApps != null) {
+            _deskAudioApps.value = buildList {
+                for (index in 0 until audioApps.length()) {
+                    val value = audioApps.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    val volume = value.optInt("volume", -1)
+                    if (volume in 0..100) add(DeskAudioApp(id, name, volume))
+                }
+            }
+        }
+        val audioOutputs = message.optJSONArray("audio_outputs")
+        if (audioOutputs != null) {
+            _deskAudioOutputs.value = buildList {
+                for (index in 0 until audioOutputs.length()) {
+                    val value = audioOutputs.optJSONObject(index) ?: continue
+                    val id = value.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = value.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    add(DeskAudioOutput(id, name, value.optBoolean("default")))
+                }
             }
         }
     }
@@ -428,6 +675,17 @@ class ControlClient {
         _stats.value = null
         _nowPlaying.value = NowLogic.empty
         _apps.value = emptyList()
+        _deskScenes.value = emptyList()
+        _deskToggles.value = emptyList()
+        _deskTools.value = emptyList()
+        _deskWallpapers.value = emptyList()
+        _deskClipboardText.value = null
+        _deskMacros.value = emptyList()
+        _deskMonitors.value = emptyList()
+        _deskAudioApps.value = emptyList()
+        _deskAudioOutputs.value = emptyList()
+        _deskThumbnails.value = emptyMap()
+        _deskMessage.value = null
         link?.close()
         link = null
         if (sock != null) {

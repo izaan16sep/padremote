@@ -16,10 +16,17 @@ log = logging.getLogger(__name__)
 
 
 class Discovery:
-    def __init__(self, port: int, addresses: list[str], name: str | None = None) -> None:
+    def __init__(
+        self,
+        port: int,
+        addresses: list[str],
+        name: str | None = None,
+        protocol_version: int = config.MDNS_PROTOCOL,
+    ) -> None:
         self.port = port
         self.addresses = list(addresses)
         self.name = name or config.PC_NAME
+        self.protocol_version = protocol_version
         self._zeroconf = None
         self._info = None
         self.started = False
@@ -53,7 +60,7 @@ class Discovery:
                 addresses=packed,
                 port=self.port,
                 properties={
-                    "proto": str(config.MDNS_PROTOCOL),
+                    "proto": str(self.protocol_version),
                     "pc": config.PC_NAME,
                 },
                 server=f"{_safe_name(self.name)}.local.",

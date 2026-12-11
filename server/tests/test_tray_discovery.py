@@ -119,7 +119,15 @@ class TrayTests(unittest.TestCase):
         self.assertTrue(status.started)
         labels = [item.text for item in FakeIcon.last.menu.items if hasattr(item, "text")]
         self.assertEqual(
-            labels, ["Pair phone", "Forget all phones", "Start with Windows", "Quit"]
+            labels,
+            [
+                "Pair phone",
+                "Open padstudio",
+                "Show Island",
+                "Forget all phones",
+                "Start with Windows",
+                "Quit",
+            ],
         )
         self.assertTrue(FakeIcon.last.menu.items[0].default)
 

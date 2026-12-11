@@ -37,7 +37,13 @@ def pairing_info(
 ) -> pairing.PairingInfo:
     """The same IP/port/PIN/name for the tray QR window and the startup QR window."""
     host = lan_ips[0] if lan_ips else ""
-    return pairing.PairingInfo(host=host, port=tcp_port, pin=session.pin, name=config.PC_NAME)
+    return pairing.PairingInfo(
+        host=host,
+        port=tcp_port,
+        pin=session.pin,
+        name=config.PC_NAME,
+        fingerprint=session.certificate_fingerprint,
+    )
 
 
 def start(
@@ -58,12 +64,17 @@ def start(
             f"not started ({exc}; pip install pystray pillow)",
         )
 
-    info = pairing_info(session, tcp_port, lan_ips)
     try:
         image = _icon_image(Image, ImageDraw)
 
         def on_pair(icon=None, item=None):
-            status = qrwindow.show_pairing_window(info, firewall_lines)
+            session.open_pair_window()
+            info = pairing_info(session, tcp_port, lan_ips)
+            status = qrwindow.show_pairing_window(
+                info, firewall_lines, on_close=session.close_pair_window
+            )
+            if not status.started:
+                session.close_pair_window()
             log.info("QR window from the tray: %s", status.detail)
             print(f"  Tray: QR window {status.detail}.", flush=True)
 
@@ -72,6 +83,28 @@ def start(
             if on_forget is not None:
                 on_forget()
             print(f"  Tray: forgot {count} paired phone(s).", flush=True)
+
+        def on_open_studio(icon=None, item=None):
+            try:
+                argv = (
+                    [sys.executable, "--studio"]
+                    if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "padstudio"]
+                )
+                subprocess.Popen(argv, shell=False)
+            except OSError as exc:
+                log.warning("could not open padstudio: %s", exc)
+
+        def on_toggle_island(icon=None, item=None):
+            try:
+                argv = (
+                    [sys.executable, "--island"]
+                    if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "padstudio", "--island"]
+                )
+                subprocess.Popen(argv, shell=False)
+            except OSError as exc:
+                log.warning("could not open the Island: %s", exc)
 
         def on_autostart(icon=None, item=None):
             wanted = not autostart_enabled()
@@ -97,6 +130,8 @@ def start(
 
         menu = pystray.Menu(
             pystray.MenuItem("Pair phone", on_pair, default=True),
+            pystray.MenuItem("Open padstudio", on_open_studio),
+            pystray.MenuItem("Show Island", on_toggle_island),
             pystray.MenuItem("Forget all phones", on_forget_phones),
             pystray.MenuItem(
                 "Start with Windows", on_autostart, checked=lambda item: autostart_enabled()

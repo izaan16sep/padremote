@@ -67,6 +67,17 @@ object ConnectionHolder {
 
     /** M9: app IDs and names configured by the PC. */
     val apps = client.apps
+    val deskScenes = client.deskScenes
+    val deskToggles = client.deskToggles
+    val deskTools = client.deskTools
+    val deskWallpapers = client.deskWallpapers
+    val deskMessage = client.deskMessage
+    val deskClipboardText = client.deskClipboardText
+    val deskMacros = client.deskMacros
+    val deskMonitors = client.deskMonitors
+    val deskAudioApps = client.deskAudioApps
+    val deskAudioOutputs = client.deskAudioOutputs
+    val deskThumbnails = client.deskThumbnails
 
     private val _pending = MutableStateFlow<PendingPower?>(null)
 
@@ -89,6 +100,7 @@ object ConnectionHolder {
 
     private var lastHost = ""
     private var lastPort = Tunables.TCP_PORT
+    private var lastFingerprint = ""
     private var lastDevice = "android"
     private var nowScreenVisible = false
     @Volatile
@@ -114,15 +126,25 @@ object ConnectionHolder {
     }
 
     /** Manual pairing: the user typed an IP and PIN, or scanned a QR code. */
-    fun connect(host: String, pin: String, port: Int = Tunables.TCP_PORT, device: String) {
+    fun connect(
+        host: String,
+        pin: String,
+        port: Int = Tunables.TCP_PORT,
+        device: String,
+        fingerprint: String,
+    ) {
         val credential = PairingLogic.credential(null, pin) ?: return
+        val cleanFingerprint = PairingLogic.normalizeFingerprint(fingerprint) ?: return
         userStopped = false
         launchStarted = true
         retryJob?.cancel()
         lastHost = host.trim()
         lastPort = port
+        lastFingerprint = cleanFingerprint
         lastDevice = device
-        client.connect(scope, lastHost, port, credential, device, retry = false)
+        client.connect(
+            scope, lastHost, port, credential, device, lastFingerprint, retry = false,
+        )
     }
 
     fun disconnect() {
@@ -170,6 +192,22 @@ object ConnectionHolder {
 
     /** M9: launch a PC-configured app by ID only. */
     fun launchApp(id: String) = client.sendApp(id)
+
+    /** M23: server-owned Desktop scene, toggle, tool and wallpaper intents. */
+    fun sendDesk(action: String, id: String? = null, value: Boolean? = null) =
+        client.sendDesk(action, id, value)
+
+    fun sendDeskNumber(action: String, id: String, value: Int) =
+        client.sendDesk(action, id, number = value)
+
+    fun wakePc(macAddress: String) {
+        scope.launch(Dispatchers.IO) {
+            val sent = WakeOnLan.send(macAddress)
+            client.setDeskMessage(
+                if (sent) "Wake-on-LAN packet sent" else "Could not send wake packet",
+            )
+        }
+    }
 
     /** M8: position updates are useful while Now or the lock-screen media notice is shown. */
     fun setNowVisible(visible: Boolean) {
@@ -301,7 +339,16 @@ object ConnectionHolder {
     private fun savePaired(pcName: String) {
         val token = client.issuedToken.value ?: PairedPcStore.paired.value?.token
         if (token.isNullOrBlank() || lastHost.isBlank()) return
-        PairedPcStore.save(pcName, lastHost, lastPort, token)
+        PairedPcStore.save(
+            pcName,
+            lastHost,
+            lastPort,
+            token,
+            lastFingerprint,
+            client.wakeMacs.value.ifEmpty {
+                PairedPcStore.paired.value?.wakeMacs.orEmpty()
+            },
+        )
     }
 
     private fun syncNowSubscription() {
@@ -316,14 +363,17 @@ object ConnectionHolder {
     ) {
         val credential = PairingLogic.credential(paired.token, null) ?: return
         if (host.isBlank()) return
+        val fingerprint = PairingLogic.normalizeFingerprint(paired.fingerprint) ?: return
         lastHost = host
         lastPort = port
+        lastFingerprint = fingerprint
         client.connect(
             scope,
             host,
             port,
             credential,
             lastDevice,
+            fingerprint,
             retry = retry,
             pcNameHint = paired.pcName,
         )

@@ -29,13 +29,17 @@ class WindowStatus:
         return self.started
 
 
-def show_pairing_window(info: PairingInfo, notes: list[str] | None = None) -> WindowStatus:
+def show_pairing_window(
+    info: PairingInfo,
+    notes: list[str] | None = None,
+    on_close=None,
+) -> WindowStatus:
     """Open the window on a new daemon thread and report whether it appeared."""
     ready = threading.Event()
     result: list[WindowStatus] = []
     thread = threading.Thread(
         target=_run,
-        args=(info, list(notes or []), ready, result),
+        args=(info, list(notes or []), ready, result, on_close),
         name="pair-window",
         daemon=True,
     )
@@ -54,9 +58,10 @@ def plain_text(info: PairingInfo, notes: list[str] | None = None) -> str:
         f"PC IP   : {info.host or 'not found - run ipconfig'}",
         f"TCP port: {info.port}",
         f"PIN     : {info.pin}",
+        *([f"TLS SHA-256: {info.fingerprint}"] if info.fingerprint else []),
         "",
         "On the phone: open PadRemote, tap the status pill, then Scan QR code",
-        "or type the IP and the PIN above.",
+        "or type the IP, PIN and TLS fingerprint above.",
     ]
     for note in notes or []:
         lines.extend(["", note])
@@ -68,6 +73,7 @@ def _run(
     notes: list[str],
     ready: threading.Event,
     result: list[WindowStatus],
+    on_close=None,
 ) -> None:
     try:
         import tkinter as tk
@@ -93,7 +99,7 @@ def _run(
         return
 
     try:
-        detail = _build_window(tk, tkfont, root, info, notes)
+        detail = _build_window(tk, tkfont, root, info, notes, on_close)
     except Exception as exc:  # a broken optional piece must not break the server
         log.warning("could not build the QR window: %s", exc)
         try:
@@ -112,7 +118,8 @@ def _run(
         log.warning("the QR window stopped: %s", exc)
 
 
-def _build_window(tk, tkfont, root, info: PairingInfo, notes: list[str]) -> str:
+def _build_window(tk, tkfont, root, info: PairingInfo, notes: list[str],
+                  on_close=None) -> str:
     root.title(f"PadRemote - pair phone (PIN {info.pin})")
     frame = tk.Frame(root, padx=18, pady=14)
     frame.pack(fill="both", expand=True)
@@ -171,7 +178,12 @@ def _build_window(tk, tkfont, root, info: PairingInfo, notes: list[str]) -> str:
             fg="#444444",
         ).pack(anchor="w", pady=(10, 0))
 
-    tk.Button(frame, text="Close", width=12, command=root.destroy).pack(pady=(12, 0))
+    def close_window() -> None:
+        if on_close is not None:
+            on_close()
+        root.destroy()
+
+    tk.Button(frame, text="Close", width=12, command=close_window).pack(pady=(12, 0))
     try:
         root.attributes("-topmost", True)
         root.after(400, lambda: root.attributes("-topmost", False))

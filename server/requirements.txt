@@ -6,6 +6,8 @@ zeroconf==0.154.1
 qrcode==8.2
 pillow==12.3.0
 pystray==0.19.5
+PySide6==6.10.1
+cryptography==46.0.3
 
 # M8 adds pycaw, comtypes and the winrt-Windows.Media.Control family.
 pycaw==20260927

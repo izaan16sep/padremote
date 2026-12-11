@@ -13,6 +13,9 @@ python -m PyInstaller --clean --noconfirm --onefile --console --name PadRemote ^
   --collect-all PIL ^
   --collect-all qrcode ^
   --collect-all zeroconf ^
+  --collect-all PySide6 ^
+  --collect-all cryptography ^
+  --add-data "padstudio\data;padstudio\data" ^
   --hidden-import pystray._win32 ^
   --hidden-import PIL.ImageTk ^
   --hidden-import PIL.ImageDraw ^

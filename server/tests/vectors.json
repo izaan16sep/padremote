@@ -1,7 +1,7 @@
 {
-  "note": "UDP packet vectors shared by the Python server tests (server/tests/test_protocol.py) and the Kotlin encoder (M3). Byte-for-byte identity is the contract.",
+  "note": "Legacy v1 UDP compatibility vectors shared by the Python server tests and Kotlin encoder. V2 HMAC interoperability is asserted separately in test_protocol.py and ProtocolMoveTest.kt.",
   "proto": 1,
-  "layout": "ver u8, type u8, seq u16, session u32, payload. Little-endian. 12 bytes per packet.",
+  "layout": "Legacy v1: ver u8, type u8, seq u16, session u32, payload. Little-endian. 12 bytes per packet.",
   "payloads": {
     "1": "dx i16, dy i16 (MOVE)",
     "2": "dx i16, dy i16 (SCROLL)",

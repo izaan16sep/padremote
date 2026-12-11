@@ -51,7 +51,7 @@ import com.padremote.app.net.PairingLogic
 fun PairScreen(
     state: ConnState,
     error: String?,
-    onConnect: (ip: String, pin: String, port: Int) -> Unit,
+    onConnect: (ip: String, pin: String, port: Int, fingerprint: String) -> Unit,
     onDisconnect: () -> Unit,
     onClose: () -> Unit,
     onOpenPerformance: () -> Unit,
@@ -59,6 +59,7 @@ fun PairScreen(
 ) {
     var ip by rememberSaveable { mutableStateOf("") }
     var pin by rememberSaveable { mutableStateOf("") }
+    var fingerprint by rememberSaveable { mutableStateOf("") }
     var port by rememberSaveable { mutableStateOf(Tunables.TCP_PORT) }
     var scanError by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -101,7 +102,7 @@ fun PairScreen(
         Text("Connect to PC", style = MaterialTheme.typography.headlineSmall)
         Text(
             "On the PC, start the PadRemote server and open the tray menu, then choose " +
-                "Pair phone. Scan the QR code, or type the LAN IP and the PIN it shows.",
+                "Pair phone. Scan the QR code, or type the LAN IP, PIN and TLS fingerprint it shows.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -111,7 +112,7 @@ fun PairScreen(
                 scanError = null
                 val client = scanner
                 if (client == null) {
-                    scanError = "QR scanning is not available on this phone. Type the IP and PIN."
+                    scanError = "QR scanning is not available on this phone. Type the IP, PIN and TLS fingerprint."
                     return@OutlinedButton
                 }
                 try {
@@ -124,15 +125,16 @@ fun PairScreen(
                                 ip = offer.host
                                 pin = offer.pin
                                 port = offer.port
-                                onConnect(offer.host, offer.pin, offer.port)
+                                fingerprint = offer.fingerprint
+                                onConnect(offer.host, offer.pin, offer.port, offer.fingerprint)
                             }
                         }
                         .addOnCanceledListener { }
                         .addOnFailureListener {
-                            scanError = "The scanner could not start. Type the IP and PIN instead."
+                            scanError = "The scanner could not start. Type the IP, PIN and TLS fingerprint instead."
                         }
                 } catch (_: Exception) {
-                    scanError = "The scanner could not start. Type the IP and PIN instead."
+                    scanError = "The scanner could not start. Type the IP, PIN and TLS fingerprint instead."
                 }
             },
             enabled = !connecting,
@@ -144,6 +146,13 @@ fun PairScreen(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (!paired?.token.isNullOrBlank() && paired?.fingerprint.isNullOrBlank()) {
+            Text(
+                "Security update: scan the PC's new pairing QR code to pair again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         OutlinedTextField(
             value = ip,
@@ -165,6 +174,15 @@ fun PairScreen(
             singleLine = true,
             enabled = !connecting,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = fingerprint,
+            onValueChange = { fingerprint = it.take(95) },
+            label = { Text("TLS SHA-256 fingerprint") },
+            placeholder = { Text("64 hexadecimal characters") },
+            singleLine = true,
+            enabled = !connecting,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
@@ -208,8 +226,10 @@ fun PairScreen(
             }
             else -> {
                 Button(
-                    onClick = { onConnect(ip, pin, port) },
-                    enabled = ip.isNotBlank() && pin.length == Tunables.PIN_DIGITS,
+                    onClick = { onConnect(ip, pin, port, fingerprint) },
+                    enabled = ip.isNotBlank() &&
+                        pin.length == Tunables.PIN_DIGITS &&
+                        PairingLogic.normalizeFingerprint(fingerprint) != null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Connect") }
             }

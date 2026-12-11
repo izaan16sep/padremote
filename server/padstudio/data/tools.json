@@ -1,0 +1,15 @@
+[
+  {"id":"seelen","name":"Seelen UI","slot":"shell_bar","phone":true},
+  {"id":"yasb","name":"YASB","slot":"shell_bar","phone":true},
+  {"id":"zebar","name":"Zebar","slot":"shell_bar","phone":true},
+  {"id":"rainmeter","name":"Rainmeter","slot":"desktop_widgets","phone":true},
+  {"id":"wallpaper_engine","name":"Wallpaper Engine","slot":"live_wallpaper","phone":true},
+  {"id":"lively","name":"Lively Wallpaper","slot":"live_wallpaper","phone":true},
+  {"id":"windhawk","name":"Windhawk","slot":"system_mods","phone":false},
+  {"id":"glazewm","name":"GlazeWM","slot":"window_tiling","phone":true},
+  {"id":"komorebi","name":"Komorebi","slot":"window_tiling","phone":true},
+  {"id":"powertoys","name":"PowerToys","slot":"launcher","phone":true},
+  {"id":"flow_launcher","name":"Flow Launcher","slot":"launcher","phone":true},
+  {"id":"translucenttb","name":"TranslucentTB","slot":"taskbar_effects","phone":false},
+  {"id":"padremote_island","name":"PadRemote Island","slot":"island_overlay","phone":true}
+]
