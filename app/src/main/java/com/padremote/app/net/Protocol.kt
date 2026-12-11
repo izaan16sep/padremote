@@ -114,11 +114,16 @@ object Protocol {
 
     /** Appends the first four HMAC-SHA256 bytes to an already encoded v2 base packet. */
     fun appendMac(buffer: ByteBuffer, mac: Mac, macBuffer: ByteArray) {
-        require(buffer.position() == 0 && buffer.remaining() == BASE_PACKET_SIZE)
+        require(
+            buffer.position() == 0
+                && buffer.remaining() == BASE_PACKET_SIZE
+                && buffer.capacity() >= PACKET_SIZE
+        )
         val bytes = buffer.array()
         mac.reset()
         mac.update(bytes, 0, BASE_PACKET_SIZE)
         mac.doFinal(macBuffer, 0)
+        buffer.limit(buffer.capacity())
         buffer.position(BASE_PACKET_SIZE)
         buffer.put(macBuffer, 0, MAC_SIZE)
         buffer.flip()
