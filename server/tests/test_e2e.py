@@ -20,7 +20,10 @@ HOST = "127.0.0.1"
 
 class ServerTestCase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
-        self.receiver = udp_receiver.UdpReceiver(port=0, host=HOST, dry_run=True)
+        self.receiver = udp_receiver.UdpReceiver(
+            port=0, host=HOST, dry_run=True,
+            protocol_version=config.LEGACY_PROTO_VERSION,
+        )
         self.receiver.start()
         await asyncio.to_thread(self.receiver.ready.wait, 2.0)
         self.assertTrue(self.receiver.bound_port, "UDP receiver did not bind")
@@ -33,7 +36,9 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
             udp_port=self.receiver.bound_port,
             media_provider=FakeMediaProvider(),
             app_catalog=FakeAppCatalog(),
+            legacy=True,
         )
+        self.server.pairing.open_pair_window()
         await self.server.start()
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.udp.connect((HOST, self.receiver.bound_port))
@@ -45,7 +50,7 @@ class ServerTestCase(unittest.IsolatedAsyncioTestCase):
         await asyncio.to_thread(self.receiver.join, 2.0)
 
     # --- helpers ---
-    async def hello(self, pin: str = PIN, proto: int = config.PROTO_VERSION):
+    async def hello(self, pin: str = PIN, proto: int = config.LEGACY_PROTO_VERSION):
         reader, writer = await asyncio.open_connection(HOST, self.server.bound_port)
         writer.write(
             json.dumps({"t": "hello", "proto": proto, "pin": pin, "device": "test"}).encode()
@@ -130,7 +135,9 @@ class PointerTests(ServerTestCase):
         session = reply["session"]
         try:
             for seq in range(1, 6):
-                self.udp.send(protocol.pack_move(seq, session, 4, -3))
+                self.udp.send(protocol.pack_move(
+                    seq, session, 4, -3, version=config.LEGACY_PROTO_VERSION
+                ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.moves == 5))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.send_calls >= 1))
             self.assertEqual(self.receiver.stats.rejected, 0)
@@ -141,7 +148,10 @@ class PointerTests(ServerTestCase):
         reader, writer, reply = await self.hello()
         try:
             for seq in range(1, 4):
-                self.udp.send(protocol.pack_move(seq, reply["session"] ^ 0xFFFF, 10, 10))
+                self.udp.send(protocol.pack_move(
+                    seq, reply["session"] ^ 0xFFFF, 10, 10,
+                    version=config.LEGACY_PROTO_VERSION,
+                ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 3))
             self.assertEqual(self.receiver.stats.moves, 0)
             self.assertEqual(self.receiver.stats.send_calls, 0)
@@ -152,9 +162,13 @@ class PointerTests(ServerTestCase):
         reader, writer, reply = await self.hello()
         session = reply["session"]
         try:
-            self.udp.send(protocol.pack_move(50, session, 5, 5))
+            self.udp.send(protocol.pack_move(
+                50, session, 5, 5, version=config.LEGACY_PROTO_VERSION
+            ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.moves == 1))
-            self.udp.send(protocol.pack_move(49, session, 5, 5))
+            self.udp.send(protocol.pack_move(
+                49, session, 5, 5, version=config.LEGACY_PROTO_VERSION
+            ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.stale == 1))
             self.assertEqual(self.receiver.stats.moves, 1)
         finally:
@@ -164,7 +178,9 @@ class PointerTests(ServerTestCase):
         reader, writer, reply = await self.hello()
         session = reply["session"]
         try:
-            self.udp.send(protocol.pack_scroll(1, session, 120, -120))
+            self.udp.send(protocol.pack_scroll(
+                1, session, 120, -120, version=config.LEGACY_PROTO_VERSION
+            ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.scrolls == 1))
             self.assertEqual(self.receiver.stats.moves, 0)
         finally:
@@ -174,18 +190,23 @@ class PointerTests(ServerTestCase):
         reader, writer, reply = await self.hello()
         writer.close()
         self.assertTrue(await self.wait_for(lambda: self.receiver.filters.session is None))
-        self.udp.send(protocol.pack_move(1, reply["session"], 5, 5))
+        self.udp.send(protocol.pack_move(
+            1, reply["session"], 5, 5, version=config.LEGACY_PROTO_VERSION
+        ))
         self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
 
     async def test_second_phone_replaces_the_first(self):
         reader1, writer1, reply1 = await self.hello()
-        reader2, writer2, reply2 = await self.hello()
+        self.server.pairing.open_pair_window()
+        reader2, writer2, reply2 = await self.hello(pin=self.server.pairing.pin)
         try:
             self.assertNotEqual(reply1["session"], reply2["session"])
             await asyncio.wait_for(reader1.read(), 3.0)
             self.assertTrue(reader1.at_eof())
             self.assertEqual(self.receiver.filters.session, reply2["session"])
-            self.udp.send(protocol.pack_move(1, reply1["session"], 5, 5))
+            self.udp.send(protocol.pack_move(
+                1, reply1["session"], 5, 5, version=config.LEGACY_PROTO_VERSION
+            ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
         finally:
             writer1.close()
@@ -200,10 +221,14 @@ class PingTests(ServerTestCase):
         session = reply["session"]
         try:
             self.udp.settimeout(1.0)
-            self.udp.send(protocol.pack_ping(1, session, 4242))
-            data = await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+            self.udp.send(protocol.pack_ping(
+                1, session, 4242, version=config.LEGACY_PROTO_VERSION
+            ))
+            data = await asyncio.to_thread(self.udp.recv, protocol.LEGACY_PACKET_SIZE)
 
-            vtype, seq, echo_session, t, _ = protocol.decode(data)
+            vtype, seq, echo_session, t, _ = protocol.decode(
+                data, version=config.LEGACY_PROTO_VERSION
+            )
             self.assertEqual(vtype, protocol.TYPE_PONG)
             self.assertEqual(seq, 1)
             self.assertEqual(echo_session, session)
@@ -218,8 +243,10 @@ class PingTests(ServerTestCase):
             self.udp.settimeout(1.0)
             loop = asyncio.get_running_loop()
             start = loop.time()
-            self.udp.send(protocol.pack_ping(1, session, 1))
-            await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
+            self.udp.send(protocol.pack_ping(
+                1, session, 1, version=config.LEGACY_PROTO_VERSION
+            ))
+            await asyncio.to_thread(self.udp.recv, protocol.LEGACY_PACKET_SIZE)
             rtt_ms = (loop.time() - start) * 1000.0
 
             # Section 11 asks for a median under 8 ms on Wi-Fi; localhost must be far below.
@@ -232,7 +259,9 @@ class PingTests(ServerTestCase):
         session = reply["session"]
         try:
             for seq in range(1, 4):
-                self.udp.send(protocol.pack_ping(seq, session, seq))
+                self.udp.send(protocol.pack_ping(
+                    seq, session, seq, version=config.LEGACY_PROTO_VERSION
+                ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.pings == 3))
         finally:
             writer.close()
@@ -241,7 +270,9 @@ class PingTests(ServerTestCase):
         reader, writer, reply = await self.hello()
         try:
             self.udp.settimeout(0.3)
-            self.udp.send(protocol.pack_ping(1, reply["session"] ^ 0xFFFF, 7))
+            self.udp.send(protocol.pack_ping(
+                1, reply["session"] ^ 0xFFFF, 7, version=config.LEGACY_PROTO_VERSION
+            ))
             self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
             with self.assertRaises(OSError):
                 await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)
@@ -251,7 +282,9 @@ class PingTests(ServerTestCase):
 
     async def test_udp_ping_needs_a_hello_first(self):
         self.udp.settimeout(0.3)
-        self.udp.send(protocol.pack_ping(1, 1, 7))
+        self.udp.send(protocol.pack_ping(
+            1, 1, 7, version=config.LEGACY_PROTO_VERSION
+        ))
         self.assertTrue(await self.wait_for(lambda: self.receiver.stats.rejected == 1))
         with self.assertRaises(OSError):
             await asyncio.to_thread(self.udp.recv, protocol.PACKET_SIZE)

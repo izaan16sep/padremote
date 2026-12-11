@@ -42,7 +42,9 @@ class PcMessageTests(unittest.IsolatedAsyncioTestCase):
             udp_port=self.receiver.bound_port, stats=self.stats,
             media_provider=FakeMediaProvider(),
             app_catalog=FakeAppCatalog(),
+            legacy=True,
         )
+        self.server.pairing.open_pair_window()
         await self.server.start()
 
     async def asyncTearDown(self) -> None:
@@ -52,7 +54,7 @@ class PcMessageTests(unittest.IsolatedAsyncioTestCase):
 
     async def hello(self):
         reader, writer = await asyncio.open_connection(HOST, self.server.bound_port)
-        await self.send(writer, {"t": "hello", "proto": config.PROTO_VERSION, "pin": PIN, "device": "t"})
+        await self.send(writer, {"t": "hello", "proto": config.LEGACY_PROTO_VERSION, "pin": PIN, "device": "t"})
         self.assertTrue(await asyncio.wait_for(reader.readline(), 3.0))
         return reader, writer
 

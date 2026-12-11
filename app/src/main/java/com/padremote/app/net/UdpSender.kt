@@ -6,6 +6,8 @@ import java.net.InetSocketAddress
 import java.net.StandardSocketOptions
 import java.nio.ByteBuffer
 import java.nio.channels.DatagramChannel
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * The one UDP socket for this session (C-07): MOVE, SCROLL and PING share it and share one
@@ -14,13 +16,17 @@ import java.nio.channels.DatagramChannel
  *
  * One reused ByteBuffer for sending, one for reading PONGs: no allocation per packet.
  */
-class UdpSender(host: String, port: Int, val session: Int) {
+class UdpSender(host: String, port: Int, val session: Int, udpKey: ByteArray) {
     private val channel = DatagramChannel.open()
     private val sendBuffer = ByteBuffer.allocate(Protocol.PACKET_SIZE)
     private val recvBuffer = ByteBuffer.allocate(RECV_BUFFER_SIZE)
+    private val mac = Mac.getInstance("HmacSHA256")
+    private val macBuffer = ByteArray(HMAC_BYTES)
     private var seq = 0
 
     init {
+        require(udpKey.size == UDP_KEY_BYTES) { "UDP authentication key must be 32 bytes." }
+        mac.init(SecretKeySpec(udpKey, "HmacSHA256"))
         channel.configureBlocking(false)
         channel.connect(InetSocketAddress(InetAddress.getByName(host), port))
         try {
@@ -64,7 +70,9 @@ class UdpSender(host: String, port: Int, val session: Int) {
                 return count
             }
             if (length <= 0) return count
-            val echoed = Protocol.decodePong(recvBuffer.array(), length, session) ?: continue
+            val echoed = Protocol.decodePong(
+                recvBuffer.array(), length, session, mac, macBuffer,
+            ) ?: continue
             out[count++] = RttMath.rttMs(nowMs, echoed)
         }
         return count
@@ -79,6 +87,7 @@ class UdpSender(host: String, port: Int, val session: Int) {
     }
 
     private fun write() {
+        Protocol.appendMac(sendBuffer, mac, macBuffer)
         try {
             while (sendBuffer.hasRemaining()) {
                 if (channel.write(sendBuffer) <= 0) break
@@ -90,5 +99,7 @@ class UdpSender(host: String, port: Int, val session: Int) {
 
     private companion object {
         const val RECV_BUFFER_SIZE = 64
+        const val UDP_KEY_BYTES = 32
+        const val HMAC_BYTES = 32
     }
 }

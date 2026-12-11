@@ -31,7 +31,9 @@ class BackgroundTestCase(unittest.IsolatedAsyncioTestCase):
             udp_port=self.receiver.bound_port,
             media_provider=FakeMediaProvider(),
             app_catalog=FakeAppCatalog(),
+            legacy=True,
         )
+        self.server.pairing.open_pair_window()
         await self.server.start()
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.udp.connect((HOST, self.receiver.bound_port))
@@ -46,7 +48,7 @@ class BackgroundTestCase(unittest.IsolatedAsyncioTestCase):
     async def hello(self):
         reader, writer = await asyncio.open_connection(HOST, self.server.bound_port)
         writer.write(
-            json.dumps({"t": "hello", "proto": config.PROTO_VERSION, "pin": PIN, "device": "test"}).encode()
+            json.dumps({"t": "hello", "proto": config.LEGACY_PROTO_VERSION, "pin": PIN, "device": "test"}).encode()
             + b"\n"
         )
         await writer.drain()

@@ -20,8 +20,13 @@ class ConnectionViewModel : ViewModel() {
     /** M7: the saved token was refused; the app opens the pairing screen. */
     val pairingRequired: StateFlow<Boolean> = ConnectionHolder.pairingRequired
 
-    fun connect(host: String, pin: String, port: Int = Tunables.TCP_PORT) {
-        ConnectionHolder.connect(host, pin, port, Build.MODEL ?: "android")
+    fun connect(
+        host: String,
+        pin: String,
+        port: Int = Tunables.TCP_PORT,
+        fingerprint: String,
+    ) {
+        ConnectionHolder.connect(host, pin, port, Build.MODEL ?: "android", fingerprint)
     }
 
     /** The session's single UDP socket (C-07), available once `welcome` has arrived. */

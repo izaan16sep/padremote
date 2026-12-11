@@ -9,7 +9,7 @@ from __future__ import annotations
 import unittest
 from unittest import mock
 
-from padserver import protocol, udp_receiver
+from padserver import config, protocol, udp_receiver
 
 SESSION = 0x0A0B0C0D
 PEER = "192.168.1.42"
@@ -17,8 +17,11 @@ PEER = "192.168.1.42"
 
 class ScrollInjectionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.receiver = udp_receiver.UdpReceiver(port=0, host="127.0.0.1", dry_run=False)
-        self.receiver.set_peer(SESSION, PEER)
+        self.receiver = udp_receiver.UdpReceiver(
+            port=0, host="127.0.0.1", dry_run=False,
+            protocol_version=config.LEGACY_PROTO_VERSION,
+        )
+        self.receiver.set_peer(SESSION, PEER, version=config.LEGACY_PROTO_VERSION)
 
     def absorb(self, data: bytes) -> None:
         self.receiver._absorb(data, PEER, None, None)
@@ -26,7 +29,9 @@ class ScrollInjectionTests(unittest.TestCase):
     def test_scroll_packet_calls_wheel_with_vertical_and_horizontal(self):
         with mock.patch.object(udp_receiver.inject, "wheel") as wheel, \
                 mock.patch.object(udp_receiver.inject, "move") as move:
-            self.absorb(protocol.pack_scroll(1, SESSION, 120, -120))
+            self.absorb(protocol.pack_scroll(
+                1, SESSION, 120, -120, version=config.LEGACY_PROTO_VERSION
+            ))
             self.receiver._flush()
 
         # dx = +120 (wheel right), dy = -120 (wheel down).
@@ -36,8 +41,12 @@ class ScrollInjectionTests(unittest.TestCase):
 
     def test_scroll_packets_are_summed_into_one_wheel_call(self):
         with mock.patch.object(udp_receiver.inject, "wheel") as wheel:
-            self.absorb(protocol.pack_scroll(1, SESSION, 10, -20))
-            self.absorb(protocol.pack_scroll(2, SESSION, 5, -30))
+            self.absorb(protocol.pack_scroll(
+                1, SESSION, 10, -20, version=config.LEGACY_PROTO_VERSION
+            ))
+            self.absorb(protocol.pack_scroll(
+                2, SESSION, 5, -30, version=config.LEGACY_PROTO_VERSION
+            ))
             self.receiver._flush()
 
         wheel.assert_called_once_with(-50, 15)
@@ -45,7 +54,9 @@ class ScrollInjectionTests(unittest.TestCase):
 
     def test_no_wheel_call_for_a_zero_scroll(self):
         with mock.patch.object(udp_receiver.inject, "wheel") as wheel:
-            self.absorb(protocol.pack_scroll(1, SESSION, 0, 0))
+            self.absorb(protocol.pack_scroll(
+                1, SESSION, 0, 0, version=config.LEGACY_PROTO_VERSION
+            ))
             self.receiver._flush()
 
         wheel.assert_not_called()
@@ -54,8 +65,12 @@ class ScrollInjectionTests(unittest.TestCase):
     def test_move_and_scroll_in_the_same_flush_stay_separate(self):
         with mock.patch.object(udp_receiver.inject, "wheel") as wheel, \
                 mock.patch.object(udp_receiver.inject, "move") as move:
-            self.absorb(protocol.pack_move(1, SESSION, 4, -3))
-            self.absorb(protocol.pack_scroll(2, SESSION, 0, 120))
+            self.absorb(protocol.pack_move(
+                1, SESSION, 4, -3, version=config.LEGACY_PROTO_VERSION
+            ))
+            self.absorb(protocol.pack_scroll(
+                2, SESSION, 0, 120, version=config.LEGACY_PROTO_VERSION
+            ))
             self.receiver._flush()
 
         move.assert_called_once_with(4, -3)

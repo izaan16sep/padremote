@@ -10,17 +10,25 @@ class PairingLogicTest {
     @Test
     fun parses_the_pc_qr_code() {
         val offer = PairingLogic.parseOffer(
-            "padremote://pair?host=192.168.43.5&port=48650&pin=123456&name=My%20PC",
+            "padremote://pair?host=192.168.43.5&port=48650&pin=123456" +
+                "&name=My%20PC&fp=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
         )
         assertEquals("192.168.43.5", offer?.host)
         assertEquals(48650, offer?.port)
         assertEquals("123456", offer?.pin)
         assertEquals("My PC", offer?.name)
+        assertEquals(
+            "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+            offer?.fingerprint,
+        )
     }
 
     @Test
     fun a_missing_port_uses_the_default() {
-        val offer = PairingLogic.parseOffer("padremote://pair?host=192.168.1.9&pin=654321")
+        val offer = PairingLogic.parseOffer(
+            "padremote://pair?host=192.168.1.9&pin=654321" +
+                "&fp=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        )
         assertEquals(48650, offer?.port)
     }
 
@@ -73,5 +81,22 @@ class PairingLogicTest {
         assertTrue(!PairingLogic.isPin("12345"))
         assertTrue(!PairingLogic.isPin("1234567"))
         assertTrue(!PairingLogic.isPin("12345x"))
+    }
+
+    @Test
+    fun fingerprint_normalization_accepts_colons_but_requires_sha256_hex() {
+        assertEquals(
+            "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+            PairingLogic.normalizeFingerprint(
+                "01:23:45:67:89:ab:cd:ef:01:23:45:67:89:ab:cd:ef:" +
+                    "01:23:45:67:89:ab:cd:ef:01:23:45:67:89:ab:cd:ef",
+            ),
+        )
+        assertNull(PairingLogic.normalizeFingerprint("012345"))
+        assertNull(
+            PairingLogic.parseOffer(
+                "padremote://pair?host=192.168.1.9&pin=654321",
+            ),
+        )
     }
 }

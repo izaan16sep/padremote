@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import hashlib
 import logging
 from dataclasses import dataclass
 from io import BytesIO
@@ -238,6 +239,168 @@ class WindowsMediaBackend:
             return True
         except Exception as exc:
             self._log_once("volume", "Could not change PC volume: %s", exc)
+            return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def is_muted(self) -> bool | None:
+        if self._audio_utilities is None or self._comtypes is None:
+            return None
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+            return bool(endpoint.GetMute())
+        except Exception as exc:
+            self._log_once("mute", "Could not read the PC mute state: %s", exc)
+            return None
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def set_mute(self, muted: bool) -> bool:
+        if self._audio_utilities is None or self._comtypes is None:
+            return False
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+            endpoint.SetMute(bool(muted), None)
+            return True
+        except Exception as exc:
+            self._log_once("mute", "Could not change the PC mute state: %s", exc)
+            return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def audio_apps(self) -> list[dict]:
+        if self._audio_utilities is None or self._comtypes is None:
+            return []
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            apps: dict[str, dict] = {}
+            for session in self._audio_utilities.GetAllSessions():
+                process = session.Process
+                if process is None:
+                    continue
+                process_id = str(process.pid)
+                try:
+                    name = process.name()
+                    volume = round(
+                        session.SimpleAudioVolume.GetMasterVolume() * 100
+                    )
+                except (OSError, AttributeError):
+                    continue
+                if name:
+                    apps[process_id] = {
+                        "id": process_id,
+                        "name": name[:64],
+                        "volume": min(100, max(0, volume)),
+                    }
+            return sorted(apps.values(), key=lambda item: item["name"].casefold())
+        except Exception as exc:
+            self._log_once("audio_apps", "Could not enumerate app audio sessions: %s", exc)
+            return []
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def set_audio_app_volume(self, process_id: str, volume: int) -> bool:
+        if (
+            self._audio_utilities is None
+            or self._comtypes is None
+            or not process_id.isdecimal()
+            or not 0 <= volume <= 100
+        ):
+            return False
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            target_pid = int(process_id)
+            for session in self._audio_utilities.GetAllSessions():
+                process = session.Process
+                if process is not None and process.pid == target_pid:
+                    session.SimpleAudioVolume.SetMasterVolume(volume / 100.0, None)
+                    return True
+            return False
+        except Exception as exc:
+            self._log_once("audio_app_volume", "Could not change app volume: %s", exc)
+            return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def audio_outputs(self) -> list[dict]:
+        if self._audio_utilities is None or self._comtypes is None:
+            return []
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            from pycaw.constants import DEVICE_STATE, EDataFlow
+
+            current = self._audio_utilities.GetSpeakers()
+            current_id = getattr(current, "id", None)
+            devices = []
+            seen = set()
+            for device in self._audio_utilities.GetAllDevices(
+                data_flow=EDataFlow.eRender.value,
+                device_state=DEVICE_STATE.ACTIVE.value,
+            ):
+                device_id = getattr(device, "id", None)
+                name = getattr(device, "FriendlyName", None)
+                if not isinstance(device_id, str) or not isinstance(name, str):
+                    continue
+                opaque_id = hashlib.sha256(device_id.encode("utf-8")).hexdigest()[:24]
+                if opaque_id in seen:
+                    continue
+                seen.add(opaque_id)
+                devices.append({
+                    "id": opaque_id,
+                    "name": name[:80],
+                    "default": device_id == current_id,
+                })
+            return devices[:32]
+        except Exception as exc:
+            self._log_once("audio_outputs", "Could not enumerate audio outputs: %s", exc)
+            return []
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def set_audio_output(self, output_id: str) -> bool:
+        if self._audio_utilities is None or self._comtypes is None:
+            return False
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            from pycaw.constants import DEVICE_STATE, EDataFlow, ERole
+
+            for device in self._audio_utilities.GetAllDevices(
+                data_flow=EDataFlow.eRender.value,
+                device_state=DEVICE_STATE.ACTIVE.value,
+            ):
+                device_id = getattr(device, "id", None)
+                if (
+                    isinstance(device_id, str)
+                    and hashlib.sha256(device_id.encode("utf-8")).hexdigest()[:24]
+                    == output_id
+                ):
+                    self._audio_utilities.SetDefaultDevice(
+                        device_id, [ERole.eConsole, ERole.eMultimedia]
+                    )
+                    return True
+            return False
+        except Exception as exc:
+            self._log_once("audio_output", "Could not change the audio output: %s", exc)
             return False
         finally:
             if initialized:

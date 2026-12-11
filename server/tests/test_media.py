@@ -152,6 +152,24 @@ class MediaCommandTests(unittest.TestCase):
             ("volup", None), ("voldown", None), ("seek", 5000), ("volume", 60),
         ])
 
+    def test_explicit_mute_read_and_set_use_the_master_endpoint(self):
+        endpoint = mock.Mock()
+        endpoint.GetMute.return_value = True
+        backend = media.WindowsMediaBackend()
+        backend._audio_utilities = SimpleNamespace(
+            GetSpeakers=lambda: SimpleNamespace(EndpointVolume=endpoint)
+        )
+        backend._comtypes = SimpleNamespace(
+            CoInitialize=mock.Mock(), CoUninitialize=mock.Mock()
+        )
+
+        self.assertTrue(backend.is_muted())
+        self.assertTrue(backend.set_mute(False))
+
+        endpoint.SetMute.assert_called_once_with(False, None)
+        self.assertEqual(backend._comtypes.CoInitialize.call_count, 2)
+        self.assertEqual(backend._comtypes.CoUninitialize.call_count, 2)
+
     def test_winrt_controls_and_volume_calls_use_fakes(self):
         calls = []
 

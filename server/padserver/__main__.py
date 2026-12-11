@@ -9,6 +9,7 @@ import logging
 import os
 import signal
 import socket
+import ssl
 import sys
 import threading
 
@@ -25,10 +26,12 @@ from . import (
     pairing,
     performance,
     qrwindow,
+    localipc,
     tray,
     udp_receiver,
 )
 from .stats import StatsProvider
+from padstudio.core.security import generate_self_signed_certificate
 
 log = logging.getLogger("padserver")
 
@@ -117,6 +120,8 @@ def print_banner(
     performance_lines: list[str],
     firewall_lines: list[str] | None = None,
     tray_hint: bool = False,
+    legacy: bool = False,
+    fingerprint: str | None = None,
 ) -> None:
     mode = (
         "DRY RUN (no SendInput, no Windows changes)"
@@ -130,6 +135,12 @@ def print_banner(
     print(f"  LAN IP    : {format_lan_ips(lan_ips)}")
     print(f"  TCP       : {tcp_port}")
     print(f"  UDP       : {udp_port}")
+    if legacy:
+        print("  Transport : INSECURE legacy protocol v1 (--legacy)")
+    else:
+        print("  Transport : TLS 1.2+ with pinned certificate (protocol v2)")
+        if fingerprint:
+            print(f"  TLS SHA-256: {fingerprint}")
     print(f"  PIN       : {pin}")
     print(f"  Injection : {mode}")
     print(f"  Pointer   : {pointer}")
@@ -142,8 +153,16 @@ def print_banner(
     if tray_hint:
         print("  Tray      : right-click the PadRemote icon -> Pair phone for the QR code")
     print("  " + "-" * 46)
-    print("  On the phone: tap the status pill, scan the QR code, or type the LAN IP and the PIN.")
-    print("  Test tool : python tools/udp_test.py --host 127.0.0.1 --pin " + pin)
+    print(
+        "  On the phone: tap the status pill and scan the QR code, or type the LAN IP "
+        "and the PIN, then enter the TLS fingerprint."
+    )
+    print(
+        "  Legacy test tool: python tools/udp_test.py --legacy --host 127.0.0.1 --pin "
+        + pin
+    )
+    if not legacy:
+        print("  Note: the legacy test tool requires restarting padserver with --legacy.")
     if dry_run:
         print("  Dry run: no SendInput and no Windows setting is changed.")
     else:
@@ -189,12 +208,23 @@ def configure_performance(dry_run: bool) -> list[performance.Step]:
     return performance.apply()
 
 
-def build_pairing(pin: str | None) -> pairing.PairingSession:
+def build_pairing(
+    pin: str | None, certificate_fingerprint: str | None = None
+) -> pairing.PairingSession:
     """One PIN/token store for the control server, tray and QR window (M7)."""
     return pairing.PairingSession(
         pin or pairing.new_pin(),
         pairing.TokenStore(config.TOKENS_PATH),
+        certificate_fingerprint,
     )
+
+
+def build_tls_context() -> tuple[ssl.SSLContext, str]:
+    key_path, cert_path, fingerprint = generate_self_signed_certificate(config.DATA_DIR)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(certfile=str(cert_path), keyfile=str(key_path))
+    return context, fingerprint
 
 
 def apply_firewall(tcp_port: int, udp_port: int, dry_run: bool) -> list[str]:
@@ -205,12 +235,19 @@ def apply_firewall(tcp_port: int, udp_port: int, dry_run: bool) -> list[str]:
         return [f"could not be checked ({exc}); allow Python on Private networks by hand"]
 
 
-def start_discovery(tcp_port: int, lan_ips: list[str], dry_run: bool) -> discovery.Discovery | None:
+def start_discovery(
+    tcp_port: int,
+    lan_ips: list[str],
+    dry_run: bool,
+    protocol_version: int = config.PROTO_VERSION,
+) -> discovery.Discovery | None:
     """Advertise _padremote._tcp; a missing zeroconf is a note, never a failure."""
     if dry_run:
         print("  Discovery : not started (--dry-run)", flush=True)
         return None
-    service = discovery.Discovery(port=tcp_port, addresses=lan_ips)
+    service = discovery.Discovery(
+        port=tcp_port, addresses=lan_ips, protocol_version=protocol_version
+    )
     notes = service.start()
     for note in notes:
         print(f"  Note: {note}", flush=True)
@@ -245,8 +282,29 @@ def start_pairing_window(
     firewall_lines: list[str],
 ) -> qrwindow.WindowStatus:
     """Open the QR window for the same session the control server and tray use."""
+    session.open_pair_window()
     info = tray.pairing_info(session, tcp_port, lan_ips)
-    return qrwindow.show_pairing_window(info, firewall_lines)
+    status = qrwindow.show_pairing_window(
+        info, firewall_lines, on_close=session.close_pair_window
+    )
+    if not status.started:
+        session.close_pair_window()
+    return status
+
+
+def start_island() -> str:
+    """Start the optional Island outside the pointer/control thread."""
+    try:
+        from padstudio.core.runner import Runner
+        argv = (
+            [sys.executable, "--island"]
+            if getattr(sys, "frozen", False)
+            else [sys.executable, "-m", "padstudio", "--island"]
+        )
+        Runner().start(argv)
+        return "started"
+    except (OSError, ImportError, ValueError) as exc:
+        return f"not started ({exc})"
 
 
 def install_stop_handlers() -> None:
@@ -271,9 +329,14 @@ def install_stop_handlers() -> None:
             log.debug("could not install a %s handler", name)
 
 
-def run_forever(server: control.ControlServer, quit_event: threading.Event | None = None) -> None:
+def run_forever(
+    server: control.ControlServer,
+    quit_event: threading.Event | None = None,
+    studio_ipc: localipc.LocalIpc | None = None,
+) -> None:
     async def main() -> None:
         await server.start()
+        ipc_started = bool(studio_ipc and await studio_ipc.start())
         try:
             if quit_event is None:
                 await asyncio.Event().wait()
@@ -285,6 +348,8 @@ def run_forever(server: control.ControlServer, quit_event: threading.Event | Non
         except asyncio.CancelledError:
             pass
         finally:
+            if ipc_started:
+                await studio_ipc.close()
             await server.close()
 
     try:
@@ -328,6 +393,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tcp-port", type=int, default=config.TCP_PORT)
     parser.add_argument("--udp-port", type=int, default=config.UDP_PORT)
     parser.add_argument("--no-log-file", action="store_true")
+    parser.add_argument(
+        "--legacy",
+        action="store_true",
+        help="allow protocol v1 without TLS (insecure; only for old clients)",
+    )
     args = parser.parse_args(argv)
 
     setup_logging(not args.no_log_file)
@@ -336,8 +406,12 @@ def main(argv: list[str] | None = None) -> int:
         print("padserver needs Windows 10/11 (assumption A1)", file=sys.stderr)
         return 2
 
+    tls_context = None
+    fingerprint = None
+    if not args.legacy:
+        tls_context, fingerprint = build_tls_context()
     pin = args.pin or pairing.new_pin()
-    session = build_pairing(pin)
+    session = build_pairing(pin, fingerprint)
     if not args.dry_run:
         inject.init()
         # M4: a previous hard kill may have left a button down; release once at startup.
@@ -358,6 +432,8 @@ def main(argv: list[str] | None = None) -> int:
         performance_lines,
         firewall_lines=firewall_lines,
         tray_hint=not args.dry_run and not args.no_tray,
+        legacy=args.legacy,
+        fingerprint=fingerprint,
     )
 
     # M6: optional packages. A missing one never stops the server; say what it affects.
@@ -373,7 +449,15 @@ def main(argv: list[str] | None = None) -> int:
     if media_provider.describe_support():
         print(flush=True)
 
-    receiver = udp_receiver.UdpReceiver(port=args.udp_port, host=args.host, dry_run=args.dry_run)
+    protocol_version = (
+        config.LEGACY_PROTO_VERSION if args.legacy else config.PROTO_VERSION
+    )
+    receiver = udp_receiver.UdpReceiver(
+        port=args.udp_port,
+        host=args.host,
+        dry_run=args.dry_run,
+        protocol_version=protocol_version,
+    )
     receiver.start()
 
     server = control.ControlServer(
@@ -386,13 +470,20 @@ def main(argv: list[str] | None = None) -> int:
         stats=stats_provider,
         pairing_state=session,
         media_provider=media_provider,
+        lan_ips=lan_ips,
+        ssl_context=tls_context,
+        legacy=args.legacy,
     )
+    studio_ipc = localipc.LocalIpc(server.handle_local_request)
 
     # M7: discovery and the tray/QR window. They are on by default; --no-tray is the
     # headless switch and --dry-run still starts neither.
-    discovery_service = start_discovery(args.tcp_port, lan_ips, args.dry_run)
+    discovery_service = start_discovery(
+        args.tcp_port, lan_ips, args.dry_run, protocol_version
+    )
     quit_requested = threading.Event()
     ui_enabled = not args.dry_run and not args.no_tray
+    island_detail = "not started (headless)"
     if ui_enabled:
         tray_status = start_tray(
             session=session,
@@ -414,12 +505,16 @@ def main(argv: list[str] | None = None) -> int:
                 False,
                 "not needed (a phone is already paired; use the tray's Pair phone)",
             )
+        island_detail = start_island()
     else:
         reason = "--dry-run" if args.dry_run else "--no-tray"
         tray_status = tray.TrayStatus(False, f"not started ({reason})")
         qr_status = qrwindow.WindowStatus(False, f"not started ({reason})")
 
-    ui_line = f"tray {tray_status.detail}; QR window {qr_status.detail}"
+    ui_line = (
+        f"tray {tray_status.detail}; QR window {qr_status.detail}; "
+        f"Island {island_detail}"
+    )
     print(f"  UI       : {ui_line}", flush=True)
     log.info("Startup UI: %s", ui_line)
 
@@ -428,7 +523,11 @@ def main(argv: list[str] | None = None) -> int:
         start_debug_printer(receiver, stop)
 
     try:
-        run_forever(server, quit_requested if ui_enabled else None)
+        run_forever(
+            server,
+            quit_requested if ui_enabled else None,
+            None if args.dry_run else studio_ipc,
+        )
     finally:
         stop.set()
         if discovery_service is not None:

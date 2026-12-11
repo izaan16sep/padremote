@@ -83,10 +83,26 @@ class TokenStoreTests(unittest.TestCase):
 
     def test_pin_fallback_still_issues_a_token(self):
         session = pairing.PairingSession(PIN, pairing.TokenStore(self.path))
+        session.open_pair_window()
         self.assertTrue(session.check_pin(PIN))
         self.assertFalse(session.check_pin("000000"))
         token = session.issue_token("Pixel")
         self.assertEqual(session.verify_token(token), "Pixel")
+
+    def test_pin_is_rejected_when_pair_window_is_closed(self):
+        session = pairing.PairingSession(PIN, pairing.TokenStore(self.path))
+        self.assertFalse(session.check_pin(PIN))
+        session.open_pair_window()
+        self.assertTrue(session.check_pin(PIN))
+        session.close_pair_window()
+        self.assertFalse(session.check_pin(PIN))
+
+    def test_five_wrong_pins_lock_pairing(self):
+        session = pairing.PairingSession(PIN, pairing.TokenStore(self.path))
+        session.open_pair_window()
+        for _ in range(config.PIN_MAX_TRIES):
+            self.assertFalse(session.check_pin("000000"))
+        self.assertFalse(session.check_pin(PIN))
 
     def test_pairing_uri_carries_host_port_pin_and_name(self):
         info = pairing.PairingInfo("192.168.43.5", 48650, PIN, "My PC")
@@ -107,6 +123,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
         self.path = Path(self._temp.name) / "tokens.json"
         self.tokens = pairing.TokenStore(self.path)
         self.session = pairing.PairingSession(PIN, self.tokens)
+        self.session.open_pair_window()
         await self._start_server()
 
     async def _start_server(self) -> None:
@@ -123,6 +140,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
             pairing_state=self.session,
             media_provider=FakeMediaProvider(),
             app_catalog=FakeAppCatalog(),
+            legacy=True,
         )
         await self.server.start()
 
@@ -137,7 +155,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
     async def hello(self, **extra):
         payload = {
             "t": "hello",
-            "proto": config.PROTO_VERSION,
+            "proto": config.LEGACY_PROTO_VERSION,
             "device": "test phone",
         }
         payload.update(extra)
@@ -190,7 +208,8 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
         finally:
             writer2.close()
 
-        writer3, again = await self.hello(pin=PIN)
+        self.session.open_pair_window()
+        writer3, again = await self.hello(pin=self.session.pin)
         try:
             self.assertEqual(again["t"], "welcome")
             self.assertEqual(len(again["token"]), config.TOKEN_BYTES * 2)
@@ -226,7 +245,7 @@ class PairingHandshakeTests(unittest.IsolatedAsyncioTestCase):
         reader, writer = await asyncio.open_connection(HOST, self.server.bound_port)
         writer.write(
             json.dumps(
-                {"t": "hello", "proto": config.PROTO_VERSION, "pin": PIN, "device": "x"}
+                {"t": "hello", "proto": config.LEGACY_PROTO_VERSION, "pin": PIN, "device": "x"}
             ).encode()
             + b"\n"
         )

@@ -159,6 +159,7 @@ class MainWiringTests(unittest.TestCase):
             patch(entry.sys, "platform", new="win32")
             patch(entry, "setup_logging")
             patch(entry, "run_forever")
+            tls = patch(entry, "build_tls_context", return_value=(object(), "A" * 64))
             patch(
                 entry, "build_pairing",
                 return_value=session or pairing.PairingSession("111111", pairing.TokenStore()),
@@ -173,6 +174,7 @@ class MainWiringTests(unittest.TestCase):
                 entry, "start_pairing_window",
                 return_value=entry.qrwindow.WindowStatus(True, "opened (QR image ready)"),
             )
+            island = patch(entry, "start_island", return_value="started")
             receiver = patch(entry.udp_receiver, "UdpReceiver")
             server = patch(entry.control, "ControlServer")
             inject_init = patch(entry.inject, "init")
@@ -208,7 +210,9 @@ class MainWiringTests(unittest.TestCase):
             "discovery": discovery,
             "tray": tray,
             "qr": qr,
+            "island": island,
             "server": server,
+            "tls": tls,
             "output": output.getvalue(),
         }
 
@@ -227,7 +231,9 @@ class MainWiringTests(unittest.TestCase):
         self.assertNotIn(entry.performance.restore, registered)
         calls["inject_init"].assert_not_called()
         calls["inject_release"].assert_not_called()
-        calls["discovery"].assert_called_once_with(48650, ["192.168.43.5"], True)
+        calls["discovery"].assert_called_once_with(
+            48650, ["192.168.43.5"], True, config.PROTO_VERSION
+        )
         calls["tray"].assert_not_called()
         calls["qr"].assert_not_called()
         self.assertTrue(calls["receiver"].call_args.kwargs["dry_run"])
@@ -251,6 +257,23 @@ class MainWiringTests(unittest.TestCase):
         calls["discovery"].assert_called_once()
         calls["tray"].assert_called_once()
         calls["qr"].assert_called_once()
+        calls["tls"].assert_called_once_with()
+
+    def test_legacy_mode_skips_tls_setup(self):
+        code, calls = self.run_main(
+            ["--legacy", "--pin", "111111", "--no-log-file", "--no-tray"]
+        )
+
+        self.assertEqual(code, 0)
+        calls["tls"].assert_not_called()
+        self.assertEqual(
+            calls["receiver"].call_args.kwargs["protocol_version"],
+            config.LEGACY_PROTO_VERSION,
+        )
+        calls["discovery"].assert_called_once_with(
+            48650, ["192.168.43.5"], False, config.LEGACY_PROTO_VERSION
+        )
+        self.assertTrue(calls["server"].call_args.kwargs["legacy"])
 
     def test_tray_and_qr_start_by_default_with_the_shared_session(self):
         code, calls = self.run_main(["--pin", "111111", "--no-log-file"])

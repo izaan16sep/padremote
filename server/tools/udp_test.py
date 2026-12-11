@@ -3,7 +3,9 @@
 Authenticates over TCP with the PIN, then sends MOVE packets at a fixed rate using
 absolute deadlines (no drifting delay). The cursor should trace a smooth circle.
 
-    python tools/udp_test.py --host 192.168.1.20 --pin 123456
+    python tools/udp_test.py --legacy --host 192.168.1.20 --pin 123456
+
+This diagnostic intentionally exercises only the insecure v1 compatibility mode.
 """
 
 from __future__ import annotations
@@ -27,7 +29,12 @@ def handshake(host: str, port: int, pin: str) -> dict:
     tcp.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     tcp.settimeout(config.HELLO_TIMEOUT_S)
 
-    hello = {"t": "hello", "proto": config.PROTO_VERSION, "pin": pin, "device": "udp_test.py"}
+    hello = {
+        "t": "hello",
+        "proto": config.LEGACY_PROTO_VERSION,
+        "pin": pin,
+        "device": "udp_test.py",
+    }
     tcp.sendall(json.dumps(hello).encode() + b"\n")
 
     message = _read_line(tcp)
@@ -70,7 +77,7 @@ def draw_circle(udp: socket.socket, session: int, tcp: socket.socket, args) -> N
     period = 1.0 / args.hz
     step = (2.0 * math.pi * args.revolutions) / ticks
 
-    buffer = bytearray(protocol.PACKET_SIZE)
+    buffer = bytearray(protocol.LEGACY_PACKET_SIZE)
     seq = 0
     sent = 0
     sent_x = 0
@@ -89,7 +96,9 @@ def draw_circle(udp: socket.socket, session: int, tcp: socket.socket, args) -> N
         sent_x, sent_y = x, y
 
         if dx or dy:
-            protocol.encode_move_into(buffer, seq, session, dx, dy)
+            protocol.encode_move_into(
+                buffer, seq, session, dx, dy, version=config.LEGACY_PROTO_VERSION
+            )
             udp.send(buffer)
             seq = (seq + 1) & 0xFFFF
             sent += 1
@@ -122,11 +131,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=config.TCP_PORT)
     parser.add_argument("--pin", required=True)
+    parser.add_argument(
+        "--legacy",
+        action="store_true",
+        help="allow this diagnostic to use insecure protocol v1",
+    )
     parser.add_argument("--hz", type=float, default=config.TEST_SEND_HZ)
     parser.add_argument("--seconds", type=float, default=config.TEST_SECONDS)
     parser.add_argument("--radius", type=int, default=config.TEST_RADIUS_PX)
     parser.add_argument("--revolutions", type=float, default=config.TEST_REVOLUTIONS)
     args = parser.parse_args(argv)
+    if not args.legacy:
+        parser.error("this diagnostic uses v1; pass --legacy and start padserver with --legacy")
 
     if sys.platform == "win32":
         ctypes.WinDLL("winmm").timeBeginPeriod(1)
