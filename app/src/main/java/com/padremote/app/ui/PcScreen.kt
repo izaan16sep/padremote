@@ -1,6 +1,7 @@
 package com.padremote.app.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -378,6 +379,7 @@ fun PcScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun PressAction(
     label: String,
     enabled: Boolean,

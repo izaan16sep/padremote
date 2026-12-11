@@ -135,7 +135,10 @@ class LocalControlTests(unittest.IsolatedAsyncioTestCase):
                 "msg": "Started Lively",
             })
             self.assertTrue(result["ok"])
-            await asyncio.sleep(0)
+            await asyncio.wait_for(
+                asyncio.gather(*list(self.server._desk_tasks)),
+                timeout=1.0,
+            )
             self.assertEqual(conn.messages, [{
                 "t": "desk_result",
                 "a": "tool",

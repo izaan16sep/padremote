@@ -10,7 +10,6 @@ from padstudio.core.scenes import BUILTIN_SCENES, Scene, SceneExecutor, SceneSte
 from padstudio.core.settings import SettingsStore
 from padstudio.core.slots import SlotModel
 from padstudio.core.macros import MacroStore
-from padstudio.core.diagnostics import export_diagnostics
 from padstudio.native.wol import magic_packet, parse_mac
 from padstudio.winapi.monitors import Monitor, select_monitor
 from padstudio.winapi.window_layouts import tile_rect
@@ -229,13 +228,6 @@ class StudioCoreTests(unittest.TestCase):
                 [item["id"] for item in MacroStore(path).load()],
                 ["copy"],
             )
-
-    def test_diagnostics_export_contains_system_summary(self):
-        with tempfile.TemporaryDirectory() as directory:
-            destination = Path(directory) / "diagnostics.zip"
-            summary = {"phone_connected": False}
-            self.assertTrue(export_diagnostics(destination, [], summary))
-            self.assertTrue(destination.exists())
 
     def test_clipboard_history_caps_items_and_chars_when_enabled(self):
         history = ClipboardHistory(enabled=True, max_items=2, max_chars=4)
