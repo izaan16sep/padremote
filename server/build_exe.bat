@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-python -m PyInstaller --clean --noconfirm --onefile --console --name PadRemote ^
+python -m PyInstaller --clean --noconfirm --onedir --console --name PadRemote ^
   --hidden-import psutil ^
   --hidden-import pynvml ^
   --collect-all winrt.windows.media.control ^

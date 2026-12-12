@@ -13,6 +13,10 @@ class ProcessToolAdapter(BaseAdapter):
         return self._run(self.start_argv, "start")
 
     def stop(self) -> AdapterResult:
+        if not self.stop_argv:
+            return AdapterResult(
+                False, "stop command is unavailable; no documented CLI action"
+            )
         return self._run(self.stop_argv, "stop")
 
     def _run(self, argv: list[str], action: str) -> AdapterResult:

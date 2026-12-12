@@ -21,6 +21,7 @@ DEFAULTS = {
     "slideshow_enabled": False,
     "slideshow_interval_s": 300,
     "smooth_guard_enabled": False,
+    "island_autostart": False,
     "wallpaper_current_id": "",
     "wallpaper_paused": False,
     "tray_on": True,

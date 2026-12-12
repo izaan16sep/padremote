@@ -29,7 +29,7 @@ The optional desktop app is named `padstudio`. It runs separately from the point
 .\PadRemote.exe --island
 ```
 
-`padstudio` uses a loopback-only JSON-lines API on `127.0.0.1:48652` and a local token. The current build provides live status, Island settings, pairing, media, system widgets, guarded theme/accent/wallpaper/desktop-icon/taskbar controls, a basic tool hub, and built-in scene controls. The Android Desktop screen can control scenes, guarded toggles, wallpapers, tools, layouts, display settings, audio outputs and per-app volume, and monitor helpers over the secure protocol-v2 connection. These commands are unavailable in `--legacy` mode. Automatic scene triggers, advanced presets and some third-party integrations remain incomplete. The Island never activates keyboard focus or moves the pointer.
+`padstudio` uses a loopback-only JSON-lines API on `127.0.0.1:48652` and a local token. It provides live status, pairing, media, timers, stopwatch, notes, to-do, widgets, clipboard/Shelf/launcher tools, guarded desktop/display/wallpaper controls, a tool hub, built-in scenes and live pointer jitter. The Island shows a compact status page and can keep productivity and tool panels without taking the pointer hot path. The Android Desktop screen can control scenes, guarded toggles, wallpapers, tools, layouts, display settings, audio outputs and per-app volume, and monitor helpers over the secure protocol-v2 connection. These commands are unavailable in `--legacy` mode. The Island never activates keyboard focus or moves the pointer.
 
 Desktop extras are local and bounded. Add `.bmp`, `.jpg`, `.jpeg` or `.png` wallpaper files to `%APPDATA%\PadRemote\wallpapers`. Optional key-combo macros are read from `%APPDATA%\PadRemote\macros.json`; entries contain an `id`, `name`, one allowlisted `key`, and optional `mods` (`ctrl`, `alt`, `shift`, `win`), never scripts or arbitrary commands. Clipboard text sync is off by default: enable it in padstudio, then explicitly request text from the phone; transfers are text-only, capped at 16,384 characters, are not logged or stored by the phone, and are not copied until the user taps Copy. Wake-on-LAN depends on the PC's firmware, NIC and network supporting wake packets.
 
@@ -69,7 +69,7 @@ python -m pip install -r requirements-build.txt
 .\build_exe.bat
 ```
 
-The one-file console executable is written to `server\dist\PadRemote.exe`. The regular GitHub Actions workflow runs the Python server tests and produces the executable as the `PadRemote-windows` artifact.
+The onedir console build is written to `server\dist\PadRemote\`. The regular GitHub Actions workflow runs Python and Android tests and produces the Windows build as the `PadRemote-windows` artifact. `installer\PadRemote.iss` is the Inno Setup installer source; elevated startup and Island autostart are optional, with elevated startup off by default.
 
 ## Android APK
 
@@ -95,6 +95,41 @@ In the GitHub repository, open **Settings > Secrets and variables > Actions** an
 Then run **Build signed release APK** from the repository's **Actions** tab. It runs JVM tests and uploads `app-release.apk` as the `app-release` artifact. Android will not install this release over a debug-signed APK; uninstall the debug app first (this clears its saved pairing and settings), then pair again. Before future releases, increment `versionCode` in `app/build.gradle.kts` and sign with the same key. Keep the keystore and passwords safe: losing the key prevents updates to existing installs. Do not share the secrets or commit them.
 
 PadRemote is currently for sideloading. Its battery-optimization permission is restricted by Google Play policy; do not publish this build on Play without first removing or redesigning that permission and its setup flow.
+
+## Studio and Island compatibility
+
+| Tool | Detection | Start/stop | Preset/action status |
+|---|---|---|---|
+| Rainmeter | Executable or App Paths | Start/stop | Presets require a manually documented bang |
+| Wallpaper Engine | Executable or App Paths | Start/stop | Pause/play controls use the documented control interface |
+| Lively | Executable or App Paths | Start/stop | Play/set-wallpaper actions use supported CLI calls |
+| Seelen UI | Executable or App Paths | Start/stop | Resource API remains unverified until a real PC is tested |
+| YASB | Executable or App Paths | Start | Stop CLI is unavailable unless the tool documents it |
+| Zebar | Executable or App Paths | Start | Stop CLI is unavailable unless the tool documents it |
+| GlazeWM | Executable or App Paths | Documented start/exit | Preset actions remain tool-configuration dependent |
+| Komorebi | Executable or App Paths | Documented start/stop/reload | Preset actions remain tool-configuration dependent |
+| Windhawk | Executable or App Paths | Start | Preset and Disable-all actions remain unavailable until a documented CLI is confirmed |
+| PowerToys | Executable or App Paths | Start | Stop CLI is unavailable; terminate only from Tool Hub process ownership |
+| Flow Launcher | Executable or App Paths | Start | Stop CLI is unavailable unless the tool documents it |
+| TranslucentTB | Executable or App Paths | Start | Stop CLI is unavailable unless the tool documents it |
+
+PadRemote never guesses third-party command-line flags. A catalog action stays unavailable until its tool documents that flag.
+
+### Optional online lookups
+
+- Clipboard text, Shelf paths and launcher actions do not use online lookup services.
+- Synced lyrics, weather, and automatic update checks are off by default.
+- Update check, when enabled, reads only the latest GitHub release tag over HTTPS and never downloads or applies a release silently.
+
+### Pointer-target regression checklist
+
+1. Start from a normal, non-elevated Windows desktop and pair a phone.
+2. Move the cursor in a circle for 30 seconds; verify p99 jitter remains within 1 ms of the pre-Studio baseline.
+3. Press each pointer, scroll and keyboard button; verify no QR payload or UDP hot-path format change.
+4. Open and close Studio and the Island repeatedly; verify the phone pointer still responds.
+5. Apply and restore a native setting; verify pointer speed and enhancement are unchanged outside the server baseline.
+6. Kill Studio mid-change and restart; verify the settings journal restores the previous Windows setting.
+7. Run a built-in scene, then deliberately fail a later native step; verify rollback and no partial scene state.
 
 ## Limitations and troubleshooting
 

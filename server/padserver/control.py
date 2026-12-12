@@ -167,7 +167,7 @@ class ControlServer:
             self._studio_last_seen = time.monotonic()
             while not self._desk_queue.empty():
                 command = self._desk_queue.get_nowait()
-                if command["request_id"] in self._desk_pending:
+                if command["request_id"] in self._desk_pending or command["request_id"].startswith("local-"):
                     return {"ok": True, "t": "desk_command", **command}
             return {"ok": True, "t": "idle"}
         if kind == "studio_result":
@@ -273,8 +273,18 @@ class ControlServer:
             )
             return {"ok": bool(ok), "t": "media_result"}
         if kind == "desk":
-            return {"ok": True, "t": "desk_unavailable",
-                    "msg": "Desktop controls are only available over the secure phone session"}
+            action = message.get("a")
+            item_id = message.get("id")
+            if action not in {"scene"} or not isinstance(item_id, str):
+                return {"ok": False, "error": "unsupported local desktop action"}
+            request_id = f"local-{secrets.token_hex(8)}"
+            self._desk_queue.put_nowait({
+                "request_id": request_id,
+                "a": action,
+                "id": item_id,
+            })
+            return {"ok": True, "t": "desk_result", "a": action,
+                    "request_id": request_id}
         return {"ok": False, "error": "unknown request"}
 
     async def start(self) -> None:

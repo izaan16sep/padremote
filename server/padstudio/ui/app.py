@@ -30,11 +30,18 @@ from ..core.productivity import ProductivityStore, Stopwatch, TimerList
 from ..core.clipboard import ClipboardHistory
 from ..core.launcher import Launcher
 from ..core.shelf import FileShelf
+from ..core.winget import WingetInstaller
 from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
 from padserver.apps import AppCatalog
 from padserver import config as server_config
 from ..winapi import launcher as launcher_api, window_layouts
+from ..winapi.autostart import set_island_autostart
+from ..core.ops import check_github_release, export_diagnostics
+from ..core.presets import PresetSession
+from ..core.smooth import SmoothGuard
+from ..core.triggers import Trigger, TriggerEngine
+from ..winapi.processes import process_running
 from ..winapi.clipboard import read_text as read_clipboard_text
 from ..winapi.notifications import (
     island_notification_verdict, quick_controls_verdict,
@@ -78,6 +85,12 @@ class StudioWindow(QMainWindow):
         self.scene_error = ""
         self.wallpaper_adapter = WallpaperEngineAdapter(Runner())
         self.wallpaper_library = WallpaperLibrary(server_config.WALLPAPERS_PATH)
+        self.winget = WingetInstaller(Runner())
+        self.trigger_engine = TriggerEngine()
+        self._fired_triggers: set[str] = set()
+        self.preset_session = PresetSession()
+        initial_smooth = settings.get("smooth_guard_enabled") is True
+        self.smooth_guard = SmoothGuard(initial_smooth)
         self.slideshow_timer = QTimer(self)
         self.slideshow_timer.timeout.connect(self._slideshow_next)
         self.scene_executor = SceneExecutor({
@@ -228,6 +241,29 @@ class StudioWindow(QMainWindow):
             row.addWidget(stop)
             tools_layout.addLayout(row)
             self.tool_rows[tool_id] = (status, start, stop)
+        tools_layout.addWidget(QLabel("Install a catalog tool with winget"))
+        winget_row = QHBoxLayout()
+        winget_package = QComboBox()
+        winget_package.setEditable(True)
+        winget_package.addItems([
+            "Rainmeter.Rainmeter",
+            "LivelyWallpaper.Lively",
+            "Microsoft.PowerToys",
+            "Flow-Launcher.Flow-Launcher",
+            "Seelen.SeelenUI",
+        ])
+        winget_log = QLabel("")
+        winget_log.setWordWrap(True)
+        winget_install = QPushButton("Install...")
+        winget_install.clicked.connect(
+            lambda checked=False: self._confirm_winget_install(
+                winget_package.currentText().strip(), winget_log
+            )
+        )
+        winget_row.addWidget(winget_package)
+        winget_row.addWidget(winget_install)
+        tools_layout.addLayout(winget_row)
+        tools_layout.addWidget(winget_log)
         tabs.addTab(tools_page, "Tools")
         scenes_page = QWidget()
         scenes_layout = QVBoxLayout(scenes_page)
@@ -239,6 +275,34 @@ class StudioWindow(QMainWindow):
                 lambda checked=False, selected=scene: self._run_scene(selected)
             )
             scenes_layout.addWidget(button)
+        scenes_layout.addWidget(QLabel("Scene triggers"))
+        time_trigger = QLineEdit("22:00")
+        time_scene = QComboBox()
+        time_scene.addItems([scene.id for scene in BUILTIN_SCENES])
+        add_time = QPushButton("Add time trigger")
+        add_time.clicked.connect(
+            lambda: self._add_time_trigger(
+                time_trigger.text(), time_scene.currentText()
+            )
+        )
+        scenes_layout.addWidget(time_trigger)
+        scenes_layout.addWidget(time_scene)
+        scenes_layout.addWidget(add_time)
+        exe_trigger = QLineEdit()
+        exe_trigger.setPlaceholderText("Game.exe")
+        exe_scene = QComboBox()
+        exe_scene.addItems([scene.id for scene in BUILTIN_SCENES])
+        add_exe = QPushButton("Add app-start trigger")
+        add_exe.clicked.connect(
+            lambda: self._add_process_trigger(
+                exe_trigger.text(), exe_scene.currentText()
+            )
+        )
+        scenes_layout.addWidget(exe_trigger)
+        scenes_layout.addWidget(exe_scene)
+        scenes_layout.addWidget(add_exe)
+        self.scene_jitter = QLabel("Jitter: no packets")
+        scenes_layout.addWidget(self.scene_jitter)
         tabs.addTab(scenes_page, "Scenes")
         settings_page = QWidget()
         settings_form = QFormLayout(settings_page)
@@ -278,17 +342,104 @@ class StudioWindow(QMainWindow):
                 settings, "clipboard_history_enabled", value
             )
         )
+        smooth_guard = QCheckBox()
+        smooth_guard.setChecked(settings.get("smooth_guard_enabled") is True)
+        smooth_guard.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "smooth_guard_enabled", value
+            )
+        )
+        update_check = QCheckBox()
+        update_check.setChecked(settings.get("update_check_enabled") is True)
+        update_check.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "update_check_enabled", value
+            )
+        )
+        island_autostart = QCheckBox()
+        island_autostart.setChecked(settings.get("island_autostart") is True)
+        island_autostart.toggled.connect(self._set_island_autostart)
+        update_status = QLabel("Update check is off until enabled.")
+        check_updates = QPushButton("Check for an update")
+        check_updates.clicked.connect(
+            lambda: update_status.setText(
+                self._check_for_update(settings)
+            )
+        )
+        diagnostics_status = QLabel("")
+        export_diagnostics_button = QPushButton("Export diagnostics")
+        export_diagnostics_button.clicked.connect(
+            lambda: self._export_diagnostics(settings, diagnostics_status)
+        )
         settings_form.addRow("Island enabled", enabled)
         settings_form.addRow("Position", position)
         settings_form.addRow("Open on", open_on)
         settings_form.addRow("Hide in full screen", hide_fullscreen)
         settings_form.addRow("Allow clipboard text sync to phone", clipboard_sync)
         settings_form.addRow("Clipboard history (memory only)", clipboard_history)
+        settings_form.addRow("Smooth Guard", smooth_guard)
+        settings_form.addRow("Island autostart", island_autostart)
+        settings_form.addRow("Update check (opt-in)", update_check)
+        settings_form.addRow("", check_updates)
+        settings_form.addRow("", update_status)
+        settings_form.addRow("", export_diagnostics_button)
+        settings_form.addRow("", diagnostics_status)
         tabs.addTab(settings_page, "Settings")
         self.setCentralWidget(tabs)
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
         self.desk_timer.start(500)
+
+    def _set_island_autostart(self, enabled: bool) -> None:
+        self._save_setting(self.settings, "island_autostart", enabled)
+        executable = Path(sys.executable)
+        try:
+            set_island_autostart(enabled, executable)
+        except (OSError, RuntimeError, KeyError) as exc:
+            self.native_status.setText(
+                f"Island autostart could not be changed: {exc}"
+            )
+
+    def _check_for_update(self, settings: SettingsStore) -> str:
+        if settings.get("update_check_enabled") is not True:
+            return "Update check is disabled."
+        try:
+            status = check_github_release(
+                "izaan16sep", "padremote", "v2.0"
+            )
+        except (OSError, RuntimeError, ValueError) as exc:
+            return f"Update check unavailable: {exc}"
+        return (
+            "Update available."
+            if status == "available"
+            else "You are using the latest known release."
+        )
+
+    def _export_diagnostics(
+        self, settings: SettingsStore, status: QLabel
+    ) -> None:
+        destination, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export PadRemote diagnostics",
+            str(Path.home() / "PadRemote-diagnostics.zip"),
+            "ZIP archive (*.zip)",
+        )
+        if not destination:
+            return
+        try:
+            result = export_diagnostics(
+                Path(destination),
+                log_path=server_config.LOG_PATH,
+                settings_path=server_config.SETTINGS_PATH,
+                monitor_text="pending real-PC test",
+                jitter_p99_ms=0.0,
+                adapter_status="detection available in Tool Hub",
+                firewall_status="pending real-PC test",
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            status.setText(f"Diagnostics export failed: {exc}")
+            return
+        status.setText(f"Diagnostics exported: {result}")
 
     def _apply_native_setting(self, key: str, value: object) -> None:
         try:
@@ -328,6 +479,39 @@ class StudioWindow(QMainWindow):
         for control in self.native_setting_controls:
             control.setEnabled(True)
         self.native_status.setText("Previous Windows settings restored.")
+
+    def _confirm_winget_install(self, package_id: str, log: QLabel) -> None:
+        try:
+            verification = self.winget.verify_package(package_id)
+        except (OSError, ValueError, RuntimeError) as exc:
+            log.setText(f"winget package unavailable: {exc}")
+            return
+        if verification.returncode != 0:
+            log.setText(
+                verification.stderr.strip()
+                or "This package ID was not found by winget."
+            )
+            return
+        confirmed = QMessageBox.question(
+            self,
+            "Confirm winget install",
+            f"Install {package_id} with winget?\n\n"
+            "The package publisher and this action are shown by winget.",
+        )
+        if confirmed != QMessageBox.StandardButton.Yes:
+            log.setText("Installation cancelled.")
+            return
+        log.setText("Installing; live output follows...")
+        try:
+            self.winget.install(
+                package_id,
+                lambda line: log.setText(
+                    f"Installing {package_id}\n{line}" if line
+                    else f"Installing {package_id}"
+                ),
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            log.setText(f"winget install could not start: {exc}")
 
     def _apply_display_mode(self, mode: str, status: QLabel) -> None:
         try:
@@ -447,6 +631,64 @@ class StudioWindow(QMainWindow):
             self._save_setting(self.settings, "wallpaper_paused", action == "pause")
         return result.ok
 
+    def _add_time_trigger(self, time_value: str, scene_id: str) -> None:
+        try:
+            datetime.strptime(time_value, "%H:%M")
+        except ValueError:
+            self.scene_status.setText("Time trigger must use HH:MM.")
+            return
+        self.trigger_engine.add(
+            Trigger(f"time:{time_value}", "time", time_value, scene_id)
+        )
+        self.scene_status.setText(f"Time trigger added for {time_value}.")
+
+    def _add_process_trigger(self, executable: str, scene_id: str) -> None:
+        if not executable or "\\" in executable or "/" in executable:
+            self.scene_status.setText("App trigger requires a plain executable name.")
+            return
+        self.trigger_engine.add(
+            Trigger(
+                f"process:{executable.lower()}",
+                "process",
+                executable.lower(),
+                scene_id,
+            )
+        )
+        self.scene_status.setText(f"App-start trigger added for {executable}.")
+
+    def _poll_scene_triggers(self) -> None:
+        now = datetime.now().strftime("%H:%M")
+        for trigger in self.trigger_engine.matching("time", now):
+            if trigger.id in self._fired_triggers:
+                continue
+            self._fired_triggers.add(trigger.id)
+            scene = next(
+                (item for item in BUILTIN_SCENES if item.id == trigger.scene_id),
+                None,
+            )
+            if scene is not None:
+                self._run_scene(scene)
+            else:
+            self._fired_triggers.discard(trigger.id)
+        for trigger in self.trigger_engine.triggers:
+            if trigger.kind == "time" and trigger.value != now:
+            self._fired_triggers.discard(trigger.id)
+        for trigger in (
+            item for item in self.trigger_engine.triggers
+            if item.kind == "process"
+        ):
+            if process_running(trigger.value):
+                if trigger.id in self._fired_triggers:
+                    continue
+                self._fired_triggers.add(trigger.id)
+                scene = next(
+                    (item for item in BUILTIN_SCENES
+                     if item.id == trigger.scene_id),
+                    None,
+                )
+                if scene is not None:
+                    self._run_scene(scene)
+
     def closeEvent(self, event) -> None:
         try:
             self.native_settings.restore_all()
@@ -474,6 +716,19 @@ class StudioWindow(QMainWindow):
         Runner().start(argv)
 
     def _poll_phone_command(self) -> None:
+        self._poll_scene_triggers()
+        try:
+            status = self.ipc.request({"t": "status"})
+            jitter = status.get("jitter_p99_ms")
+            if isinstance(jitter, (int, float)) and not isinstance(jitter, bool):
+                self.smooth_guard.enabled = (
+                    self.settings.get("smooth_guard_enabled") is True
+                )
+                self.scene_jitter.setText(
+                    self.smooth_guard.readout(float(jitter))
+                )
+        except (OSError, ValueError):
+            pass
         try:
             response = self.ipc.request({"t": "studio_poll"}, timeout=0.5)
         except (OSError, ValueError):
@@ -753,8 +1008,16 @@ class IslandWindow(QWidget):
         widget_layout.addLayout(calculator_row)
         self.calculator_result = QLabel("")
         widget_layout.addWidget(self.calculator_result)
-        self.tool_page = QLabel("Tool controls are available from the padstudio window.")
-        self.tool_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.tool_page = QWidget()
+        tool_page_layout = QVBoxLayout(self.tool_page)
+        tool_page_layout.addWidget(QLabel("Island scene chips"))
+        for scene in BUILTIN_SCENES:
+            chip = QPushButton(scene.name)
+            chip.clicked.connect(
+                lambda checked=False, selected=scene.id:
+                self._island_run_scene(selected)
+            )
+            tool_page_layout.addWidget(chip)
         self.clipboard_page = QWidget()
         clipboard_layout = QVBoxLayout(self.clipboard_page)
         self.notification_verdict = QLabel(
@@ -985,6 +1248,18 @@ class IslandWindow(QWidget):
                 self.now_art.setStyleSheet("")
         except (OSError, ValueError):
             self.now_title.setText("Media unavailable")
+
+    def _island_run_scene(self, scene_id: str) -> None:
+        try:
+            response = self.client.request({
+                "t": "desk", "a": "scene", "id": scene_id,
+            })
+            if response.get("ok") is not True:
+                self.tool_page.setToolTip(
+                    response.get("error", "Scene command unavailable")
+                )
+        except (OSError, ValueError):
+            self.tool_page.setToolTip("Scene command unavailable")
 
     def _seek(self) -> None:
         try:
