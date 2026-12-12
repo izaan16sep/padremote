@@ -145,6 +145,22 @@ class ControlServer:
         kind = message.get("t")
         if kind == "status":
             return self.local_status()
+        if kind == "island_snapshot":
+            result = self.local_status()
+            snapshot = await asyncio.get_running_loop().run_in_executor(
+                self._media_executor, self.media_provider.snapshot
+            )
+            if snapshot is not None:
+                result.update({
+                    "track_id": snapshot.track_id,
+                    "title": snapshot.title,
+                    "artist": snapshot.artist,
+                    "source": (
+                        snapshot.track_id.split("\0", 1)[0]
+                        if snapshot.track_id else ""
+                    ),
+                })
+            return result
         if kind == "ping":
             return {"ok": True, "t": "pong"}
         if kind == "studio_poll":

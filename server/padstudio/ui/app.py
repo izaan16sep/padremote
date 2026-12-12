@@ -42,13 +42,14 @@ from ..winapi.notifications import (
 
 
 class StatusLabel(QLabel):
-    def __init__(self, client: IpcClient) -> None:
+    def __init__(self, client: IpcClient, auto_refresh: bool = True) -> None:
         super().__init__("Connecting...")
         self.client = client
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
-        self.timer.start(1000)
-        self.refresh()
+        if auto_refresh:
+            self.timer.start(1000)
+            self.refresh()
 
     def refresh(self) -> None:
         try:
@@ -76,6 +77,9 @@ class StudioWindow(QMainWindow):
         self.tool_rows = {}
         self.scene_error = ""
         self.wallpaper_adapter = WallpaperEngineAdapter(Runner())
+        self.wallpaper_library = WallpaperLibrary(server_config.WALLPAPERS_PATH)
+        self.slideshow_timer = QTimer(self)
+        self.slideshow_timer.timeout.connect(self._slideshow_next)
         self.scene_executor = SceneExecutor({
             "theme": self._scene_theme,
             "desktop_icons": self._scene_desktop_icons,
@@ -145,6 +149,46 @@ class StudioWindow(QMainWindow):
         accent_button.clicked.connect(self._choose_accent)
         self.native_setting_controls.append(accent_button)
         desktop_layout.addWidget(accent_button)
+        display_status = QLabel("Display mode changes are journaled and restored on exit.")
+        desktop_layout.addWidget(display_status)
+        for mode, label in (
+            ("internal", "Internal display"),
+            ("clone", "Clone displays"),
+            ("extend", "Extend displays"),
+            ("external", "External display"),
+        ):
+            button = QPushButton(label)
+            button.setEnabled(self.native_settings_ready)
+            button.clicked.connect(
+                lambda checked=False, selected=mode:
+                self._apply_display_mode(selected, display_status)
+            )
+            self.native_setting_controls.append(button)
+            desktop_layout.addWidget(button)
+        slideshow_row = QHBoxLayout()
+        self.slideshow_enabled = QCheckBox("Wallpaper slideshow")
+        self.slideshow_enabled.setChecked(
+            settings.get("slideshow_enabled") is True
+        )
+        self.slideshow_interval = QSpinBox()
+        self.slideshow_interval.setRange(30, 3600)
+        self.slideshow_interval.setSuffix(" s")
+        interval = settings.get("slideshow_interval_s")
+        self.slideshow_interval.setValue(
+            interval if isinstance(interval, int) and not isinstance(interval, bool)
+            else 300
+        )
+        slideshow_row.addWidget(self.slideshow_enabled)
+        slideshow_row.addWidget(self.slideshow_interval)
+        desktop_layout.addLayout(slideshow_row)
+        self.slideshow_interval.valueChanged.connect(
+            lambda value: self._save_setting(
+                settings, "slideshow_interval_s", value
+            )
+        )
+        self.slideshow_enabled.toggled.connect(self._set_slideshow_enabled)
+        if settings.get("slideshow_enabled") is True:
+            self._set_slideshow_enabled(True)
         restore_button = QPushButton("Restore previous Windows settings")
         restore_button.clicked.connect(self._restore_native_settings)
         desktop_layout.addWidget(restore_button)
@@ -284,6 +328,43 @@ class StudioWindow(QMainWindow):
         for control in self.native_setting_controls:
             control.setEnabled(True)
         self.native_status.setText("Previous Windows settings restored.")
+
+    def _apply_display_mode(self, mode: str, status: QLabel) -> None:
+        try:
+            applied = self.native_settings.apply("display_mode", mode)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            status.setText(f"Display mode unavailable: {exc}")
+            return
+        status.setText(
+            f"Display mode set to {mode}; original mode will be restored on exit."
+            if applied else f"Windows could not set display mode {mode}."
+        )
+
+    def _set_slideshow_enabled(self, enabled: bool) -> None:
+        self._save_setting(self.settings, "slideshow_enabled", enabled)
+        if enabled:
+            self.slideshow_timer.start(
+                self.slideshow_interval.value() * 1000
+            )
+        else:
+            self.slideshow_timer.stop()
+
+    def _slideshow_next(self) -> None:
+        current_id = self.settings.get("wallpaper_current_id")
+        wallpaper = self.wallpaper_library.adjacent(current_id, 1)
+        if wallpaper is None:
+            self.native_status.setText(
+                "Wallpaper slideshow needs images in the PadRemote wallpaper folder."
+            )
+            return
+        try:
+            applied = self.native_settings.apply("wallpaper", str(wallpaper.path))
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self.native_status.setText(f"Slideshow could not change wallpaper: {exc}")
+            return
+        if applied:
+            self.settings.set("wallpaper_current_id", wallpaper.id)
+            self.settings.save()
 
     def _start_tool(self, item: dict, status: QLabel,
                     start: QPushButton, stop: QPushButton) -> None:
@@ -510,18 +591,14 @@ class StudioWindow(QMainWindow):
             except (OSError, RuntimeError, ValueError) as exc:
                 return False, f"Window layout unavailable: {exc}"
         if action == "display":
-            modes = {
-                "internal": "/internal",
-                "clone": "/clone",
-                "extend": "/extend",
-                "external": "/external",
-            }
             try:
-                result = Runner().run(["DisplaySwitch.exe", modes[item_id]], timeout=5.0)
+                applied = self.native_settings.apply("display_mode", item_id)
             except (OSError, ValueError, KeyError, TimeoutError) as exc:
                 return False, f"Display mode unavailable: {exc}"
-            return result.returncode == 0, (
-                "Display mode changed" if result.returncode == 0
+            except RuntimeError as exc:
+                return False, f"Display mode unavailable: {exc}"
+            return applied, (
+                "Display mode changed and original mode journaled" if applied
                 else "Windows refused the display mode change"
             )
         return False, "This desktop action is not available yet"
@@ -560,7 +637,7 @@ class IslandWindow(QWidget):
         self._stopwatch = Stopwatch()
         self._launcher = Launcher()
         self._apps = AppCatalog()
-        self.status = StatusLabel(self.client)
+        self.status = StatusLabel(self.client, auto_refresh=False)
         self.status.setStyleSheet(
             "background:#202124;color:white;border-radius:24px;"
             "padding:16px;font-size:18px;"
@@ -743,7 +820,6 @@ class IslandWindow(QWidget):
         self._set_expanded(False)
         self.media_timer = QTimer(self)
         self.media_timer.timeout.connect(self._refresh_media)
-        self.media_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.widget_timer = QTimer(self)
         self.widget_timer.timeout.connect(self._refresh_widgets)
         self.widget_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
@@ -755,9 +831,6 @@ class IslandWindow(QWidget):
         self.status_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self._refresh_productivity_lists()
         self._refresh_shelf()
-        self.clipboard_timer = QTimer(self)
-        self.clipboard_timer.timeout.connect(self._poll_clipboard)
-        self.clipboard_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self._sync_position()
 
     def _toggle_expanded(self) -> None:
@@ -797,15 +870,17 @@ class IslandWindow(QWidget):
             self._set_expanded(False)
 
     def _refresh_status(self) -> None:
-        self.status.refresh()
+        try:
+            response = self.client.request({"t": "island_snapshot"})
+        except (OSError, ValueError):
+            self.status.setText("Server unavailable")
+            return
+        phone = "connected" if response.get("phone_connected") else "waiting"
+        self.status.setText(f"{response.get('pc', 'PC')}  |  Phone {phone}")
         self.header.setText(
             f"{self.status.text()} · click to "
             f"{'close' if self._expanded else 'open'}"
         )
-        try:
-            response = self.client.request({"t": "now", "art": False})
-        except (OSError, ValueError):
-            return
         self._observe_track(response)
 
     def _show_page(self, index: int) -> None:
@@ -817,6 +892,10 @@ class IslandWindow(QWidget):
         self.pages.setCurrentIndex(index)
         if self._expanded:
             self._set_expanded(True)
+        if index == 2:
+            self.media_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        else:
+            self.media_timer.stop()
         if index == 1:
             self._open_pairing()
         elif index == 2:
@@ -948,15 +1027,17 @@ class IslandWindow(QWidget):
         now = time.monotonic()
         finished = self._timers.pop_finished(now)
         if finished:
-            self._refresh_productivity_lists()
+            if self.pages.currentIndex() == 3:
+                self._refresh_productivity_lists()
             if self._peek.start(
                 now, self._pointer_activity.is_active(now)
             ):
                 self._show_peek()
-        self._update_stopwatch_label()
-        self.timer_list.clear()
-        for label, remaining in self._timers.remaining(now):
-            self.timer_list.addItem(f"{label}: {remaining}s")
+        if self.pages.currentIndex() == 3:
+            self._update_stopwatch_label()
+            self.timer_list.clear()
+            for label, remaining in self._timers.remaining(now):
+                self.timer_list.addItem(f"{label}: {remaining}s")
 
     def _add_timer(self) -> None:
         self._timers.add(self.timer_seconds.value(), self.timer_label.text())
@@ -995,8 +1076,8 @@ class IslandWindow(QWidget):
             self._clipboard_history.clear()
         self._refresh_clipboard_list()
 
-    def _poll_clipboard(self) -> None:
-        enabled = self.settings.get("clipboard_history_enabled") is True
+    def _poll_clipboard(self, settings: dict) -> None:
+        enabled = settings.get("clipboard_history_enabled") is True
         if self._clipboard_history.enabled != enabled:
             self._clipboard_history.enabled = enabled
             if not enabled:
@@ -1133,6 +1214,7 @@ class IslandWindow(QWidget):
             return
         settings = self.settings.load()
         self._sync_position(settings)
+        self._poll_clipboard(settings)
         if settings.get("island_enabled", True):
             if not self.isVisible():
                 self.show()

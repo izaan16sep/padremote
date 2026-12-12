@@ -85,6 +85,13 @@ class LocalControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["move_packets"], 0)
         self.assertNotIn("art", result)
 
+    async def test_island_snapshot_combines_status_and_track_without_art(self):
+        result = await self.server.handle_local_request({"t": "island_snapshot"})
+        self.assertIn("phone_connected", result)
+        self.assertIn("move_packets", result)
+        self.assertIn("track_id", result)
+        self.assertNotIn("art", result)
+
     async def test_studio_can_set_explicit_mute_state(self):
         values = []
 

@@ -33,6 +33,11 @@ from padstudio.core.security import (
     verify_udp_mac,
 )
 from padstudio.core.tool_manager import ToolManager
+from padstudio.winapi.display import (
+    DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
+    classify_active_paths,
+    set_display_mode,
+)
 from padserver.control import _valid_desk_message
 
 
@@ -143,6 +148,48 @@ class StudioCoreTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 journal.recover(lambda key, value: False)
             self.assertTrue(path.exists())
+
+    def test_journal_recovers_display_mode_after_simulated_mid_change_kill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "journal.json"
+            state = {"mode": "internal"}
+            first = GuardedSettings(
+                SettingsJournal(path),
+                {"display_mode": SettingHandler(
+                    lambda: state["mode"],
+                    lambda value: state.update(mode=value) is None,
+                    lambda value: state.update(mode=value) is None,
+                )},
+            )
+            self.assertTrue(first.apply("display_mode", "extend"))
+            self.assertEqual(state["mode"], "extend")
+            restarted = GuardedSettings(
+                SettingsJournal(path),
+                {"display_mode": SettingHandler(
+                    lambda: state["mode"],
+                    lambda value: state.update(mode=value) is None,
+                    lambda value: state.update(mode=value) is None,
+                )},
+            )
+            restarted.restore_all()
+            self.assertEqual(state["mode"], "internal")
+            self.assertFalse(path.exists())
+
+    def test_display_mode_detection_and_documented_switch_arguments(self):
+        self.assertEqual(
+            classify_active_paths([(0, DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL)]),
+            "internal",
+        )
+        self.assertEqual(classify_active_paths([(0, 5)]), "external")
+        self.assertEqual(classify_active_paths([(0, 5), (1, 6)]), "extend")
+        self.assertEqual(classify_active_paths([(0, 5), (0, 6)]), "clone")
+        self.assertIsNone(classify_active_paths([]))
+
+        runner = FakeRunner()
+        self.assertTrue(set_display_mode("extend", runner))
+        self.assertEqual(runner.calls, [["DisplaySwitch.exe", "/extend"]])
+        self.assertFalse(set_display_mode("arbitrary", runner))
+        self.assertEqual(len(runner.calls), 1)
 
     def test_guarded_setting_backs_up_before_apply_and_restores(self):
         with tempfile.TemporaryDirectory() as directory:
