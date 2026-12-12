@@ -38,7 +38,7 @@ jobs:
         run: cmd /c build_exe.bat
       - name: Verify onedir executable layout
         working-directory: server
-        run: if not exist dist\PadRemote\PadRemote.exe exit /b 1
+        run: cmd /c if not exist dist\PadRemote\PadRemote.exe exit /b 1
       - name: Smoke-test packaged command line
         run: server\dist\PadRemote\PadRemote.exe --help
       - uses: actions/upload-artifact@v4
