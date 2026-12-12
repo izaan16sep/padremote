@@ -668,11 +668,9 @@ class StudioWindow(QMainWindow):
             )
             if scene is not None:
                 self._run_scene(scene)
-            else:
-            self._fired_triggers.discard(trigger.id)
         for trigger in self.trigger_engine.triggers:
             if trigger.kind == "time" and trigger.value != now:
-            self._fired_triggers.discard(trigger.id)
+                self._fired_triggers.discard(trigger.id)
         for trigger in (
             item for item in self.trigger_engine.triggers
             if item.kind == "process"
@@ -688,6 +686,8 @@ class StudioWindow(QMainWindow):
                 )
                 if scene is not None:
                     self._run_scene(scene)
+            else:
+                self._fired_triggers.discard(trigger.id)
 
     def closeEvent(self, event) -> None:
         try:
