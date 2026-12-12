@@ -129,6 +129,13 @@ class ControlServer:
             "pc": config.PC_NAME,
             "tcp_port": self.bound_port or self.tcp_port,
             "udp_port": self.udp_port,
+            "move_packets": getattr(
+                getattr(self.udp, "stats", None), "moves", 0
+            ),
+            "jitter_p99_ms": (
+                self.udp.stats.jitter_percentiles()[1]
+                if getattr(self.udp, "stats", None) is not None else 0.0
+            ),
             "lan_ips": self.lan_ips,
             "pairing_active": pairing_active,
             **({"pin": self.pin} if pairing_active else {}),
@@ -188,9 +195,12 @@ class ControlServer:
                 "ok": True, "t": "now", "title": snapshot.title,
                 "artist": snapshot.artist, "status": snapshot.status,
                 "pos": snapshot.position_ms, "dur": snapshot.duration_ms,
-                "vol": snapshot.volume,
+                "vol": snapshot.volume, "track_id": snapshot.track_id,
+                "move_packets": getattr(
+                    getattr(self.udp, "stats", None), "moves", 0
+                ),
             }
-            if snapshot.track_id:
+            if snapshot.track_id and message.get("art") is not False:
                 result["source"] = snapshot.track_id.split("\0", 1)[0]
                 art = await asyncio.get_running_loop().run_in_executor(
                     self._media_executor, self.media_provider.album_art

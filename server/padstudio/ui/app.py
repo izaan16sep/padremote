@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import base64
 import io
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -10,8 +11,9 @@ from PySide6.QtCore import QByteArray, Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QFileDialog, QFormLayout,
-    QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QSlider,
-    QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+    QMessageBox, QPushButton, QSlider, QSpinBox, QStackedWidget, QTabWidget,
+    QVBoxLayout, QWidget,
 )
 
 from ..native.guarded import create_native_settings
@@ -22,6 +24,9 @@ from ..core.settings import SettingsStore
 from ..core.slots import SlotModel
 from ..core.tool_manager import EXECUTABLES, ToolManager
 from ..core.wallpapers import WallpaperLibrary
+from ..core.island_state import PeekController, PointerActivity
+from ..core.media import dominant_accent
+from ..core.productivity import ProductivityStore, Stopwatch, TimerList
 from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
 from padserver import config as server_config
@@ -517,11 +522,20 @@ class IslandWindow(QWidget):
         self.setWindowFlags(flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
-        self.setFixedSize(560, 220)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        self.setFixedSize(240, 64)
         self.client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
         self.settings = SettingsStore(server_config.SETTINGS_PATH)
         self._closed = False
         self._position_settings = None
+        self._expanded = False
+        self._peek_expanded = False
+        self._current_track: str | None = None
+        self._pointer_activity = PointerActivity(server_config.ISLAND_PAD_ACTIVE_S)
+        self._peek = PeekController(server_config.ISLAND_PEEK_S)
+        self._productivity = ProductivityStore(server_config.ISLAND_NOTES_PATH)
+        self._timers = TimerList()
+        self._stopwatch = Stopwatch()
         self.status = StatusLabel(self.client)
         self.status.setStyleSheet(
             "background:#202124;color:white;border-radius:24px;"
@@ -529,7 +543,9 @@ class IslandWindow(QWidget):
         )
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
-        layout.addWidget(QLabel("padremote Island"))
+        self.header = QPushButton("PadRemote · click to open")
+        self.header.clicked.connect(self._toggle_expanded)
+        layout.addWidget(self.header)
         status_page = QWidget()
         status_layout = QVBoxLayout(status_page)
         status_layout.addWidget(self.status)
@@ -550,6 +566,9 @@ class IslandWindow(QWidget):
         self.now_title = QLabel("Nothing playing")
         self.now_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         now_layout.addWidget(self.now_title)
+        self.now_source = QLabel("")
+        self.now_source.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        now_layout.addWidget(self.now_source)
         self.now_seek = QSlider(Qt.Orientation.Horizontal)
         self.now_seek.setRange(0, 0)
         self.now_seek.setTracking(False)
@@ -567,8 +586,62 @@ class IslandWindow(QWidget):
         self.now_volume.setTracking(False)
         self.now_volume.sliderReleased.connect(self._set_volume)
         now_layout.addWidget(self.now_volume)
-        self.widget_page = QLabel("Clock, battery, network, CPU and RAM")
-        self.widget_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.widget_page = QWidget()
+        widget_layout = QVBoxLayout(self.widget_page)
+        self.widget_summary = QLabel("Clock, battery, network, CPU and RAM")
+        self.widget_summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        widget_layout.addWidget(self.widget_summary)
+        timer_row = QHBoxLayout()
+        self.timer_seconds = QSpinBox()
+        self.timer_seconds.setRange(1, 86_400)
+        self.timer_seconds.setValue(60)
+        self.timer_label = QLineEdit("Timer")
+        self.timer_label.setMaxLength(64)
+        add_timer = QPushButton("Start timer")
+        add_timer.clicked.connect(self._add_timer)
+        timer_row.addWidget(self.timer_seconds)
+        timer_row.addWidget(self.timer_label)
+        timer_row.addWidget(add_timer)
+        widget_layout.addLayout(timer_row)
+        stopwatch_row = QHBoxLayout()
+        self.stopwatch_label = QLabel("00:00")
+        stopwatch_button = QPushButton("Start / pause stopwatch")
+        stopwatch_button.clicked.connect(self._toggle_stopwatch)
+        reset_stopwatch = QPushButton("Reset")
+        reset_stopwatch.clicked.connect(self._reset_stopwatch)
+        stopwatch_row.addWidget(self.stopwatch_label)
+        stopwatch_row.addWidget(stopwatch_button)
+        stopwatch_row.addWidget(reset_stopwatch)
+        widget_layout.addLayout(stopwatch_row)
+        self.timer_list = QListWidget()
+        self.timer_list.setMaximumHeight(70)
+        widget_layout.addWidget(self.timer_list)
+        note_row = QHBoxLayout()
+        self.note_entry = QLineEdit()
+        self.note_entry.setMaxLength(2000)
+        self.note_entry.setPlaceholderText("Note")
+        add_note = QPushButton("Add note")
+        add_note.clicked.connect(self._add_note)
+        note_row.addWidget(self.note_entry)
+        note_row.addWidget(add_note)
+        widget_layout.addLayout(note_row)
+        self.note_list = QListWidget()
+        self.note_list.setMaximumHeight(70)
+        widget_layout.addWidget(self.note_list)
+        todo_row = QHBoxLayout()
+        self.todo_entry = QLineEdit()
+        self.todo_entry.setMaxLength(256)
+        self.todo_entry.setPlaceholderText("To-do")
+        add_todo = QPushButton("Add to-do")
+        add_todo.clicked.connect(self._add_todo)
+        todo_row.addWidget(self.todo_entry)
+        todo_row.addWidget(add_todo)
+        widget_layout.addLayout(todo_row)
+        self.todo_list = QListWidget()
+        self.todo_list.setMaximumHeight(70)
+        self.todo_list.itemChanged.connect(self._todo_changed)
+        widget_layout.addWidget(self.todo_list)
+        self._refresh_productivity_lists()
         self.tool_page = QLabel("Tool controls are available from the padstudio window.")
         self.tool_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.settings_page = QLabel("padstudio Island settings")
@@ -583,7 +656,8 @@ class IslandWindow(QWidget):
         ):
             self.pages.addWidget(page)
         layout.addWidget(self.pages)
-        nav = QHBoxLayout()
+        nav_widget = QWidget()
+        nav = QHBoxLayout(nav_widget)
         for label, index in (
             ("Status", 0), ("Pair", 1), ("Now", 2),
             ("Widgets", 3), ("Tools", 4), ("Settings", 5),
@@ -591,18 +665,68 @@ class IslandWindow(QWidget):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, value=index: self._show_page(value))
             nav.addWidget(button)
-        layout.addLayout(nav)
+        layout.addWidget(nav_widget)
+        self.nav_widget = nav_widget
         self.pages.setCurrentIndex(0)
+        self._set_expanded(False)
         self.media_timer = QTimer(self)
         self.media_timer.timeout.connect(self._refresh_media)
-        self.media_timer.start(1000)
+        self.media_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.widget_timer = QTimer(self)
         self.widget_timer.timeout.connect(self._refresh_widgets)
-        self.widget_timer.start(1000)
+        self.widget_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.visibility_timer = QTimer(self)
         self.visibility_timer.timeout.connect(self._sync_visibility)
         self.visibility_timer.start(1000)
+        self.status_timer = QTimer(self)
+        self.status_timer.timeout.connect(self._refresh_status)
+        self.status_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        self._refresh_productivity_lists()
         self._sync_position()
+
+    def _toggle_expanded(self) -> None:
+        self._peek_expanded = False
+        self._set_expanded(not self._expanded)
+
+    def _set_expanded(self, expanded: bool, peek: bool = False) -> None:
+        self._expanded = expanded
+        self._peek_expanded = peek
+        self.pages.setVisible(expanded)
+        self.nav_widget.setVisible(expanded)
+        self.setFixedSize(560 if expanded else 240, 300 if expanded else 64)
+        self.header.setText(
+            "PadRemote · click to close" if expanded
+            else "PadRemote · click to open"
+        )
+        self._sync_position()
+
+    def _show_peek(self) -> None:
+        self.pages.setCurrentIndex(2)
+        self._set_expanded(True, peek=True)
+        QTimer.singleShot(
+            int(server_config.ISLAND_PEEK_S * 1000), self._collapse_peek
+        )
+
+    def _collapse_peek(self) -> None:
+        if self._peek_expanded and self._peek.active(
+            time.monotonic(), self._pointer_activity.is_active(time.monotonic())
+        ):
+            QTimer.singleShot(250, self._collapse_peek)
+            return
+        if self._peek_expanded:
+            self._set_expanded(False)
+
+    def _refresh_status(self) -> None:
+        self.status.refresh()
+        self.header.setText(
+            f"{self.status.text()} · click to "
+            f"{'close' if self._expanded else 'open'}"
+        )
+        try:
+            response = self.client.request({"t": "now", "art": False})
+        except (OSError, ValueError):
+            return
+        self._observe_track(response)
 
     def _show_page(self, index: int) -> None:
         if self.pages.currentIndex() == 1 and index != 1:
@@ -648,9 +772,14 @@ class IslandWindow(QWidget):
             return
         try:
             response = self.client.request({"t": "now"})
+            self._observe_track(response)
             title = response.get("title", "")
             artist = response.get("artist", "")
             self.now_title.setText(f"{title}\n{artist}".strip() or "Nothing playing")
+            source = response.get("source")
+            self.now_source.setText(
+                source.rsplit(".", 1)[-1] if isinstance(source, str) else ""
+            )
             duration = response.get("dur")
             position = response.get("pos")
             if (isinstance(duration, int) and not isinstance(duration, bool)
@@ -673,13 +802,26 @@ class IslandWindow(QWidget):
             if isinstance(art, str):
                 pixmap = QPixmap()
                 try:
-                    pixmap.loadFromData(base64.b64decode(art, validate=True))
+                    art_bytes = base64.b64decode(art, validate=True)
+                    if len(art_bytes) > 30_720:
+                        art_bytes = b""
+                    pixmap.loadFromData(art_bytes)
                 except (ValueError, TypeError):
+                    art_bytes = b""
                     pixmap = QPixmap()
                 if not pixmap.isNull():
                     self.now_art.setPixmap(
                         pixmap.scaled(72, 72, Qt.AspectRatioMode.KeepAspectRatio)
                     )
+                    accent = dominant_accent(art_bytes)
+                    if accent:
+                        self.now_art.setStyleSheet(
+                            f"border: 2px solid {accent}; border-radius: 8px;"
+                        )
+                else:
+                    self.now_art.setStyleSheet("")
+            else:
+                self.now_art.setStyleSheet("")
         except (OSError, ValueError):
             self.now_title.setText("Media unavailable")
 
@@ -706,22 +848,96 @@ class IslandWindow(QWidget):
         self.now_title.setText("Volume control unavailable")
 
     def _refresh_widgets(self) -> None:
-        if self.pages.currentIndex() != 3:
+        if self.pages.currentIndex() == 3:
+            try:
+                response = self.client.request({"t": "widgets"})
+                if response.get("ok"):
+                    self.widget_summary.setText(
+                        f"{datetime.now().strftime('%a %b %d  %H:%M:%S')}  |  "
+                        f"CPU {response.get('cpu', '--')}%  "
+                        f"RAM {response.get('ram', '--')}%  "
+                        f"GPU {response.get('gpu', '--')}%  "
+                        f"Battery {response.get('battery', '--')}%  "
+                        f"Network "
+                        f"{'online' if response.get('network') is True else 'offline' if response.get('network') is False else '--'}"
+                    )
+            except (OSError, ValueError):
+                self.widget_summary.setText("Widgets unavailable")
+        now = time.monotonic()
+        finished = self._timers.pop_finished(now)
+        if finished:
+            self._refresh_productivity_lists()
+            if self._peek.start(
+                now, self._pointer_activity.is_active(now)
+            ):
+                self._show_peek()
+        self._update_stopwatch_label()
+        self.timer_list.clear()
+        for label, remaining in self._timers.remaining(now):
+            self.timer_list.addItem(f"{label}: {remaining}s")
+
+    def _add_timer(self) -> None:
+        self._timers.add(self.timer_seconds.value(), self.timer_label.text())
+        self._refresh_widgets()
+
+    def _add_note(self) -> None:
+        if self._productivity.add_note(self.note_entry.text()):
+            self.note_entry.clear()
+            self._refresh_productivity_lists()
+
+    def _add_todo(self) -> None:
+        if self._productivity.add_todo(self.todo_entry.text()):
+            self.todo_entry.clear()
+            self._refresh_productivity_lists()
+
+    def _refresh_productivity_lists(self) -> None:
+        self.note_list.clear()
+        self.note_list.addItems(self._productivity.notes)
+        self.todo_list.blockSignals(True)
+        self.todo_list.clear()
+        for todo in self._productivity.todos:
+            item = QListWidgetItem(todo["text"])
+            item.setData(Qt.ItemDataRole.UserRole, todo["id"])
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if todo["done"] else Qt.CheckState.Unchecked
+            )
+            self.todo_list.addItem(item)
+        self.todo_list.blockSignals(False)
+
+    def _toggle_stopwatch(self) -> None:
+        if self._stopwatch.is_running:
+            self._stopwatch.pause()
+        else:
+            self._stopwatch.start()
+        self._update_stopwatch_label()
+
+    def _reset_stopwatch(self) -> None:
+        self._stopwatch.reset()
+        self._update_stopwatch_label()
+
+    def _update_stopwatch_label(self) -> None:
+        elapsed = int(self._stopwatch.elapsed())
+        minutes, seconds = divmod(elapsed, 60)
+        self.stopwatch_label.setText(f"{minutes:02d}:{seconds:02d}")
+
+    def _observe_track(self, response: dict) -> None:
+        now = time.monotonic()
+        self._pointer_activity.observe(response.get("move_packets"), now)
+        track_id = response.get("track_id")
+        if not isinstance(track_id, str):
             return
-        try:
-            response = self.client.request({"t": "widgets"})
-            if response.get("ok"):
-                self.widget_page.setText(
-                    f"{datetime.now().strftime('%a %b %d  %H:%M:%S')}  |  "
-                    f"CPU {response.get('cpu', '--')}%  "
-                    f"RAM {response.get('ram', '--')}%  "
-                    f"GPU {response.get('gpu', '--')}%  "
-                    f"Battery {response.get('battery', '--')}%  "
-                    f"Network "
-                    f"{'online' if response.get('network') is True else 'offline' if response.get('network') is False else '--'}"
-                )
-        except (OSError, ValueError):
-            self.widget_page.setText("Widgets unavailable")
+        if self._current_track is not None and track_id != self._current_track:
+            if self._peek.start(now, self._pointer_activity.is_active(now)):
+                self._show_peek()
+        self._current_track = track_id
+
+    def _todo_changed(self, item: QListWidgetItem) -> None:
+        todo_id = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(todo_id, str):
+            self._productivity.set_todo_done(
+                todo_id, item.checkState() == Qt.CheckState.Checked
+            )
 
     def _media(self, action: str) -> None:
         try:

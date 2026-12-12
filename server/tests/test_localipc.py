@@ -81,6 +81,8 @@ class LocalControlTests(unittest.IsolatedAsyncioTestCase):
         result = await self.server.handle_local_request({"t": "now"})
         self.assertEqual(result["title"], "")
         self.assertEqual(result["status"], "stopped")
+        self.assertIn("track_id", result)
+        self.assertEqual(result["move_packets"], 0)
         self.assertNotIn("art", result)
 
     async def test_studio_can_set_explicit_mute_state(self):
