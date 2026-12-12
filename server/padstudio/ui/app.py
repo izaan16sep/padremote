@@ -27,10 +27,18 @@ from ..core.wallpapers import WallpaperLibrary
 from ..core.island_state import PeekController, PointerActivity
 from ..core.media import dominant_accent
 from ..core.productivity import ProductivityStore, Stopwatch, TimerList
+from ..core.clipboard import ClipboardHistory
+from ..core.launcher import Launcher
+from ..core.shelf import FileShelf
 from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
+from padserver.apps import AppCatalog
 from padserver import config as server_config
-from ..winapi import window_layouts
+from ..winapi import launcher as launcher_api, window_layouts
+from ..winapi.clipboard import read_text as read_clipboard_text
+from ..winapi.notifications import (
+    island_notification_verdict, quick_controls_verdict,
+)
 
 
 class StatusLabel(QLabel):
@@ -219,11 +227,19 @@ class StudioWindow(QMainWindow):
                 settings, "clipboard_sync_enabled", value
             )
         )
+        clipboard_history = QCheckBox()
+        clipboard_history.setChecked(settings.get("clipboard_history_enabled") is True)
+        clipboard_history.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "clipboard_history_enabled", value
+            )
+        )
         settings_form.addRow("Island enabled", enabled)
         settings_form.addRow("Position", position)
         settings_form.addRow("Open on", open_on)
         settings_form.addRow("Hide in full screen", hide_fullscreen)
         settings_form.addRow("Allow clipboard text sync to phone", clipboard_sync)
+        settings_form.addRow("Clipboard history (memory only)", clipboard_history)
         tabs.addTab(settings_page, "Settings")
         self.setCentralWidget(tabs)
         self.desk_timer = QTimer(self)
@@ -534,8 +550,16 @@ class IslandWindow(QWidget):
         self._pointer_activity = PointerActivity(server_config.ISLAND_PAD_ACTIVE_S)
         self._peek = PeekController(server_config.ISLAND_PEEK_S)
         self._productivity = ProductivityStore(server_config.ISLAND_NOTES_PATH)
+        self._shelf = FileShelf(server_config.ISLAND_SHELF_PATH)
+        self._clipboard_history = ClipboardHistory(
+            enabled=self.settings.get("clipboard_history_enabled") is True,
+            max_items=server_config.CLIP_MAX_ITEMS,
+            max_chars=server_config.CLIP_MAX_CHARS,
+        )
         self._timers = TimerList()
         self._stopwatch = Stopwatch()
+        self._launcher = Launcher()
+        self._apps = AppCatalog()
         self.status = StatusLabel(self.client)
         self.status.setStyleSheet(
             "background:#202124;color:white;border-radius:24px;"
@@ -642,8 +666,55 @@ class IslandWindow(QWidget):
         self.todo_list.itemChanged.connect(self._todo_changed)
         widget_layout.addWidget(self.todo_list)
         self._refresh_productivity_lists()
+        calculator_row = QHBoxLayout()
+        self.calculator_entry = QLineEdit()
+        self.calculator_entry.setPlaceholderText("Calculator")
+        calculate = QPushButton("Calculate")
+        calculate.clicked.connect(self._calculate)
+        calculator_row.addWidget(self.calculator_entry)
+        calculator_row.addWidget(calculate)
+        widget_layout.addLayout(calculator_row)
+        self.calculator_result = QLabel("")
+        widget_layout.addWidget(self.calculator_result)
         self.tool_page = QLabel("Tool controls are available from the padstudio window.")
         self.tool_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.clipboard_page = QWidget()
+        clipboard_layout = QVBoxLayout(self.clipboard_page)
+        self.notification_verdict = QLabel(
+            island_notification_verdict() + "\n" + quick_controls_verdict()
+        )
+        self.notification_verdict.setWordWrap(True)
+        clipboard_layout.addWidget(self.notification_verdict)
+        self.clipboard_list = QListWidget()
+        clipboard_layout.addWidget(self.clipboard_list)
+        clipboard_buttons = QHBoxLayout()
+        copy_clipboard = QPushButton("Copy selected")
+        copy_clipboard.clicked.connect(self._copy_clipboard_item)
+        clear_clipboard = QPushButton("Clear history")
+        clear_clipboard.clicked.connect(self._clear_clipboard)
+        clipboard_buttons.addWidget(copy_clipboard)
+        clipboard_buttons.addWidget(clear_clipboard)
+        clipboard_layout.addLayout(clipboard_buttons)
+        self.shelf_list = QListWidget()
+        clipboard_layout.addWidget(self.shelf_list)
+        shelf_buttons = QHBoxLayout()
+        add_shelf = QPushButton("Add files")
+        add_shelf.clicked.connect(self._add_shelf_files)
+        open_shelf = QPushButton("Open selected file")
+        open_shelf.clicked.connect(self._open_shelf_file)
+        remove_shelf = QPushButton("Remove selected")
+        remove_shelf.clicked.connect(self._remove_shelf_file)
+        shelf_buttons.addWidget(add_shelf)
+        shelf_buttons.addWidget(open_shelf)
+        shelf_buttons.addWidget(remove_shelf)
+        clipboard_layout.addLayout(shelf_buttons)
+        self.launcher_entry = QLineEdit()
+        self.launcher_entry.setPlaceholderText("Search configured apps or calculate")
+        self.launcher_entry.textChanged.connect(self._search_apps)
+        clipboard_layout.addWidget(self.launcher_entry)
+        self.launcher_list = QListWidget()
+        self.launcher_list.itemDoubleClicked.connect(self._launch_app_item)
+        clipboard_layout.addWidget(self.launcher_list)
         self.settings_page = QLabel("padstudio Island settings")
         self.settings_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
         for page in (
@@ -652,6 +723,7 @@ class IslandWindow(QWidget):
             self.now_page,
             self.widget_page,
             self.tool_page,
+            self.clipboard_page,
             self.settings_page,
         ):
             self.pages.addWidget(page)
@@ -660,7 +732,7 @@ class IslandWindow(QWidget):
         nav = QHBoxLayout(nav_widget)
         for label, index in (
             ("Status", 0), ("Pair", 1), ("Now", 2),
-            ("Widgets", 3), ("Tools", 4), ("Settings", 5),
+            ("Widgets", 3), ("Tools", 4), ("More", 5), ("Settings", 6),
         ):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, value=index: self._show_page(value))
@@ -682,6 +754,10 @@ class IslandWindow(QWidget):
         self.status_timer.timeout.connect(self._refresh_status)
         self.status_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self._refresh_productivity_lists()
+        self._refresh_shelf()
+        self.clipboard_timer = QTimer(self)
+        self.clipboard_timer.timeout.connect(self._poll_clipboard)
+        self.clipboard_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self._sync_position()
 
     def _toggle_expanded(self) -> None:
@@ -693,7 +769,11 @@ class IslandWindow(QWidget):
         self._peek_expanded = peek
         self.pages.setVisible(expanded)
         self.nav_widget.setVisible(expanded)
-        self.setFixedSize(560 if expanded else 240, 300 if expanded else 64)
+        height = (
+            640 if expanded and self.pages.currentIndex() in {3, 5}
+            else 300 if expanded else 64
+        )
+        self.setFixedSize(560 if expanded else 240, height)
         self.header.setText(
             "PadRemote · click to close" if expanded
             else "PadRemote · click to open"
@@ -735,6 +815,8 @@ class IslandWindow(QWidget):
             except (OSError, ValueError):
                 pass
         self.pages.setCurrentIndex(index)
+        if self._expanded:
+            self._set_expanded(True)
         if index == 1:
             self._open_pairing()
         elif index == 2:
@@ -904,6 +986,106 @@ class IslandWindow(QWidget):
             )
             self.todo_list.addItem(item)
         self.todo_list.blockSignals(False)
+
+    def _set_clipboard_history(self, enabled: bool) -> None:
+        self._clipboard_history.enabled = enabled
+        self.settings.set("clipboard_history_enabled", enabled)
+        self.settings.save()
+        if not enabled:
+            self._clipboard_history.clear()
+        self._refresh_clipboard_list()
+
+    def _poll_clipboard(self) -> None:
+        enabled = self.settings.get("clipboard_history_enabled") is True
+        if self._clipboard_history.enabled != enabled:
+            self._clipboard_history.enabled = enabled
+            if not enabled:
+                self._clipboard_history.clear()
+                self._refresh_clipboard_list()
+        if not enabled:
+            return
+        try:
+            text = read_clipboard_text(server_config.CLIP_MAX_CHARS)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.clipboard_list.setToolTip(f"Clipboard history unavailable: {exc}")
+            return
+        if text is not None and self._clipboard_history.add(text):
+            self._refresh_clipboard_list()
+
+    def _refresh_clipboard_list(self) -> None:
+        self.clipboard_list.clear()
+        self.clipboard_list.addItems(self._clipboard_history.items)
+
+    def _clear_clipboard(self) -> None:
+        self._clipboard_history.clear()
+        self._refresh_clipboard_list()
+
+    def _copy_clipboard_item(self) -> None:
+        item = self.clipboard_list.currentItem()
+        if item is None:
+            return
+        try:
+            QApplication.clipboard().setText(item.text())
+        except RuntimeError as exc:
+            self.clipboard_list.setToolTip(f"Clipboard unavailable: {exc}")
+
+    def _add_shelf_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Add files to Shelf")
+        for path in paths:
+            self._shelf.add(path)
+        self._refresh_shelf()
+
+    def _refresh_shelf(self) -> None:
+        self.shelf_list.clear()
+        self.shelf_list.addItems(self._shelf.paths)
+
+    def _open_shelf_file(self) -> None:
+        item = self.shelf_list.currentItem()
+        if item is None:
+            return
+        if not launcher_api.open_path(item.text()):
+            self.shelf_list.setToolTip("File is unavailable or could not be opened.")
+
+    def _remove_shelf_file(self) -> None:
+        item = self.shelf_list.currentItem()
+        if item is not None:
+            self._shelf.remove(item.text())
+            self._refresh_shelf()
+
+    def _search_apps(self, query: str) -> None:
+        self.launcher_list.clear()
+        entries = self._apps.list_apps()
+        targets = {
+            entry["name"]: f"app:{entry['id']}"
+            for entry in entries
+        }
+        targets.update(self._launcher.start_menu_shortcuts())
+        for name, app_id in self._launcher.search(query, targets):
+            item = QListWidgetItem(name)
+            item.setData(Qt.ItemDataRole.UserRole, app_id)
+            self.launcher_list.addItem(item)
+        result = self._launcher.calculate(query)
+        if result is not None:
+            item = QListWidgetItem(f"{query} = {result}")
+            item.setData(Qt.ItemDataRole.UserRole, None)
+            self.launcher_list.addItem(item)
+
+    def _launch_app_item(self, item: QListWidgetItem) -> None:
+        target = item.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(target, str):
+            return
+        if target.startswith("app:"):
+            succeeded = self._apps.launch(target[4:])
+        else:
+            succeeded = launcher_api.open_path(target)
+        if not succeeded:
+            self.launcher_list.setToolTip("The configured app could not be opened.")
+
+    def _calculate(self) -> None:
+        result = self._launcher.calculate(self.calculator_entry.text())
+        self.calculator_result.setText(
+            str(result) if result is not None else "Invalid calculation"
+        )
 
     def _toggle_stopwatch(self) -> None:
         if self._stopwatch.is_running:

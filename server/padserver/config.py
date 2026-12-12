@@ -29,6 +29,7 @@ MACROS_PATH = DATA_DIR / "macros.json"
 WALLPAPERS_PATH = DATA_DIR / "wallpapers"
 WINDOW_LAYOUT_PATH = DATA_DIR / "window_layout.json"
 ISLAND_NOTES_PATH = DATA_DIR / "island" / "notes.json"
+ISLAND_SHELF_PATH = DATA_DIR / "island" / "shelf.json"
 
 LOG_MAX_BYTES = 1_000_000
 LOG_BACKUPS = 3
@@ -117,6 +118,8 @@ DESK_THUMB_SOURCE_MAX_BYTES = 20 * 1024 * 1024
 ISLAND_PAD_ACTIVE_S = 2.0
 ISLAND_PEEK_S = 3.0
 ISLAND_IDLE_TICK_S = 1.0
+CLIP_MAX_ITEMS = 25
+CLIP_MAX_CHARS = 2000
 
 # --- Debug overlay output (Section 8, Section 11) ---
 DEBUG_INTERVAL_S = 1.0

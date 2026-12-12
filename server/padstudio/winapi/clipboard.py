@@ -5,6 +5,39 @@ import sys
 
 
 CF_UNICODETEXT = 13
+SENSITIVE_CLIPBOARD_FORMATS = (
+    "ExcludeClipboardContentFromMonitorProcessing",
+    "CanIncludeInClipboardHistory",
+)
+
+
+def clipboard_is_sensitive(user32, kernel32) -> bool:
+    """Skip password-manager items marked to stay out of Windows clipboard history."""
+    user32.RegisterClipboardFormatW.argtypes = (ctypes.c_wchar_p,)
+    user32.RegisterClipboardFormatW.restype = ctypes.c_uint
+    user32.IsClipboardFormatAvailable.argtypes = (ctypes.c_uint,)
+    user32.IsClipboardFormatAvailable.restype = ctypes.c_int
+    for name in SENSITIVE_CLIPBOARD_FORMATS:
+        clipboard_format = user32.RegisterClipboardFormatW(name)
+        if not clipboard_format or not user32.IsClipboardFormatAvailable(clipboard_format):
+            continue
+        if name == "ExcludeClipboardContentFromMonitorProcessing":
+            return True
+        handle = user32.GetClipboardData(clipboard_format)
+        if not handle:
+            return True
+        address = kernel32.GlobalLock(handle)
+        if not address:
+            return True
+        try:
+            if kernel32.GlobalSize(handle) < ctypes.sizeof(ctypes.c_uint32):
+                return True
+            value = ctypes.c_uint32.from_address(address).value
+            if value == 0:
+                return True
+        finally:
+            kernel32.GlobalUnlock(handle)
+    return False
 
 
 def read_text(max_chars: int) -> str | None:
@@ -32,6 +65,8 @@ def read_text(max_chars: int) -> str | None:
         return None
     handle = None
     try:
+        if clipboard_is_sensitive(user32, kernel32):
+            return None
         handle = user32.GetClipboardData(CF_UNICODETEXT)
         if not handle:
             return None

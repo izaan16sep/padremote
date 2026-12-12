@@ -4,10 +4,17 @@ import tempfile
 import unittest
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from padstudio.core.island_state import PeekController, PointerActivity
+from padstudio.core.launcher import Launcher
 from padstudio.core.media import dominant_accent
 from padstudio.core.productivity import ProductivityStore, Stopwatch, TimerList
+from padstudio.winapi import launcher as launcher_api
+from padstudio.winapi.clipboard import clipboard_is_sensitive
+from padstudio.winapi.notifications import (
+    island_notification_verdict, current_package_identity,
+)
 
 try:
     from PIL import Image
@@ -74,3 +81,54 @@ class ProductivityTests(unittest.TestCase):
             self.assertEqual(loaded.notes, ["note"])
             self.assertEqual(loaded.todos[0]["text"], "task")
             self.assertTrue(loaded.todos[0]["done"])
+
+
+class FakeFunction:
+    def __init__(self, function) -> None:
+        self.function = function
+
+    def __call__(self, *args):
+        return self.function(*args)
+
+
+class WindowsWrapperTests(unittest.TestCase):
+    def test_clipboard_marker_excludes_sensitive_text(self):
+        user32 = type("FakeUser32", (), {})()
+        user32.RegisterClipboardFormatW = FakeFunction(lambda name: 7)
+        user32.IsClipboardFormatAvailable = FakeFunction(lambda value: 1)
+        user32.GetClipboardData = FakeFunction(
+            lambda value: self.fail("exclude marker needs no payload read")
+        )
+        self.assertTrue(clipboard_is_sensitive(user32, object()))
+
+    def test_notification_poc_reports_unavailable_without_package_identity(self):
+        kernel32 = type("FakeKernel32", (), {})()
+        kernel32.GetCurrentPackageFullName = FakeFunction(lambda length, name: 15700)
+        self.assertIsNone(current_package_identity(kernel32))
+        self.assertIn(
+            "unpackaged build",
+            island_notification_verdict(kernel32),
+        )
+
+    def test_start_menu_search_is_bounded_to_shortcuts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shortcut = root / "Notepad.lnk"
+            shortcut.touch()
+            (root / "Ignore.txt").touch()
+            self.assertEqual(
+                Launcher().start_menu_shortcuts((root,)),
+                {"Notepad": str(shortcut)},
+            )
+
+    def test_shelf_path_opening_uses_windows_wrapper(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "shelf.txt"
+            path.touch()
+            startfile = FakeFunction(lambda target: None)
+            with (
+                patch.object(launcher_api.sys, "platform", "win32"),
+                patch.object(launcher_api.os, "startfile", startfile, create=True),
+            ):
+                self.assertTrue(launcher_api.open_path(str(path)))
+            self.assertEqual(startfile.function.__name__, "<lambda>")

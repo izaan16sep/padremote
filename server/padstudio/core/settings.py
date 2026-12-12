@@ -14,6 +14,7 @@ DEFAULTS = {
     "island_peek_s": 3,
     "island_hide_fullscreen": True,
     "clipboard_sync_enabled": False,
+    "clipboard_history_enabled": False,
     "lyrics_enabled": False,
     "weather_enabled": False,
     "update_check_enabled": False,

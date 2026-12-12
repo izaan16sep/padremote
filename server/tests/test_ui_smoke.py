@@ -53,6 +53,11 @@ class StudioUiSmokeTests(unittest.TestCase):
                     config, "ISLAND_NOTES_PATH",
                     Path(directory) / "island" / "notes.json",
                 ),
+                patch.object(
+                    config, "ISLAND_SHELF_PATH",
+                    Path(directory) / "island" / "shelf.json",
+                ),
+                patch.object(config, "APPS_PATH", Path(directory) / "apps.json"),
             ):
                 window = IslandWindow()
                 self.assertFalse(window._expanded)
@@ -76,6 +81,11 @@ class StudioUiSmokeTests(unittest.TestCase):
                     Path(directory) / "island" / "notes.json",
                 ),
                 patch.object(
+                    config, "ISLAND_SHELF_PATH",
+                    Path(directory) / "island" / "shelf.json",
+                ),
+                patch.object(config, "APPS_PATH", Path(directory) / "apps.json"),
+                patch.object(
                     config, "STUDIO_TOKEN_PATH", Path(directory) / "studio.token",
                 ),
             ):
@@ -84,7 +94,13 @@ class StudioUiSmokeTests(unittest.TestCase):
                 self.app.processEvents()
                 time.sleep(2)
                 self.app.processEvents()
-                cpu_percent = psutil.Process().cpu_percent(interval=5)
+                process = psutil.Process()
+                process.cpu_percent(None)
+                started = time.monotonic()
+                while time.monotonic() - started < 5:
+                    self.app.processEvents()
+                    time.sleep(0.01)
+                cpu_percent = process.cpu_percent(None)
                 window.close()
         self.assertLess(cpu_percent, 1.0)
 
