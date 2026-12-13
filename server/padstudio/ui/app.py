@@ -1086,15 +1086,17 @@ class IslandWindow(QWidget):
         self._set_expanded(False)
         self.media_timer = QTimer(self)
         self.media_timer.timeout.connect(self._refresh_media)
+        self.media_timer.setInterval(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.widget_timer = QTimer(self)
         self.widget_timer.timeout.connect(self._refresh_widgets)
-        self.widget_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        self.widget_timer.setInterval(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.visibility_timer = QTimer(self)
         self.visibility_timer.timeout.connect(self._sync_visibility)
         self.visibility_timer.start(1000)
         self.status_timer = QTimer(self)
         self.status_timer.timeout.connect(self._refresh_status)
-        self.status_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        self.status_timer.setInterval(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        self._sync_polling_timers()
         self._refresh_productivity_lists()
         self._refresh_shelf()
         self._sync_position()
@@ -1125,6 +1127,7 @@ class IslandWindow(QWidget):
         self._peek_expanded = peek
         self.pages.setVisible(expanded)
         self.nav_widget.setVisible(expanded)
+        self._sync_polling_timers()
         height = (
             640 if expanded and self.pages.currentIndex() in {3, 5}
             else 420 if expanded and self.pages.currentIndex() == 2
@@ -1136,6 +1139,31 @@ class IslandWindow(QWidget):
             else "PadRemote · click to open"
         )
         self._sync_position()
+
+    def _sync_polling_timers(self) -> None:
+        interval = int(server_config.ISLAND_IDLE_TICK_S * 1000)
+        if not getattr(self, "_expanded", False):
+            for timer_name in ("status_timer", "widget_timer", "media_timer"):
+                timer = getattr(self, timer_name, None)
+                if timer is not None:
+                    timer.stop()
+            return
+        status_timer = getattr(self, "status_timer", None)
+        widget_timer = getattr(self, "widget_timer", None)
+        media_timer = getattr(self, "media_timer", None)
+        if status_timer is None or widget_timer is None or media_timer is None:
+            return
+        status_timer.start(interval)
+        index = self.pages.currentIndex()
+        if index == 2:
+            media_timer.start(interval)
+        else:
+            media_timer.stop()
+        if index == 3:
+            widget_timer.start(interval)
+            self._refresh_widgets()
+        else:
+            widget_timer.stop()
 
     def _show_peek(self) -> None:
         self.pages.setCurrentIndex(2)
@@ -1176,10 +1204,7 @@ class IslandWindow(QWidget):
         self.pages.setCurrentIndex(index)
         if self._expanded:
             self._set_expanded(True)
-        if index == 2:
-            self.media_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
-        else:
-            self.media_timer.stop()
+        self._sync_polling_timers()
         if index == 1:
             self._open_pairing()
         elif index == 2:
