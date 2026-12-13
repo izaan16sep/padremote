@@ -2,13 +2,13 @@
 
 ## Status
 
-M27 code is complete on `redesign-m27`. The local suite and harness pass; push, GitHub Actions `build` and `windows-server`, manual acceptance, and later-milestone gates remain pending. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27 code is complete and CI-green on `redesign-m27`. The local suite and harness pass, and GitHub Actions `build` and `windows-server` passed on the pushed branch. Manual acceptance and later-milestone gates remain pending. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
 
 ## Milestones
 
 | Milestone | Status | Notes |
 | --- | --- | --- |
-| M27 | In progress | Launcher dispatch and the temporary opaque Island surface are characterized; review harness and CI gate are in progress. |
+| M27 | CI-green | Launcher dispatch and the temporary opaque Island surface are characterized; review harness and CI gate pass. Manual acceptance remains pending. |
 | M28 | Not started | Wait for M27 tests, harness, both CI jobs and draft PR details. |
 | M29 | Not started | Stacked after M28's gate. |
 | M30 | Not started | Stacked after M29's gate. |

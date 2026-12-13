@@ -39,7 +39,7 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M24 | Secure-v2 extras are implemented: per-app volume/output, Wake-on-LAN, monitor helpers, opt-in text-only clipboard sync, allowlisted key-combo macros and window layouts; Android GitHub Actions and phone/PC acceptance remain |
 | M25 | Code complete, waiting for CI and manual PC check. Packaging switched to onedir, Inno Setup source includes optional autostart/elevated tasks and diagnostics/update-gate UI; clean removal and fresh-user install remain manual |
 | M26 | Code complete, waiting for CI and manual PC check. README includes Studio/Island use, compatibility, online lookup policy and pointer-target regression checklist; compatibility and pointer acceptance remain manual |
-| M27 | Code complete on redesign-m27, waiting for pushed CI and manual check. Temporary opaque Island hotfix, launcher/argument/tray fixes, redesign inventory and characterization coverage, and the offscreen review harness are implemented; review images are committed locally and CI/manual acceptance remain pending |
+| M27 | CI-green on redesign-m27, waiting for manual check. Temporary opaque Island hotfix, launcher/argument/tray fixes, redesign inventory and characterization coverage, and the offscreen review harness are implemented; review images are committed and both GitHub Actions jobs are green. Real-PC/real-phone acceptance remains pending |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 
