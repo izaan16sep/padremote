@@ -10,6 +10,7 @@ M27 code is complete and CI-green on `redesign-m27`. M28 is CI-green on `redesig
 | --- | --- | --- |
 | M27 | CI-green | Launcher dispatch and the temporary opaque Island surface are characterized; review harness and CI gate pass. Manual acceptance remains pending. |
 | M28 | CI-green | Theme engine, eight built-in looks, migration and pure tests are implemented; review swatches and both CI jobs pass. Manual acceptance remains pending. |
+| M29 | In progress | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; review kit sheet, push and CI gate are pending. |
 | M29 | Not started | Stacked after M28's gate. |
 | M30 | Not started | Stacked after M29's gate. |
 | M31 | Not started | Stacked after M30's gate. |

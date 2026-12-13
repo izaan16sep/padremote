@@ -16,6 +16,9 @@ from padstudio.review.render import render_review
 from padstudio.review.selftest import run_selftest
 from padstudio.review.sheets import write_contact_sheet
 from padstudio.review.swatches import make_swatches
+from PySide6.QtWidgets import (
+    QApplication, QVBoxLayout, QWidget,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -37,8 +40,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.only == "swatches":
         make_swatches().save(args.out / "swatches.png", optimize=True)
         report = {"checks": {}, "images": [str(args.out / "swatches.png")]}
-    elif args.only in {"looks", "kit"}:
-        parser.error(f"{args.only} review pages are added in a later redesign milestone")
+    elif args.only == "kit":
+        app = QApplication.instance() or QApplication([])
+        window = _build_kit_gallery()
+        window.show()
+        app.processEvents()
+        report = {"checks": {}, "images": [], "scales": args.scales}
+        image_path = args.out / "kit.png"
+        from PySide6.QtGui import QImage
+        data = window.grab().toImage()
+        data.save(str(image_path), "PNG")
+        report["images"].append(str(image_path))
     elif args.worker_scale is not None:
         report = render_review(args.out, [args.worker_scale], args.only)
     else:
@@ -112,6 +124,40 @@ def _render_scales(args: argparse.Namespace) -> dict:
                 )
                 report["images"].append(str(output_path))
     return report
+
+
+def _build_kit_gallery() -> QWidget:
+    from padstudio.ui.kit.button import Button
+    from padstudio.ui.kit.card import Card
+    from padstudio.ui.kit.empty_state import EmptyState
+    from padstudio.ui.kit.nav_item import NavItem
+    from padstudio.ui.kit.page_header import PageHeader
+    from padstudio.ui.kit.pill import Pill
+    from padstudio.ui.kit.segmented import SegmentedControl
+    from padstudio.ui.kit.settings_row import SettingsRow
+    from padstudio.ui.kit.slider import Slider
+    from padstudio.ui.kit.swatch_row import SwatchRow
+    from padstudio.ui.kit.toggle import Toggle
+    from padstudio.ui.kit.toast import Toast
+
+    window = QWidget()
+    window.setWindowTitle("PadRemote kit gallery")
+    window.resize(900, 600)
+    layout = QVBoxLayout(window)
+    layout.addWidget(PageHeader("Kit gallery", "Midnight and Paper preview"))
+    layout.addWidget(Pill("Phone connected"))
+    row = SettingsRow("Segmented", "Normal, hover and disabled states")
+    row.layout().addWidget(SegmentedControl(["Solid", "Glass", "Acrylic"]))
+    layout.addWidget(row)
+    layout.addWidget(SwatchRow(["#f0c264", "#7fb8f5", "#6fd6a8", "#f19ab5"]))
+    layout.addWidget(Slider())
+    layout.addWidget(Toggle("Reduced motion"))
+    layout.addWidget(Button("Primary", "primary"))
+    layout.addWidget(NavItem("Home", "house"))
+    layout.addWidget(Card())
+    layout.addWidget(EmptyState("Nothing here", "This is a demo empty state"))
+    layout.addWidget(Toast("Look changed"))
+    return window
 
 
 if __name__ == "__main__":
