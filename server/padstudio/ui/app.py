@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, Qt, QTimer
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QFileDialog, QFormLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
@@ -871,6 +871,8 @@ class IslandWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        # REPLACED IN M32: the token-based IslandSurface owns this paint.
+        self.setPalette(self._temporary_island_palette())
         self.setFixedSize(240, 64)
         self.client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
         self.settings = SettingsStore(server_config.SETTINGS_PATH)
@@ -893,6 +895,7 @@ class IslandWindow(QWidget):
         self._launcher = Launcher()
         self._apps = AppCatalog()
         self.status = StatusLabel(self.client, auto_refresh=False)
+        # REPLACED IN M32: legacy status styling before design tokens.
         self.status.setStyleSheet(
             "background:#202124;color:white;border-radius:24px;"
             "padding:16px;font-size:18px;"
@@ -1096,6 +1099,23 @@ class IslandWindow(QWidget):
         self._refresh_shelf()
         self._sync_position()
 
+    @staticmethod
+    def _temporary_island_palette():
+        palette = QApplication.palette()
+        palette.setColor(palette.ColorRole.Window, QColor("#0d1012"))  # REPLACED IN M32
+        palette.setColor(palette.ColorRole.WindowText, QColor("#e8eaf0"))  # REPLACED IN M32
+        return palette
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        # REPLACED IN M32: solid interim surface; shape matches the window bounds.
+        path = QPainterPath()
+        path.addRoundedRect(self.rect(), 28, 28)
+        painter.fillPath(path, QColor("#0d1012"))
+        painter.end()
+
     def _toggle_expanded(self) -> None:
         self._peek_expanded = False
         self._set_expanded(not self._expanded)
@@ -1107,6 +1127,7 @@ class IslandWindow(QWidget):
         self.nav_widget.setVisible(expanded)
         height = (
             640 if expanded and self.pages.currentIndex() in {3, 5}
+            else 420 if expanded and self.pages.currentIndex() == 2
             else 300 if expanded else 64
         )
         self.setFixedSize(560 if expanded else 240, height)

@@ -21,6 +21,20 @@ from . import config, pairing, qrwindow
 log = logging.getLogger(__name__)
 
 
+def studio_command_line(
+    *, island: bool = False, frozen: bool | None = None,
+    executable: str | None = None,
+) -> list[str]:
+    is_frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    program = executable or sys.executable
+    if is_frozen:
+        return [program, "--island" if island else "--studio"]
+    arguments = [program, "-m", "padstudio"]
+    if island:
+        arguments.append("--island")
+    return arguments
+
+
 @dataclass(frozen=True)
 class TrayStatus:
     """Whether the icon really appeared, in words a user can act on (Section 8)."""
@@ -86,22 +100,14 @@ def start(
 
         def on_open_studio(icon=None, item=None):
             try:
-                argv = (
-                    [sys.executable, "--studio"]
-                    if getattr(sys, "frozen", False)
-                    else [sys.executable, "-m", "padstudio"]
-                )
+                argv = studio_command_line()
                 subprocess.Popen(argv, shell=False)
             except OSError as exc:
                 log.warning("could not open padstudio: %s", exc)
 
         def on_toggle_island(icon=None, item=None):
             try:
-                argv = (
-                    [sys.executable, "--island"]
-                    if getattr(sys, "frozen", False)
-                    else [sys.executable, "-m", "padstudio", "--island"]
-                )
+                argv = studio_command_line(island=True)
                 subprocess.Popen(argv, shell=False)
             except OSError as exc:
                 log.warning("could not open the Island: %s", exc)

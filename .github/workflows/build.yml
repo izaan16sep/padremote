@@ -33,6 +33,17 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s tests -v
+      - name: Run offscreen UI review harness
+        working-directory: server
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/ui_review.py --scales 1 1.25 1.5 --out $env:RUNNER_TEMP\ui-review
+      - name: Upload UI review artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-review
+          path: ${{ runner.temp }}\ui-review
       - name: Build onedir Windows executable
         working-directory: server
         run: cmd /c build_exe.bat
