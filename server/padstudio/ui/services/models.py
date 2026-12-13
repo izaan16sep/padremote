@@ -8,6 +8,7 @@ class PhoneSnapshot:
     connected: bool = False
     name: str = ""
     pairing: bool = False
+    available: bool = False
 
 
 @dataclass(frozen=True)

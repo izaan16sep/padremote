@@ -30,6 +30,10 @@ def main(argv: list[str] | None = None) -> int:
     lock_name = "padstudio-island.lock" if args.island else "padstudio.lock"
     guard = SingleInstance(config.DATA_DIR / lock_name)
     if not guard.acquire():
+        if not args.island:
+            from .winapi.windowstyle import raise_existing_studio
+
+            raise_existing_studio()
         return 0
     try:
         from .ui.app import run
@@ -38,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         guard.release()
         return 2
     try:
-        return run(island=args.island)
+        return run(island=args.island, page=args.page)
     finally:
         guard.release()
 

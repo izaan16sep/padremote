@@ -21,6 +21,8 @@ from ..core.catalog import ToolCatalog
 from ..core.runner import Runner
 from ..core.scenes import BUILTIN_SCENES, SceneExecutor
 from ..core.settings import SettingsStore
+from ..core.theme.library import LookLibrary
+from ..core.theme.model import Overrides
 from ..core.slots import SlotModel
 from ..core.tool_manager import EXECUTABLES, ToolManager
 from ..core.wallpapers import WallpaperLibrary
@@ -33,6 +35,19 @@ from ..core.shelf import FileShelf
 from ..core.winget import WingetInstaller
 from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
+from ..ui.pages.home import HomePage
+from ..ui.pages.phone import PhonePage
+from ..ui.services.hub import Hub
+from ..ui.services.ipc_worker import IpcWorker
+from ..ui.shell.pages import LegacyPage
+from ..ui.shell.window import StudioShell
+from ..ui.metrics import (
+    STUDIO_DEFAULT_HEIGHT, STUDIO_DEFAULT_WIDTH,
+    STUDIO_MIN_HEIGHT, STUDIO_MIN_WIDTH,
+)
+from ..ui.theme_manager import ThemeManager
+from ..ui.strings import text
+from ..winapi.windowstyle import apply_dark_title_bar
 from padserver.apps import AppCatalog
 from padserver import config as server_config
 from ..winapi import launcher as launcher_api, window_layouts
@@ -71,10 +86,15 @@ class StatusLabel(QLabel):
 
 
 class StudioWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, initial_page: str | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("padstudio")
-        self.resize(900, 600)
+        self.setWindowTitle(text("app_title"))
+        self.resize(
+            STUDIO_DEFAULT_WIDTH, STUDIO_DEFAULT_HEIGHT,
+        )
+        self.setMinimumSize(
+            STUDIO_MIN_WIDTH, STUDIO_MIN_HEIGHT,
+        )
         settings = SettingsStore(server_config.SETTINGS_PATH)
         self.settings = settings
         client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
@@ -111,7 +131,7 @@ class StudioWindow(QMainWindow):
         tabs = QTabWidget()
         dashboard = QWidget()
         layout = QVBoxLayout(dashboard)
-        layout.addWidget(StatusLabel(client))
+        layout.addWidget(StatusLabel(client, auto_refresh=False))
         open_island = QPushButton("Open Island")
         open_island.clicked.connect(self._open_island)
         layout.addWidget(open_island)
@@ -385,10 +405,68 @@ class StudioWindow(QMainWindow):
         settings_form.addRow("", export_diagnostics_button)
         settings_form.addRow("", diagnostics_status)
         tabs.addTab(settings_page, "Settings")
-        self.setCentralWidget(tabs)
+        legacy_widgets = {
+            "wallpapers": tabs.widget(1),
+            "island": tabs.widget(2),
+            "widgets": tabs.widget(3),
+            "tools": tabs.widget(4),
+            "scenes": tabs.widget(5),
+            "settings": tabs.widget(6),
+        }
+        for index in reversed(range(tabs.count())):
+            widget = tabs.widget(index)
+            tabs.removeTab(index)
+            if index:
+                widget.setParent(None)
+            else:
+                widget.deleteLater()
+        tabs.deleteLater()
+
+        data_dir = Path(__file__).resolve().parent.parent / "data"
+        self.look_library = LookLibrary(
+            data_dir / "looks", server_config.DATA_DIR / "looks",
+        )
+        self.theme_manager = ThemeManager(self.look_library)
+        application = QApplication.instance()
+        if application is not None:
+            self.theme_manager.attach(application)
+        look_id = self.settings.get("look_id")
+        overrides = Overrides(
+            accent=self.settings.get("look_accent"),
+            material=self.settings.get("look_material"),
+            roundness=self.settings.get("look_roundness"),
+        )
+        result = self.theme_manager.apply(
+            look_id if isinstance(look_id, str) else "midnight", overrides,
+        )
+        if result.rejected:
+            self.theme_manager.apply("midnight")
+
+        self.hub_worker = IpcWorker(client)
+        self.hub = Hub(self.hub_worker)
+        self.phone_worker = IpcWorker(client)
+        page_factories = {
+            "home": lambda: HomePage(
+                self.settings, lambda page_id: self.shell.navigate(page_id),
+            ),
+            "phone": lambda: PhonePage(self.phone_worker),
+            "looks": lambda: LegacyPage(
+                "looks", QLabel(text("looks_coming")),
+            ),
+        }
+        for page_id, content in legacy_widgets.items():
+            page_factories[page_id] = (
+                lambda selected=page_id, widget=content:
+                LegacyPage(selected, widget)
+            )
+        self.shell = StudioShell(
+            self.settings, self.hub, self.theme_manager,
+            page_factories, initial_page,
+        )
+        self.setCentralWidget(self.shell)
+        self._restore_studio_geometry()
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
-        self.desk_timer.start(500)
 
     def _set_island_autostart(self, enabled: bool) -> None:
         self._save_setting(self.settings, "island_autostart", enabled)
@@ -690,6 +768,11 @@ class StudioWindow(QMainWindow):
                 self._fired_triggers.discard(trigger.id)
 
     def closeEvent(self, event) -> None:
+        self.desk_timer.stop()
+        self.hub.hide()
+        self.hub_worker.stop()
+        self.phone_worker.stop()
+        self._save_studio_geometry()
         try:
             self.native_settings.restore_all()
         except (OSError, ValueError, RuntimeError, KeyError) as exc:
@@ -700,6 +783,33 @@ class StudioWindow(QMainWindow):
                 "Recovery data remains and will be retried the next time padstudio starts.",
             )
         super().closeEvent(event)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.hub.show()
+        if not self.desk_timer.isActive():
+            self.desk_timer.start(500)
+        apply_dark_title_bar(self)
+
+    def hideEvent(self, event) -> None:
+        self.hub.hide()
+        self.desk_timer.stop()
+        super().hideEvent(event)
+
+    def _restore_studio_geometry(self) -> None:
+        value = self.settings.get("studio_geometry")
+        if not isinstance(value, str) or not value:
+            return
+        try:
+            geometry = QByteArray.fromBase64(value.encode("ascii"))
+        except (UnicodeEncodeError, ValueError):
+            return
+        self.restoreGeometry(geometry)
+
+    def _save_studio_geometry(self) -> None:
+        geometry = bytes(self.saveGeometry().toBase64()).decode("ascii")
+        self.settings.set("studio_geometry", geometry)
+        self.settings.save()
 
     @staticmethod
     def _save_setting(store: SettingsStore, key: str, value) -> None:
@@ -1579,10 +1689,10 @@ class IslandWindow(QWidget):
                 pass
         super().closeEvent(event)
 
-def run(island: bool = False) -> int:
-    app = QApplication(sys.argv)
+def run(island: bool = False, page: str | None = None) -> int:
+    app = QApplication.instance() or QApplication([])
     app.setQuitOnLastWindowClosed(True)
-    window = IslandWindow() if island else StudioWindow()
+    window = IslandWindow() if island else StudioWindow(page)
     if not island or window.settings.load().get("island_enabled", True):
         window.show()
     return app.exec()

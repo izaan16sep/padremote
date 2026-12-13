@@ -74,6 +74,12 @@ class DemoServiceTests(unittest.TestCase):
             [request["t"] for request in worker.requests],
             ["status", "now", "widgets"],
         )
+        hub._poll()
+        self.assertEqual(len(worker.requests), 3)
+        for _ in range(3):
+            hub._handle({"ok": True})
+        hub._poll()
+        self.assertEqual(len(worker.requests), 6)
 
     def test_ipc_worker_never_blocks_caller_and_returns_unavailable(self):
         import threading
@@ -98,6 +104,14 @@ class ThemeManagerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.previous_palette = self.app.palette()
+        self.previous_stylesheet = self.app.styleSheet()
+
+    def tearDown(self):
+        self.app.setPalette(self.previous_palette)
+        self.app.setStyleSheet(self.previous_stylesheet)
 
     def test_apply_undo_rejected_apply_and_theme_changed(self):
         from padstudio.ui.theme_manager import ThemeManager

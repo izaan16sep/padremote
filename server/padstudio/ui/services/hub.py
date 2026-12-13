@@ -32,7 +32,7 @@ class Hub(QObject):
         self.timer.stop()
 
     def _poll(self) -> None:
-        if not self.visible:
+        if not self.visible or self._pending:
             return
         for kind in ("status", "now", "widgets"):
             self._pending.append(kind)
@@ -48,8 +48,9 @@ class Hub(QObject):
         if kind == "status":
             phone = PhoneSnapshot(
                 connected=response.get("phone_connected") is True,
-                name=str(response.get("pc", "")),
+                name=str(response.get("phone_name") or ""),
                 pairing=response.get("pairing_active") is True,
+                available=response.get("ok") is True,
             )
         elif kind == "now":
             media = MediaSnapshot(

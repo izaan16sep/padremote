@@ -6,10 +6,22 @@ class PageHeader(QWidget):
         super().__init__(parent)
         self.setAccessibleName(title)
         layout = QVBoxLayout(self)
-        title_label = QLabel(title)
-        title_label.setAccessibleName(title)
-        layout.addWidget(title_label)
+        self.title_label = QLabel(title)
+        self.title_label.setAccessibleName(title)
+        layout.addWidget(self.title_label)
+        self.subtitle_label = QLabel(subtitle)
+        self.subtitle_label.setAccessibleName(subtitle)
+        self.subtitle_label.setProperty("role", "muted")
         if subtitle:
-            subtitle_label = QLabel(subtitle)
-            subtitle_label.setAccessibleName(subtitle)
-            layout.addWidget(subtitle_label)
+            layout.addWidget(self.subtitle_label)
+
+    @property
+    def labels(self) -> tuple[QLabel, QLabel]:
+        return self.title_label, self.subtitle_label
+
+    def set_text(self, title: str, subtitle: str) -> None:
+        self.title_label.setText(title)
+        self.title_label.setAccessibleName(title)
+        self.subtitle_label.setText(subtitle)
+        self.subtitle_label.setAccessibleName(subtitle)
+        self.subtitle_label.setVisible(bool(subtitle))

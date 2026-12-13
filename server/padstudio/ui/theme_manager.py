@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtCore import QObject, Signal
 
 from ..core.theme.library import LookLibrary
 from ..core.theme.model import Overrides
+from ..core.theme.qss import build_qss
 from ..core.theme.validate import validate
 
 
@@ -19,6 +20,7 @@ class ThemeManager(QObject):
         self.overrides = Overrides()
         self.look_id = "midnight"
         self._previous = None
+        self._app = None
 
     @classmethod
     def instance(cls) -> "ThemeManager | None":
@@ -26,8 +28,9 @@ class ThemeManager(QObject):
 
     def attach(self, app) -> None:
         type(self)._instance = self
+        self._app = app
         app.setStyle("Fusion")
-        app.setPalette(app.palette())
+        self._apply_to_app()
 
     def apply(self, look_id: str, overrides: Overrides | None = None):
         next_overrides = overrides or Overrides()
@@ -44,6 +47,7 @@ class ThemeManager(QObject):
             self.look_id = look_id
             self.overrides = next_overrides
             self.theme = result.theme
+            self._apply_to_app()
             self.theme_changed.emit(self.theme)
         return result
 
@@ -55,8 +59,32 @@ class ThemeManager(QObject):
         self.look_id = look_id
         self.overrides = overrides
         self.theme = theme
+        self._apply_to_app()
         self.theme_changed.emit(theme)
         return True
+
+    def _apply_to_app(self) -> None:
+        if self._app is None:
+            return
+        colors = self.theme.colors
+        palette = QPalette()
+        for role, name in (
+            (QPalette.ColorRole.Window, "background"),
+            (QPalette.ColorRole.WindowText, "text"),
+            (QPalette.ColorRole.Base, "surface"),
+            (QPalette.ColorRole.AlternateBase, "raised"),
+            (QPalette.ColorRole.ToolTipBase, "raised"),
+            (QPalette.ColorRole.ToolTipText, "text"),
+            (QPalette.ColorRole.Text, "text"),
+            (QPalette.ColorRole.Button, "surface"),
+            (QPalette.ColorRole.ButtonText, "text"),
+            (QPalette.ColorRole.Highlight, "accent"),
+            (QPalette.ColorRole.HighlightedText, "on_accent"),
+        ):
+            palette.setColor(role, QColor(colors[name]))
+        palette.setColor(QPalette.ColorRole.BrightText, QColor(colors["danger"]))
+        self._app.setPalette(palette)
+        self._app.setStyleSheet(build_qss(self.theme))
 
     @property
     def can_undo(self) -> bool:

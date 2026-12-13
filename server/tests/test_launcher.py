@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from launcher import dispatch
 from padserver.tray import studio_command_line
@@ -69,6 +70,29 @@ class LauncherDispatchTests(unittest.TestCase):
         self.assertEqual(studio_main(["--studio", "--headless"]), 0)
         self.assertEqual(studio_main(["--island", "--headless"]), 0)
         self.assertEqual(studio_main(["--page", "looks", "--headless"]), 0)
+
+    def test_each_studio_page_is_accepted(self):
+        for page in (
+            "home", "phone", "island", "looks", "widgets",
+            "wallpapers", "tools", "scenes", "settings",
+        ):
+            with self.subTest(page=page):
+                self.assertEqual(parse_args(["--page", page]).page, page)
+
+    def test_duplicate_studio_requests_raise_the_existing_window(self):
+        class ExistingInstance:
+            def __init__(self, path):
+                self.path = path
+
+            def acquire(self):
+                return False
+
+        with (
+            patch("padstudio.core.single_instance.SingleInstance", ExistingInstance),
+            patch("padstudio.winapi.windowstyle.raise_existing_studio") as raise_window,
+        ):
+            self.assertEqual(studio_main(["--studio"]), 0)
+        raise_window.assert_called_once_with()
 
 
 if __name__ == "__main__":

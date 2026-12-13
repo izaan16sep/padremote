@@ -4,6 +4,7 @@ import io
 import tempfile
 import time
 from pathlib import Path
+from PySide6.QtGui import QFont
 from unittest.mock import patch
 
 from PIL import Image
@@ -71,23 +72,62 @@ def render_review(
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
                 if only in {None, "studio"}:
+                    original_palette = app.palette()
+                    original_stylesheet = app.styleSheet()
                     studio = StudioWindow()
                     for button in studio.findChildren(QPushButton):
                         button.setMinimumHeight(28)
                         button.setAccessibleName(button.text())
                     for slider in studio.findChildren(QAbstractSlider):
                         slider.setMinimumHeight(28)
-                    started = time.perf_counter()
                     studio.show()
                     app.processEvents()
-                    image, qt_image = _rendered_images(studio)
-                    elapsed_ms = (time.perf_counter() - started) * 1000
-                    studio_cells.append((f"Studio · scale {scale:g}", image))
-                    report["checks"][f"studio-{scale:g}"] = _check_window(
-                        studio, qt_image, elapsed_ms, 28, include_shape=False
-                    )
+                    studio.shell.router.reduced_motion = True
+                    original_font = app.font()
+                    page_ids = studio.shell.router.page_ids
+                    for look_id in ("midnight", "paper"):
+                        result = studio.theme_manager.apply(look_id)
+                        if result.rejected:
+                            raise RuntimeError(
+                                f"Review look {look_id} was rejected."
+                            )
+                        for large_text in (False, True):
+                            font = QFont(original_font)
+                            if large_text:
+                                font.setPointSizeF(
+                                    max(1.0, original_font.pointSizeF() * 1.25)
+                                )
+                                app.setFont(font)
+                            else:
+                                app.setFont(original_font)
+                            for page_id in page_ids:
+                                started = time.perf_counter()
+                                studio.shell.navigate(page_id)
+                                studio.repaint()
+                                app.processEvents()
+                                elapsed_ms = (
+                                    time.perf_counter() - started
+                                ) * 1000
+                                image, qt_image = _rendered_images(studio)
+                                label = (
+                                    f"{page_id} · {look_id} · "
+                                    f"{'large text' if large_text else 'normal'} "
+                                    f"· scale {scale:g}"
+                                )
+                                studio_cells.append((label, image))
+                                key = (
+                                    f"studio-{scale:g}-{page_id}-{look_id}-"
+                                    f"{'large' if large_text else 'normal'}"
+                                )
+                                report["checks"][key] = _check_window(
+                                    studio, qt_image, elapsed_ms, 28,
+                                    include_shape=False,
+                                )
+                    app.setFont(original_font)
                     studio.close()
                     app.processEvents()
+                    app.setPalette(original_palette)
+                    app.setStyleSheet(original_stylesheet)
                 if only in {None, "island"}:
                     scenarios = (
                         ("connected_playing", "connected", "playing"),
@@ -124,9 +164,10 @@ def render_review(
                             elif action == "now":
                                 island._set_expanded(True)
                                 island._show_page(2)
+                            island.repaint()
                             app.processEvents()
-                            image, qt_image = _rendered_images(island)
                             elapsed_ms = (time.perf_counter() - started) * 1000
+                            image, qt_image = _rendered_images(island)
                             key = f"island-{scale:g}-{scenario}-{state}"
                             report["checks"][key] = _check_window(
                                 island, qt_image, elapsed_ms, 32,

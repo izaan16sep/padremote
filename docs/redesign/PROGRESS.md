@@ -2,7 +2,9 @@
 
 ## Status
 
-M27 code is complete and CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`; the local suite and harness pass, and GitHub Actions `build` and `windows-server` passed on the pushed branch. Manual acceptance and later-milestone gates remain pending. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27 is CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`. M29 is CI-green on `redesign-m29` (PR #6); both required CI jobs passed. M30 implementation, the complete server suite and the full visual-review harness pass locally. The M30 push and CI gate are pending. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+
+**Next free change number: C-53 (M31).**
 
 ## Milestones
 
@@ -10,23 +12,25 @@ M27 code is complete and CI-green on `redesign-m27`. M28 is CI-green on `redesig
 | --- | --- | --- |
 | M27 | CI-green | Launcher dispatch and the temporary opaque Island surface are characterized; review harness and CI gate pass. Manual acceptance remains pending. |
 | M28 | CI-green | Theme engine, eight built-in looks, migration and pure tests are implemented; review swatches and both CI jobs pass. Manual acceptance remains pending. |
-| M29 | In progress | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; review kit sheet, push and CI gate are pending. |
-| M29 | Not started | Stacked after M28's gate. |
-| M30 | Not started | Stacked after M29's gate. |
+| M29 | CI-green | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; PR #6 build and windows-server checks pass. Manual acceptance remains pending. |
+| M30 | In progress | Studio shell, Home/Phone pages, legacy-page wrapping, settings memory, `--page`, single-instance activation and Windows title-bar wrappers are implemented. The full server suite (355 tests) and all 126 visual-review checks pass locally; push and CI are pending. Manual acceptance remains pending. |
 | M31 | Not started | Stacked after M30's gate. |
 | M32 | Not started | Stacked after M31's gate; replaces all temporary Island paint/palette markers. |
 | M33 | Not started | Stacked after M32's gate. |
 
-## Missing design references
+## Design references
 
-- `docs/redesign/reference/looks-page.png` was not attached and is not present in the repository.
-- `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` was not attached and is not present in the repository.
+- `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.
+- `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` is present as the exact supplied document.
 
-Continue from the text of `PLAN-REDESIGN.md`; include both exact missing filenames in the M27 pull request.
+## Decisions and open questions
 
-## Open questions
-
-- No plan ambiguity or stop condition has been found so far. Use the Section 12 defaults: A-1 no added latency field; A-2 yes to at most 40 Lucide SVGs; A-3 yes to the documented theme settings/migration; A-4 yes to the harness CI step and artifact; A-5 yes to the documented Island options.
+- A-1: No latency number in the header.
+- A-2: Yes to up to 40 Lucide SVGs.
+- A-3: Yes to the documented theme settings and migration.
+- A-4: Yes to the harness CI step and artifact.
+- A-5: Yes to the documented Island options.
+- No unresolved plan ambiguity or stop condition is currently known.
 
 ## Acceptance status
 
