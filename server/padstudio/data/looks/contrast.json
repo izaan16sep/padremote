@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "contrast", "name": "Contrast",
+  "description": "High-contrast dark.", "mode": "dark", "high_contrast": true,
+  "colors": {
+    "background": "#000000", "sidebar": "#000000", "surface": "#0a0a0a",
+    "raised": "#141414", "inset": "#000000", "control": "#242424",
+    "line": "#ffffff", "text": "#ffffff", "muted": "#e0e0e0",
+    "accent": "#ffd60a", "on_accent": "#000000",
+    "success": "#78ff9a", "warning": "#ffdf70", "danger": "#ff9aa2",
+    "island": "#000000", "on_island": "#ffffff",
+    "island_muted": "#e0e0e0", "glow": "#ffd60a"
+  },
+  "material": "solid", "glass_opacity": 0.78, "roundness": 0.2,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#000000", "#0a0a0a"], "pill": "#000000", "tile": "#242424"}
+}

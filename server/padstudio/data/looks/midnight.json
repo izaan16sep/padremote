@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "description": "OLED-dark, one accent.",
+  "mode": "dark",
+  "high_contrast": false,
+  "colors": {
+    "background": "#131419", "sidebar": "#0f1015", "surface": "#1a1c24",
+    "raised": "#22252f", "inset": "#0f1015", "control": "#2a2d39",
+    "line": "#2b2e3a", "text": "#e8eaf0", "muted": "#a3a8ba",
+    "accent": "#f0c264", "on_accent": "#1f1606",
+    "success": "#5fd68a", "warning": "#f0b45a", "danger": "#f08a8a",
+    "island": "#0d1012", "on_island": "#e8eaf0", "island_muted": "#a3a8ba",
+    "glow": "#f0c264"
+  },
+  "material": "solid",
+  "glass_opacity": 0.78,
+  "roundness": 0.7,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0},
+  "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#16181f", "#16181f"], "pill": "#08090c", "tile": "#262935"}
+}

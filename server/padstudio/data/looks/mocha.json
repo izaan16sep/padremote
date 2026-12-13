@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "mocha", "name": "Mocha",
+  "description": "Muted pastel dark.", "mode": "dark", "high_contrast": false,
+  "colors": {
+    "background": "#1e1e2e", "sidebar": "#181825", "surface": "#313244",
+    "raised": "#45475d", "inset": "#181825", "control": "#515269",
+    "line": "#585a70", "text": "#cdd6f4", "muted": "#a6adc8",
+    "accent": "#cba6f7", "on_accent": "#1e1e2e",
+    "success": "#a6e3a1", "warning": "#f9e2af", "danger": "#f38ba8",
+    "island": "#11111b", "on_island": "#cdd6f4",
+    "island_muted": "#a6adc8", "glow": "#cba6f7"
+  },
+  "material": "solid", "glass_opacity": 0.78, "roundness": 0.6,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#313244", "#1e1e2e"], "pill": "#11111b", "tile": "#515269"}
+}

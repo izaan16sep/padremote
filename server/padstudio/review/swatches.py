@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import random
+import json
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 
 def make_swatches() -> Image.Image:
-    """Render the temporary M27 palette and deterministic Island backdrops."""
-    image = Image.new("RGB", (800, 360), (24, 26, 34))
+    """Render built-in look palettes and deterministic Island backdrops."""
+    image = Image.new("RGB", (800, 520), (24, 26, 34))
     draw = ImageDraw.Draw(image)
     try:
         font = ImageFont.truetype("arial.ttf", 13)
@@ -23,6 +25,27 @@ def make_swatches() -> Image.Image:
         y = 116 + (index // 3) * 116
         image.paste(backdrop, (x, y))
         draw.text((x, y + 102), label, fill=(232, 234, 240), font=font)
+    looks_dir = Path(__file__).resolve().parents[1] / "data" / "looks"
+    for index, path in enumerate(sorted(looks_dir.glob("*.json"))):
+        try:
+            look = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        role_colors = look.get("colors", {})
+        x = 12 + (index % 2) * 394
+        y = 348 + (index // 2) * 42
+        draw.text((x, y), str(look.get("name", path.stem)), fill=(232, 234, 240), font=font)
+        swatch_x = x + 110
+        for role in ("background", "surface", "text", "muted", "accent"):
+            value = role_colors.get(role)
+            if isinstance(value, str):
+                draw.rounded_rectangle(
+                    (swatch_x, y, swatch_x + 44, y + 22),
+                    radius=4,
+                    fill=value,
+                )
+                draw.text((swatch_x + 2, y + 24), role[:4], fill=(232, 234, 240), font=font)
+                swatch_x += 50
     return image
 
 

@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "aurora", "name": "Aurora",
+  "description": "Indigo with a teal accent.", "mode": "dark", "high_contrast": false,
+  "colors": {
+    "background": "#0e1124", "sidebar": "#090b1a", "surface": "#161a33",
+    "raised": "#20264a", "inset": "#090b1a", "control": "#2b3157",
+    "line": "#353c65", "text": "#e8ecff", "muted": "#a6aed6",
+    "accent": "#7fe0d0", "on_accent": "#04130f",
+    "success": "#70d69a", "warning": "#e2ba66", "danger": "#ea8fa6",
+    "island": "#07091a", "on_island": "#e8ecff",
+    "island_muted": "#a6aed6", "glow": "#7fe0d0"
+  },
+  "material": "solid", "glass_opacity": 0.78, "roundness": 0.8,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "album",
+  "thumb": {"backdrop": ["#12183c", "#0e1124"], "pill": "#07091a", "tile": "#2b3157"}
+}

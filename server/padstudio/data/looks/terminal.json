@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "terminal", "name": "Terminal",
+  "description": "Monospace dark green.", "mode": "dark", "high_contrast": false,
+  "colors": {
+    "background": "#07110b", "sidebar": "#040b07", "surface": "#0c1a11",
+    "raised": "#102318", "inset": "#040b07", "control": "#183624",
+    "line": "#21462c", "text": "#c8f5d4", "muted": "#7fb08e",
+    "accent": "#5fd68a", "on_accent": "#04130a",
+    "success": "#72e69b", "warning": "#d7bd66", "danger": "#e69b91",
+    "island": "#050c08", "on_island": "#c8f5d4",
+    "island_muted": "#7fb08e", "glow": "#5fd68a"
+  },
+  "material": "solid", "glass_opacity": 0.78, "roundness": 0.1,
+  "type": {"text_family": "mono", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#07110b", "#102318"], "pill": "#050c08", "tile": "#183624"}
+}

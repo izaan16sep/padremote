@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "paper", "name": "Paper",
+  "description": "Warm neutral light.", "mode": "light", "high_contrast": false,
+  "colors": {
+    "background": "#f4f0e8", "sidebar": "#ebe5da", "surface": "#fbf8f2",
+    "raised": "#eee8dc", "inset": "#ebe5da", "control": "#ddd4c4",
+    "line": "#c8bda9", "text": "#26221b", "muted": "#6b6455",
+    "accent": "#a15c00", "on_accent": "#ffffff",
+    "success": "#27713c", "warning": "#9a6600", "danger": "#a33d35",
+    "island": "#26221b", "on_island": "#fffaf0",
+    "island_muted": "#bdb4a4", "glow": "#a15c00"
+  },
+  "material": "solid", "glass_opacity": 0.78, "roundness": 0.5,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#eee6d7", "#fbf8f2"], "pill": "#26221b", "tile": "#ddd4c4"}
+}
