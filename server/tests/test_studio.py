@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -33,6 +34,21 @@ from padstudio.core.security import (
     verify_udp_mac,
 )
 from padstudio.core.tool_manager import ToolManager
+from padstudio.core.winget import WingetInstaller, install_command, valid_package_id
+from padstudio.core.presets import PresetSession
+from padstudio.core.smooth import SmoothGuard
+from padstudio.core.ops import export_diagnostics
+from padstudio.adapters.yasb import YASBAdapter
+from padstudio.adapters.zebar import ZebarAdapter
+from padstudio.adapters.windhawk import CURATED_MODS, WindhawkAdapter
+from padstudio.adapters.powertoys import PowerToysAdapter
+from padstudio.adapters.flow_launcher import FlowLauncherAdapter
+from padstudio.adapters.translucenttb import TranslucentTBAdapter
+from padstudio.winapi.display import (
+    DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
+    classify_active_paths,
+    set_display_mode,
+)
 from padserver.control import _valid_desk_message
 
 
@@ -46,6 +62,72 @@ class FakeRunner:
 
 
 class StudioCoreTests(unittest.TestCase):
+    def test_diagnostics_export_redacts_known_secret_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = root / "settings.json"
+            settings.write_text(json.dumps({
+                "token": "secret",
+                "pin": "123456",
+                "clipboard": "private",
+                "island_enabled": True,
+            }), encoding="utf-8")
+            archive = export_diagnostics(
+                root / "diagnostics.zip",
+                log_path=root / "missing.log",
+                settings_path=settings,
+                monitor_text="1x 1920x1080",
+                jitter_p99_ms=2.5,
+                adapter_status="detected",
+                firewall_status="pending",
+            )
+            import zipfile
+            with zipfile.ZipFile(archive) as opened:
+                exported = json.loads(opened.read("settings.json"))
+                self.assertNotIn("token", exported)
+                self.assertNotIn("pin", exported)
+                self.assertNotIn("clipboard", exported)
+                self.assertTrue(exported["island_enabled"])
+
+    def test_remaining_adapter_fake_runner_contracts_and_guarded_actions(self):
+        runner = FakeRunner()
+        adapters = (
+            YASBAdapter(runner), ZebarAdapter(runner),
+            PowerToysAdapter(runner), FlowLauncherAdapter(runner),
+            TranslucentTBAdapter(runner),
+        )
+        for adapter in adapters:
+            self.assertTrue(adapter.start().ok)
+            self.assertFalse(adapter.stop().ok)
+        windhawk = WindhawkAdapter(runner)
+        self.assertFalse(windhawk.apply_preset("not-curated").ok)
+        self.assertIn("taskbar-clock-customization", CURATED_MODS)
+        self.assertFalse(windhawk.disable_all().ok)
+
+    def test_preset_swap_and_restore_tracks_previous_value(self):
+        presets = PresetSession()
+        self.assertIsNone(presets.swap("rainmeter", "work"))
+        self.assertEqual(presets.swap("rainmeter", "game"), "work")
+        self.assertEqual(presets.restore("rainmeter"), "game")
+        self.assertIsNone(presets.restore("rainmeter"))
+
+    def test_smooth_guard_readout_and_threshold(self):
+        guard = SmoothGuard(enabled=True, threshold_ms=8.0)
+        self.assertIn("guard active", guard.readout(9.2))
+        self.assertIn("guard idle", guard.readout(7.2))
+        self.assertEqual("Jitter: no packets", guard.readout(0.0))
+
+    def test_winget_package_id_and_documented_install_arguments(self):
+        self.assertTrue(valid_package_id("Microsoft.PowerToys"))
+        self.assertFalse(valid_package_id("../bad"))
+        self.assertEqual(
+            install_command("Microsoft.PowerToys"),
+            [
+                "winget", "install", "--id", "Microsoft.PowerToys", "-e",
+                "--accept-package-agreements", "--accept-source-agreements",
+            ],
+        )
+
     def test_settings_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "settings.json"
@@ -143,6 +225,48 @@ class StudioCoreTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 journal.recover(lambda key, value: False)
             self.assertTrue(path.exists())
+
+    def test_journal_recovers_display_mode_after_simulated_mid_change_kill(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "journal.json"
+            state = {"mode": "internal"}
+            first = GuardedSettings(
+                SettingsJournal(path),
+                {"display_mode": SettingHandler(
+                    lambda: state["mode"],
+                    lambda value: state.update(mode=value) is None,
+                    lambda value: state.update(mode=value) is None,
+                )},
+            )
+            self.assertTrue(first.apply("display_mode", "extend"))
+            self.assertEqual(state["mode"], "extend")
+            restarted = GuardedSettings(
+                SettingsJournal(path),
+                {"display_mode": SettingHandler(
+                    lambda: state["mode"],
+                    lambda value: state.update(mode=value) is None,
+                    lambda value: state.update(mode=value) is None,
+                )},
+            )
+            restarted.restore_all()
+            self.assertEqual(state["mode"], "internal")
+            self.assertFalse(path.exists())
+
+    def test_display_mode_detection_and_documented_switch_arguments(self):
+        self.assertEqual(
+            classify_active_paths([(0, DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL)]),
+            "internal",
+        )
+        self.assertEqual(classify_active_paths([(0, 5)]), "external")
+        self.assertEqual(classify_active_paths([(0, 5), (1, 6)]), "extend")
+        self.assertEqual(classify_active_paths([(0, 5), (0, 6)]), "clone")
+        self.assertIsNone(classify_active_paths([]))
+
+        runner = FakeRunner()
+        self.assertTrue(set_display_mode("extend", runner))
+        self.assertEqual(runner.calls, [["DisplaySwitch.exe", "/extend"]])
+        self.assertFalse(set_display_mode("arbitrary", runner))
+        self.assertEqual(len(runner.calls), 1)
 
     def test_guarded_setting_backs_up_before_apply_and_restores(self):
         with tempfile.TemporaryDirectory() as directory:

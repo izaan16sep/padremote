@@ -81,7 +81,26 @@ class LocalControlTests(unittest.IsolatedAsyncioTestCase):
         result = await self.server.handle_local_request({"t": "now"})
         self.assertEqual(result["title"], "")
         self.assertEqual(result["status"], "stopped")
+        self.assertIn("track_id", result)
+        self.assertEqual(result["move_packets"], 0)
         self.assertNotIn("art", result)
+
+    async def test_island_snapshot_combines_status_and_track_without_art(self):
+        result = await self.server.handle_local_request({"t": "island_snapshot"})
+        self.assertIn("phone_connected", result)
+        self.assertIn("move_packets", result)
+        self.assertIn("track_id", result)
+        self.assertNotIn("art", result)
+
+    async def test_local_island_scene_command_is_queued_for_studio(self):
+        result = await self.server.handle_local_request({
+            "t": "desk", "a": "scene", "id": "night",
+        })
+        self.assertTrue(result["ok"])
+        polled = await self.server.handle_local_request({"t": "studio_poll"})
+        self.assertEqual(polled["t"], "desk_command")
+        self.assertEqual(polled["a"], "scene")
+        self.assertEqual(polled["id"], "night")
 
     async def test_studio_can_set_explicit_mute_state(self):
         values = []

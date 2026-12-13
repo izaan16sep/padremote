@@ -2,10 +2,41 @@ from __future__ import annotations
 
 import ast
 import operator
+import os
 from pathlib import Path
 
 
 class Launcher:
+    def start_menu_shortcuts(
+        self, directories: tuple[Path, ...] | None = None
+    ) -> dict[str, str]:
+        if directories is None:
+            roots = (
+                os.environ.get("APPDATA"),
+                os.environ.get("PROGRAMDATA"),
+            )
+            directories = tuple(
+                Path(root) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+                for root in roots if root
+            )
+        entries: dict[str, str] = {}
+        for directory in directories:
+            try:
+                paths = sorted(
+                    (
+                        path for path in directory.rglob("*.lnk")
+                        if path.is_file() and not path.is_symlink()
+                    ),
+                    key=lambda path: path.name.casefold(),
+                )
+            except OSError:
+                continue
+            for path in paths:
+                entries.setdefault(path.stem, str(path))
+                if len(entries) >= 200:
+                    return entries
+        return entries
+
     def search(self, query: str, app_targets: dict[str, str]) -> list[tuple[str, str]]:
         needle = query.strip().lower()
         if not needle:

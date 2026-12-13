@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import base64
 import io
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -10,8 +11,9 @@ from PySide6.QtCore import QByteArray, Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QFileDialog, QFormLayout,
-    QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QSlider,
-    QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+    QMessageBox, QPushButton, QSlider, QSpinBox, QStackedWidget, QTabWidget,
+    QVBoxLayout, QWidget,
 )
 
 from ..native.guarded import create_native_settings
@@ -22,20 +24,39 @@ from ..core.settings import SettingsStore
 from ..core.slots import SlotModel
 from ..core.tool_manager import EXECUTABLES, ToolManager
 from ..core.wallpapers import WallpaperLibrary
+from ..core.island_state import PeekController, PointerActivity
+from ..core.media import dominant_accent
+from ..core.productivity import ProductivityStore, Stopwatch, TimerList
+from ..core.clipboard import ClipboardHistory
+from ..core.launcher import Launcher
+from ..core.shelf import FileShelf
+from ..core.winget import WingetInstaller
 from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
+from padserver.apps import AppCatalog
 from padserver import config as server_config
-from ..winapi import window_layouts
+from ..winapi import launcher as launcher_api, window_layouts
+from ..winapi.autostart import set_island_autostart
+from ..core.ops import check_github_release, export_diagnostics
+from ..core.presets import PresetSession
+from ..core.smooth import SmoothGuard
+from ..core.triggers import Trigger, TriggerEngine
+from ..winapi.processes import process_running
+from ..winapi.clipboard import read_text as read_clipboard_text
+from ..winapi.notifications import (
+    island_notification_verdict, quick_controls_verdict,
+)
 
 
 class StatusLabel(QLabel):
-    def __init__(self, client: IpcClient) -> None:
+    def __init__(self, client: IpcClient, auto_refresh: bool = True) -> None:
         super().__init__("Connecting...")
         self.client = client
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
-        self.timer.start(1000)
-        self.refresh()
+        if auto_refresh:
+            self.timer.start(1000)
+            self.refresh()
 
     def refresh(self) -> None:
         try:
@@ -63,6 +84,15 @@ class StudioWindow(QMainWindow):
         self.tool_rows = {}
         self.scene_error = ""
         self.wallpaper_adapter = WallpaperEngineAdapter(Runner())
+        self.wallpaper_library = WallpaperLibrary(server_config.WALLPAPERS_PATH)
+        self.winget = WingetInstaller(Runner())
+        self.trigger_engine = TriggerEngine()
+        self._fired_triggers: set[str] = set()
+        self.preset_session = PresetSession()
+        initial_smooth = settings.get("smooth_guard_enabled") is True
+        self.smooth_guard = SmoothGuard(initial_smooth)
+        self.slideshow_timer = QTimer(self)
+        self.slideshow_timer.timeout.connect(self._slideshow_next)
         self.scene_executor = SceneExecutor({
             "theme": self._scene_theme,
             "desktop_icons": self._scene_desktop_icons,
@@ -132,6 +162,46 @@ class StudioWindow(QMainWindow):
         accent_button.clicked.connect(self._choose_accent)
         self.native_setting_controls.append(accent_button)
         desktop_layout.addWidget(accent_button)
+        display_status = QLabel("Display mode changes are journaled and restored on exit.")
+        desktop_layout.addWidget(display_status)
+        for mode, label in (
+            ("internal", "Internal display"),
+            ("clone", "Clone displays"),
+            ("extend", "Extend displays"),
+            ("external", "External display"),
+        ):
+            button = QPushButton(label)
+            button.setEnabled(self.native_settings_ready)
+            button.clicked.connect(
+                lambda checked=False, selected=mode:
+                self._apply_display_mode(selected, display_status)
+            )
+            self.native_setting_controls.append(button)
+            desktop_layout.addWidget(button)
+        slideshow_row = QHBoxLayout()
+        self.slideshow_enabled = QCheckBox("Wallpaper slideshow")
+        self.slideshow_enabled.setChecked(
+            settings.get("slideshow_enabled") is True
+        )
+        self.slideshow_interval = QSpinBox()
+        self.slideshow_interval.setRange(30, 3600)
+        self.slideshow_interval.setSuffix(" s")
+        interval = settings.get("slideshow_interval_s")
+        self.slideshow_interval.setValue(
+            interval if isinstance(interval, int) and not isinstance(interval, bool)
+            else 300
+        )
+        slideshow_row.addWidget(self.slideshow_enabled)
+        slideshow_row.addWidget(self.slideshow_interval)
+        desktop_layout.addLayout(slideshow_row)
+        self.slideshow_interval.valueChanged.connect(
+            lambda value: self._save_setting(
+                settings, "slideshow_interval_s", value
+            )
+        )
+        self.slideshow_enabled.toggled.connect(self._set_slideshow_enabled)
+        if settings.get("slideshow_enabled") is True:
+            self._set_slideshow_enabled(True)
         restore_button = QPushButton("Restore previous Windows settings")
         restore_button.clicked.connect(self._restore_native_settings)
         desktop_layout.addWidget(restore_button)
@@ -171,6 +241,29 @@ class StudioWindow(QMainWindow):
             row.addWidget(stop)
             tools_layout.addLayout(row)
             self.tool_rows[tool_id] = (status, start, stop)
+        tools_layout.addWidget(QLabel("Install a catalog tool with winget"))
+        winget_row = QHBoxLayout()
+        winget_package = QComboBox()
+        winget_package.setEditable(True)
+        winget_package.addItems([
+            "Rainmeter.Rainmeter",
+            "LivelyWallpaper.Lively",
+            "Microsoft.PowerToys",
+            "Flow-Launcher.Flow-Launcher",
+            "Seelen.SeelenUI",
+        ])
+        winget_log = QLabel("")
+        winget_log.setWordWrap(True)
+        winget_install = QPushButton("Install...")
+        winget_install.clicked.connect(
+            lambda checked=False: self._confirm_winget_install(
+                winget_package.currentText().strip(), winget_log
+            )
+        )
+        winget_row.addWidget(winget_package)
+        winget_row.addWidget(winget_install)
+        tools_layout.addLayout(winget_row)
+        tools_layout.addWidget(winget_log)
         tabs.addTab(tools_page, "Tools")
         scenes_page = QWidget()
         scenes_layout = QVBoxLayout(scenes_page)
@@ -182,6 +275,34 @@ class StudioWindow(QMainWindow):
                 lambda checked=False, selected=scene: self._run_scene(selected)
             )
             scenes_layout.addWidget(button)
+        scenes_layout.addWidget(QLabel("Scene triggers"))
+        time_trigger = QLineEdit("22:00")
+        time_scene = QComboBox()
+        time_scene.addItems([scene.id for scene in BUILTIN_SCENES])
+        add_time = QPushButton("Add time trigger")
+        add_time.clicked.connect(
+            lambda: self._add_time_trigger(
+                time_trigger.text(), time_scene.currentText()
+            )
+        )
+        scenes_layout.addWidget(time_trigger)
+        scenes_layout.addWidget(time_scene)
+        scenes_layout.addWidget(add_time)
+        exe_trigger = QLineEdit()
+        exe_trigger.setPlaceholderText("Game.exe")
+        exe_scene = QComboBox()
+        exe_scene.addItems([scene.id for scene in BUILTIN_SCENES])
+        add_exe = QPushButton("Add app-start trigger")
+        add_exe.clicked.connect(
+            lambda: self._add_process_trigger(
+                exe_trigger.text(), exe_scene.currentText()
+            )
+        )
+        scenes_layout.addWidget(exe_trigger)
+        scenes_layout.addWidget(exe_scene)
+        scenes_layout.addWidget(add_exe)
+        self.scene_jitter = QLabel("Jitter: no packets")
+        scenes_layout.addWidget(self.scene_jitter)
         tabs.addTab(scenes_page, "Scenes")
         settings_page = QWidget()
         settings_form = QFormLayout(settings_page)
@@ -214,16 +335,111 @@ class StudioWindow(QMainWindow):
                 settings, "clipboard_sync_enabled", value
             )
         )
+        clipboard_history = QCheckBox()
+        clipboard_history.setChecked(settings.get("clipboard_history_enabled") is True)
+        clipboard_history.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "clipboard_history_enabled", value
+            )
+        )
+        smooth_guard = QCheckBox()
+        smooth_guard.setChecked(settings.get("smooth_guard_enabled") is True)
+        smooth_guard.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "smooth_guard_enabled", value
+            )
+        )
+        update_check = QCheckBox()
+        update_check.setChecked(settings.get("update_check_enabled") is True)
+        update_check.toggled.connect(
+            lambda value: self._save_setting(
+                settings, "update_check_enabled", value
+            )
+        )
+        island_autostart = QCheckBox()
+        island_autostart.setChecked(settings.get("island_autostart") is True)
+        island_autostart.toggled.connect(self._set_island_autostart)
+        update_status = QLabel("Update check is off until enabled.")
+        check_updates = QPushButton("Check for an update")
+        check_updates.clicked.connect(
+            lambda: update_status.setText(
+                self._check_for_update(settings)
+            )
+        )
+        diagnostics_status = QLabel("")
+        export_diagnostics_button = QPushButton("Export diagnostics")
+        export_diagnostics_button.clicked.connect(
+            lambda: self._export_diagnostics(settings, diagnostics_status)
+        )
         settings_form.addRow("Island enabled", enabled)
         settings_form.addRow("Position", position)
         settings_form.addRow("Open on", open_on)
         settings_form.addRow("Hide in full screen", hide_fullscreen)
         settings_form.addRow("Allow clipboard text sync to phone", clipboard_sync)
+        settings_form.addRow("Clipboard history (memory only)", clipboard_history)
+        settings_form.addRow("Smooth Guard", smooth_guard)
+        settings_form.addRow("Island autostart", island_autostart)
+        settings_form.addRow("Update check (opt-in)", update_check)
+        settings_form.addRow("", check_updates)
+        settings_form.addRow("", update_status)
+        settings_form.addRow("", export_diagnostics_button)
+        settings_form.addRow("", diagnostics_status)
         tabs.addTab(settings_page, "Settings")
         self.setCentralWidget(tabs)
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
         self.desk_timer.start(500)
+
+    def _set_island_autostart(self, enabled: bool) -> None:
+        self._save_setting(self.settings, "island_autostart", enabled)
+        executable = Path(sys.executable)
+        try:
+            set_island_autostart(enabled, executable)
+        except (OSError, RuntimeError, KeyError) as exc:
+            self.native_status.setText(
+                f"Island autostart could not be changed: {exc}"
+            )
+
+    def _check_for_update(self, settings: SettingsStore) -> str:
+        if settings.get("update_check_enabled") is not True:
+            return "Update check is disabled."
+        try:
+            status = check_github_release(
+                "izaan16sep", "padremote", "v2.0"
+            )
+        except (OSError, RuntimeError, ValueError) as exc:
+            return f"Update check unavailable: {exc}"
+        return (
+            "Update available."
+            if status == "available"
+            else "You are using the latest known release."
+        )
+
+    def _export_diagnostics(
+        self, settings: SettingsStore, status: QLabel
+    ) -> None:
+        destination, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export PadRemote diagnostics",
+            str(Path.home() / "PadRemote-diagnostics.zip"),
+            "ZIP archive (*.zip)",
+        )
+        if not destination:
+            return
+        try:
+            result = export_diagnostics(
+                Path(destination),
+                log_path=server_config.LOG_PATH,
+                settings_path=server_config.SETTINGS_PATH,
+                monitor_text="pending real-PC test",
+                jitter_p99_ms=0.0,
+                adapter_status="detection available in Tool Hub",
+                firewall_status="pending real-PC test",
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            status.setText(f"Diagnostics export failed: {exc}")
+            return
+        status.setText(f"Diagnostics exported: {result}")
 
     def _apply_native_setting(self, key: str, value: object) -> None:
         try:
@@ -263,6 +479,76 @@ class StudioWindow(QMainWindow):
         for control in self.native_setting_controls:
             control.setEnabled(True)
         self.native_status.setText("Previous Windows settings restored.")
+
+    def _confirm_winget_install(self, package_id: str, log: QLabel) -> None:
+        try:
+            verification = self.winget.verify_package(package_id)
+        except (OSError, ValueError, RuntimeError) as exc:
+            log.setText(f"winget package unavailable: {exc}")
+            return
+        if verification.returncode != 0:
+            log.setText(
+                verification.stderr.strip()
+                or "This package ID was not found by winget."
+            )
+            return
+        confirmed = QMessageBox.question(
+            self,
+            "Confirm winget install",
+            f"Install {package_id} with winget?\n\n"
+            "The package publisher and this action are shown by winget.",
+        )
+        if confirmed != QMessageBox.StandardButton.Yes:
+            log.setText("Installation cancelled.")
+            return
+        log.setText("Installing; live output follows...")
+        try:
+            self.winget.install(
+                package_id,
+                lambda line: log.setText(
+                    f"Installing {package_id}\n{line}" if line
+                    else f"Installing {package_id}"
+                ),
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            log.setText(f"winget install could not start: {exc}")
+
+    def _apply_display_mode(self, mode: str, status: QLabel) -> None:
+        try:
+            applied = self.native_settings.apply("display_mode", mode)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            status.setText(f"Display mode unavailable: {exc}")
+            return
+        status.setText(
+            f"Display mode set to {mode}; original mode will be restored on exit."
+            if applied else f"Windows could not set display mode {mode}."
+        )
+
+    def _set_slideshow_enabled(self, enabled: bool) -> None:
+        self._save_setting(self.settings, "slideshow_enabled", enabled)
+        if enabled:
+            self.slideshow_timer.start(
+                self.slideshow_interval.value() * 1000
+            )
+        else:
+            self.slideshow_timer.stop()
+
+    def _slideshow_next(self) -> None:
+        current_id = self.settings.get("wallpaper_current_id")
+        wallpaper = self.wallpaper_library.adjacent(current_id, 1)
+        if wallpaper is None:
+            self.native_status.setText(
+                "Wallpaper slideshow needs images in the PadRemote wallpaper folder."
+            )
+            return
+        try:
+            applied = self.native_settings.apply("wallpaper", str(wallpaper.path))
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self.native_status.setText(f"Slideshow could not change wallpaper: {exc}")
+            return
+        if applied:
+            self.settings.set("wallpaper_current_id", wallpaper.id)
+            self.settings.save()
 
     def _start_tool(self, item: dict, status: QLabel,
                     start: QPushButton, stop: QPushButton) -> None:
@@ -345,6 +631,64 @@ class StudioWindow(QMainWindow):
             self._save_setting(self.settings, "wallpaper_paused", action == "pause")
         return result.ok
 
+    def _add_time_trigger(self, time_value: str, scene_id: str) -> None:
+        try:
+            datetime.strptime(time_value, "%H:%M")
+        except ValueError:
+            self.scene_status.setText("Time trigger must use HH:MM.")
+            return
+        self.trigger_engine.add(
+            Trigger(f"time:{time_value}", "time", time_value, scene_id)
+        )
+        self.scene_status.setText(f"Time trigger added for {time_value}.")
+
+    def _add_process_trigger(self, executable: str, scene_id: str) -> None:
+        if not executable or "\\" in executable or "/" in executable:
+            self.scene_status.setText("App trigger requires a plain executable name.")
+            return
+        self.trigger_engine.add(
+            Trigger(
+                f"process:{executable.lower()}",
+                "process",
+                executable.lower(),
+                scene_id,
+            )
+        )
+        self.scene_status.setText(f"App-start trigger added for {executable}.")
+
+    def _poll_scene_triggers(self) -> None:
+        now = datetime.now().strftime("%H:%M")
+        for trigger in self.trigger_engine.matching("time", now):
+            if trigger.id in self._fired_triggers:
+                continue
+            self._fired_triggers.add(trigger.id)
+            scene = next(
+                (item for item in BUILTIN_SCENES if item.id == trigger.scene_id),
+                None,
+            )
+            if scene is not None:
+                self._run_scene(scene)
+        for trigger in self.trigger_engine.triggers:
+            if trigger.kind == "time" and trigger.value != now:
+                self._fired_triggers.discard(trigger.id)
+        for trigger in (
+            item for item in self.trigger_engine.triggers
+            if item.kind == "process"
+        ):
+            if process_running(trigger.value):
+                if trigger.id in self._fired_triggers:
+                    continue
+                self._fired_triggers.add(trigger.id)
+                scene = next(
+                    (item for item in BUILTIN_SCENES
+                     if item.id == trigger.scene_id),
+                    None,
+                )
+                if scene is not None:
+                    self._run_scene(scene)
+            else:
+                self._fired_triggers.discard(trigger.id)
+
     def closeEvent(self, event) -> None:
         try:
             self.native_settings.restore_all()
@@ -372,6 +716,19 @@ class StudioWindow(QMainWindow):
         Runner().start(argv)
 
     def _poll_phone_command(self) -> None:
+        self._poll_scene_triggers()
+        try:
+            status = self.ipc.request({"t": "status"})
+            jitter = status.get("jitter_p99_ms")
+            if isinstance(jitter, (int, float)) and not isinstance(jitter, bool):
+                self.smooth_guard.enabled = (
+                    self.settings.get("smooth_guard_enabled") is True
+                )
+                self.scene_jitter.setText(
+                    self.smooth_guard.readout(float(jitter))
+                )
+        except (OSError, ValueError):
+            pass
         try:
             response = self.ipc.request({"t": "studio_poll"}, timeout=0.5)
         except (OSError, ValueError):
@@ -489,18 +846,14 @@ class StudioWindow(QMainWindow):
             except (OSError, RuntimeError, ValueError) as exc:
                 return False, f"Window layout unavailable: {exc}"
         if action == "display":
-            modes = {
-                "internal": "/internal",
-                "clone": "/clone",
-                "extend": "/extend",
-                "external": "/external",
-            }
             try:
-                result = Runner().run(["DisplaySwitch.exe", modes[item_id]], timeout=5.0)
+                applied = self.native_settings.apply("display_mode", item_id)
             except (OSError, ValueError, KeyError, TimeoutError) as exc:
                 return False, f"Display mode unavailable: {exc}"
-            return result.returncode == 0, (
-                "Display mode changed" if result.returncode == 0
+            except RuntimeError as exc:
+                return False, f"Display mode unavailable: {exc}"
+            return applied, (
+                "Display mode changed and original mode journaled" if applied
                 else "Windows refused the display mode change"
             )
         return False, "This desktop action is not available yet"
@@ -517,19 +870,38 @@ class IslandWindow(QWidget):
         self.setWindowFlags(flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
-        self.setFixedSize(560, 220)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        self.setFixedSize(240, 64)
         self.client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
         self.settings = SettingsStore(server_config.SETTINGS_PATH)
         self._closed = False
         self._position_settings = None
-        self.status = StatusLabel(self.client)
+        self._expanded = False
+        self._peek_expanded = False
+        self._current_track: str | None = None
+        self._pointer_activity = PointerActivity(server_config.ISLAND_PAD_ACTIVE_S)
+        self._peek = PeekController(server_config.ISLAND_PEEK_S)
+        self._productivity = ProductivityStore(server_config.ISLAND_NOTES_PATH)
+        self._shelf = FileShelf(server_config.ISLAND_SHELF_PATH)
+        self._clipboard_history = ClipboardHistory(
+            enabled=self.settings.get("clipboard_history_enabled") is True,
+            max_items=server_config.CLIP_MAX_ITEMS,
+            max_chars=server_config.CLIP_MAX_CHARS,
+        )
+        self._timers = TimerList()
+        self._stopwatch = Stopwatch()
+        self._launcher = Launcher()
+        self._apps = AppCatalog()
+        self.status = StatusLabel(self.client, auto_refresh=False)
         self.status.setStyleSheet(
             "background:#202124;color:white;border-radius:24px;"
             "padding:16px;font-size:18px;"
         )
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
-        layout.addWidget(QLabel("padremote Island"))
+        self.header = QPushButton("PadRemote · click to open")
+        self.header.clicked.connect(self._toggle_expanded)
+        layout.addWidget(self.header)
         status_page = QWidget()
         status_layout = QVBoxLayout(status_page)
         status_layout.addWidget(self.status)
@@ -550,6 +922,9 @@ class IslandWindow(QWidget):
         self.now_title = QLabel("Nothing playing")
         self.now_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         now_layout.addWidget(self.now_title)
+        self.now_source = QLabel("")
+        self.now_source.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        now_layout.addWidget(self.now_source)
         self.now_seek = QSlider(Qt.Orientation.Horizontal)
         self.now_seek.setRange(0, 0)
         self.now_seek.setTracking(False)
@@ -567,10 +942,119 @@ class IslandWindow(QWidget):
         self.now_volume.setTracking(False)
         self.now_volume.sliderReleased.connect(self._set_volume)
         now_layout.addWidget(self.now_volume)
-        self.widget_page = QLabel("Clock, battery, network, CPU and RAM")
-        self.widget_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.tool_page = QLabel("Tool controls are available from the padstudio window.")
-        self.tool_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.widget_page = QWidget()
+        widget_layout = QVBoxLayout(self.widget_page)
+        self.widget_summary = QLabel("Clock, battery, network, CPU and RAM")
+        self.widget_summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        widget_layout.addWidget(self.widget_summary)
+        timer_row = QHBoxLayout()
+        self.timer_seconds = QSpinBox()
+        self.timer_seconds.setRange(1, 86_400)
+        self.timer_seconds.setValue(60)
+        self.timer_label = QLineEdit("Timer")
+        self.timer_label.setMaxLength(64)
+        add_timer = QPushButton("Start timer")
+        add_timer.clicked.connect(self._add_timer)
+        timer_row.addWidget(self.timer_seconds)
+        timer_row.addWidget(self.timer_label)
+        timer_row.addWidget(add_timer)
+        widget_layout.addLayout(timer_row)
+        stopwatch_row = QHBoxLayout()
+        self.stopwatch_label = QLabel("00:00")
+        stopwatch_button = QPushButton("Start / pause stopwatch")
+        stopwatch_button.clicked.connect(self._toggle_stopwatch)
+        reset_stopwatch = QPushButton("Reset")
+        reset_stopwatch.clicked.connect(self._reset_stopwatch)
+        stopwatch_row.addWidget(self.stopwatch_label)
+        stopwatch_row.addWidget(stopwatch_button)
+        stopwatch_row.addWidget(reset_stopwatch)
+        widget_layout.addLayout(stopwatch_row)
+        self.timer_list = QListWidget()
+        self.timer_list.setMaximumHeight(70)
+        widget_layout.addWidget(self.timer_list)
+        note_row = QHBoxLayout()
+        self.note_entry = QLineEdit()
+        self.note_entry.setMaxLength(2000)
+        self.note_entry.setPlaceholderText("Note")
+        add_note = QPushButton("Add note")
+        add_note.clicked.connect(self._add_note)
+        note_row.addWidget(self.note_entry)
+        note_row.addWidget(add_note)
+        widget_layout.addLayout(note_row)
+        self.note_list = QListWidget()
+        self.note_list.setMaximumHeight(70)
+        widget_layout.addWidget(self.note_list)
+        todo_row = QHBoxLayout()
+        self.todo_entry = QLineEdit()
+        self.todo_entry.setMaxLength(256)
+        self.todo_entry.setPlaceholderText("To-do")
+        add_todo = QPushButton("Add to-do")
+        add_todo.clicked.connect(self._add_todo)
+        todo_row.addWidget(self.todo_entry)
+        todo_row.addWidget(add_todo)
+        widget_layout.addLayout(todo_row)
+        self.todo_list = QListWidget()
+        self.todo_list.setMaximumHeight(70)
+        self.todo_list.itemChanged.connect(self._todo_changed)
+        widget_layout.addWidget(self.todo_list)
+        self._refresh_productivity_lists()
+        calculator_row = QHBoxLayout()
+        self.calculator_entry = QLineEdit()
+        self.calculator_entry.setPlaceholderText("Calculator")
+        calculate = QPushButton("Calculate")
+        calculate.clicked.connect(self._calculate)
+        calculator_row.addWidget(self.calculator_entry)
+        calculator_row.addWidget(calculate)
+        widget_layout.addLayout(calculator_row)
+        self.calculator_result = QLabel("")
+        widget_layout.addWidget(self.calculator_result)
+        self.tool_page = QWidget()
+        tool_page_layout = QVBoxLayout(self.tool_page)
+        tool_page_layout.addWidget(QLabel("Island scene chips"))
+        for scene in BUILTIN_SCENES:
+            chip = QPushButton(scene.name)
+            chip.clicked.connect(
+                lambda checked=False, selected=scene.id:
+                self._island_run_scene(selected)
+            )
+            tool_page_layout.addWidget(chip)
+        self.clipboard_page = QWidget()
+        clipboard_layout = QVBoxLayout(self.clipboard_page)
+        self.notification_verdict = QLabel(
+            island_notification_verdict() + "\n" + quick_controls_verdict()
+        )
+        self.notification_verdict.setWordWrap(True)
+        clipboard_layout.addWidget(self.notification_verdict)
+        self.clipboard_list = QListWidget()
+        clipboard_layout.addWidget(self.clipboard_list)
+        clipboard_buttons = QHBoxLayout()
+        copy_clipboard = QPushButton("Copy selected")
+        copy_clipboard.clicked.connect(self._copy_clipboard_item)
+        clear_clipboard = QPushButton("Clear history")
+        clear_clipboard.clicked.connect(self._clear_clipboard)
+        clipboard_buttons.addWidget(copy_clipboard)
+        clipboard_buttons.addWidget(clear_clipboard)
+        clipboard_layout.addLayout(clipboard_buttons)
+        self.shelf_list = QListWidget()
+        clipboard_layout.addWidget(self.shelf_list)
+        shelf_buttons = QHBoxLayout()
+        add_shelf = QPushButton("Add files")
+        add_shelf.clicked.connect(self._add_shelf_files)
+        open_shelf = QPushButton("Open selected file")
+        open_shelf.clicked.connect(self._open_shelf_file)
+        remove_shelf = QPushButton("Remove selected")
+        remove_shelf.clicked.connect(self._remove_shelf_file)
+        shelf_buttons.addWidget(add_shelf)
+        shelf_buttons.addWidget(open_shelf)
+        shelf_buttons.addWidget(remove_shelf)
+        clipboard_layout.addLayout(shelf_buttons)
+        self.launcher_entry = QLineEdit()
+        self.launcher_entry.setPlaceholderText("Search configured apps or calculate")
+        self.launcher_entry.textChanged.connect(self._search_apps)
+        clipboard_layout.addWidget(self.launcher_entry)
+        self.launcher_list = QListWidget()
+        self.launcher_list.itemDoubleClicked.connect(self._launch_app_item)
+        clipboard_layout.addWidget(self.launcher_list)
         self.settings_page = QLabel("padstudio Island settings")
         self.settings_page.setAlignment(Qt.AlignmentFlag.AlignCenter)
         for page in (
@@ -579,30 +1063,88 @@ class IslandWindow(QWidget):
             self.now_page,
             self.widget_page,
             self.tool_page,
+            self.clipboard_page,
             self.settings_page,
         ):
             self.pages.addWidget(page)
         layout.addWidget(self.pages)
-        nav = QHBoxLayout()
+        nav_widget = QWidget()
+        nav = QHBoxLayout(nav_widget)
         for label, index in (
             ("Status", 0), ("Pair", 1), ("Now", 2),
-            ("Widgets", 3), ("Tools", 4), ("Settings", 5),
+            ("Widgets", 3), ("Tools", 4), ("More", 5), ("Settings", 6),
         ):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, value=index: self._show_page(value))
             nav.addWidget(button)
-        layout.addLayout(nav)
+        layout.addWidget(nav_widget)
+        self.nav_widget = nav_widget
         self.pages.setCurrentIndex(0)
+        self._set_expanded(False)
         self.media_timer = QTimer(self)
         self.media_timer.timeout.connect(self._refresh_media)
-        self.media_timer.start(1000)
         self.widget_timer = QTimer(self)
         self.widget_timer.timeout.connect(self._refresh_widgets)
-        self.widget_timer.start(1000)
+        self.widget_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
         self.visibility_timer = QTimer(self)
         self.visibility_timer.timeout.connect(self._sync_visibility)
         self.visibility_timer.start(1000)
+        self.status_timer = QTimer(self)
+        self.status_timer.timeout.connect(self._refresh_status)
+        self.status_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        self._refresh_productivity_lists()
+        self._refresh_shelf()
         self._sync_position()
+
+    def _toggle_expanded(self) -> None:
+        self._peek_expanded = False
+        self._set_expanded(not self._expanded)
+
+    def _set_expanded(self, expanded: bool, peek: bool = False) -> None:
+        self._expanded = expanded
+        self._peek_expanded = peek
+        self.pages.setVisible(expanded)
+        self.nav_widget.setVisible(expanded)
+        height = (
+            640 if expanded and self.pages.currentIndex() in {3, 5}
+            else 300 if expanded else 64
+        )
+        self.setFixedSize(560 if expanded else 240, height)
+        self.header.setText(
+            "PadRemote · click to close" if expanded
+            else "PadRemote · click to open"
+        )
+        self._sync_position()
+
+    def _show_peek(self) -> None:
+        self.pages.setCurrentIndex(2)
+        self._set_expanded(True, peek=True)
+        QTimer.singleShot(
+            int(server_config.ISLAND_PEEK_S * 1000), self._collapse_peek
+        )
+
+    def _collapse_peek(self) -> None:
+        if self._peek_expanded and self._peek.active(
+            time.monotonic(), self._pointer_activity.is_active(time.monotonic())
+        ):
+            QTimer.singleShot(250, self._collapse_peek)
+            return
+        if self._peek_expanded:
+            self._set_expanded(False)
+
+    def _refresh_status(self) -> None:
+        try:
+            response = self.client.request({"t": "island_snapshot"})
+        except (OSError, ValueError):
+            self.status.setText("Server unavailable")
+            return
+        phone = "connected" if response.get("phone_connected") else "waiting"
+        self.status.setText(f"{response.get('pc', 'PC')}  |  Phone {phone}")
+        self.header.setText(
+            f"{self.status.text()} · click to "
+            f"{'close' if self._expanded else 'open'}"
+        )
+        self._observe_track(response)
 
     def _show_page(self, index: int) -> None:
         if self.pages.currentIndex() == 1 and index != 1:
@@ -611,6 +1153,12 @@ class IslandWindow(QWidget):
             except (OSError, ValueError):
                 pass
         self.pages.setCurrentIndex(index)
+        if self._expanded:
+            self._set_expanded(True)
+        if index == 2:
+            self.media_timer.start(int(server_config.ISLAND_IDLE_TICK_S * 1000))
+        else:
+            self.media_timer.stop()
         if index == 1:
             self._open_pairing()
         elif index == 2:
@@ -648,9 +1196,14 @@ class IslandWindow(QWidget):
             return
         try:
             response = self.client.request({"t": "now"})
+            self._observe_track(response)
             title = response.get("title", "")
             artist = response.get("artist", "")
             self.now_title.setText(f"{title}\n{artist}".strip() or "Nothing playing")
+            source = response.get("source")
+            self.now_source.setText(
+                source.rsplit(".", 1)[-1] if isinstance(source, str) else ""
+            )
             duration = response.get("dur")
             position = response.get("pos")
             if (isinstance(duration, int) and not isinstance(duration, bool)
@@ -673,15 +1226,40 @@ class IslandWindow(QWidget):
             if isinstance(art, str):
                 pixmap = QPixmap()
                 try:
-                    pixmap.loadFromData(base64.b64decode(art, validate=True))
+                    art_bytes = base64.b64decode(art, validate=True)
+                    if len(art_bytes) > 30_720:
+                        art_bytes = b""
+                    pixmap.loadFromData(art_bytes)
                 except (ValueError, TypeError):
+                    art_bytes = b""
                     pixmap = QPixmap()
                 if not pixmap.isNull():
                     self.now_art.setPixmap(
                         pixmap.scaled(72, 72, Qt.AspectRatioMode.KeepAspectRatio)
                     )
+                    accent = dominant_accent(art_bytes)
+                    if accent:
+                        self.now_art.setStyleSheet(
+                            f"border: 2px solid {accent}; border-radius: 8px;"
+                        )
+                else:
+                    self.now_art.setStyleSheet("")
+            else:
+                self.now_art.setStyleSheet("")
         except (OSError, ValueError):
             self.now_title.setText("Media unavailable")
+
+    def _island_run_scene(self, scene_id: str) -> None:
+        try:
+            response = self.client.request({
+                "t": "desk", "a": "scene", "id": scene_id,
+            })
+            if response.get("ok") is not True:
+                self.tool_page.setToolTip(
+                    response.get("error", "Scene command unavailable")
+                )
+        except (OSError, ValueError):
+            self.tool_page.setToolTip("Scene command unavailable")
 
     def _seek(self) -> None:
         try:
@@ -706,22 +1284,198 @@ class IslandWindow(QWidget):
         self.now_title.setText("Volume control unavailable")
 
     def _refresh_widgets(self) -> None:
-        if self.pages.currentIndex() != 3:
+        if self.pages.currentIndex() == 3:
+            try:
+                response = self.client.request({"t": "widgets"})
+                if response.get("ok"):
+                    self.widget_summary.setText(
+                        f"{datetime.now().strftime('%a %b %d  %H:%M:%S')}  |  "
+                        f"CPU {response.get('cpu', '--')}%  "
+                        f"RAM {response.get('ram', '--')}%  "
+                        f"GPU {response.get('gpu', '--')}%  "
+                        f"Battery {response.get('battery', '--')}%  "
+                        f"Network "
+                        f"{'online' if response.get('network') is True else 'offline' if response.get('network') is False else '--'}"
+                    )
+            except (OSError, ValueError):
+                self.widget_summary.setText("Widgets unavailable")
+        now = time.monotonic()
+        finished = self._timers.pop_finished(now)
+        if finished:
+            if self.pages.currentIndex() == 3:
+                self._refresh_productivity_lists()
+            if self._peek.start(
+                now, self._pointer_activity.is_active(now)
+            ):
+                self._show_peek()
+        if self.pages.currentIndex() == 3:
+            self._update_stopwatch_label()
+            self.timer_list.clear()
+            for label, remaining in self._timers.remaining(now):
+                self.timer_list.addItem(f"{label}: {remaining}s")
+
+    def _add_timer(self) -> None:
+        self._timers.add(self.timer_seconds.value(), self.timer_label.text())
+        self._refresh_widgets()
+
+    def _add_note(self) -> None:
+        if self._productivity.add_note(self.note_entry.text()):
+            self.note_entry.clear()
+            self._refresh_productivity_lists()
+
+    def _add_todo(self) -> None:
+        if self._productivity.add_todo(self.todo_entry.text()):
+            self.todo_entry.clear()
+            self._refresh_productivity_lists()
+
+    def _refresh_productivity_lists(self) -> None:
+        self.note_list.clear()
+        self.note_list.addItems(self._productivity.notes)
+        self.todo_list.blockSignals(True)
+        self.todo_list.clear()
+        for todo in self._productivity.todos:
+            item = QListWidgetItem(todo["text"])
+            item.setData(Qt.ItemDataRole.UserRole, todo["id"])
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(
+                Qt.CheckState.Checked if todo["done"] else Qt.CheckState.Unchecked
+            )
+            self.todo_list.addItem(item)
+        self.todo_list.blockSignals(False)
+
+    def _set_clipboard_history(self, enabled: bool) -> None:
+        self._clipboard_history.enabled = enabled
+        self.settings.set("clipboard_history_enabled", enabled)
+        self.settings.save()
+        if not enabled:
+            self._clipboard_history.clear()
+        self._refresh_clipboard_list()
+
+    def _poll_clipboard(self, settings: dict) -> None:
+        enabled = settings.get("clipboard_history_enabled") is True
+        if self._clipboard_history.enabled != enabled:
+            self._clipboard_history.enabled = enabled
+            if not enabled:
+                self._clipboard_history.clear()
+                self._refresh_clipboard_list()
+        if not enabled:
             return
         try:
-            response = self.client.request({"t": "widgets"})
-            if response.get("ok"):
-                self.widget_page.setText(
-                    f"{datetime.now().strftime('%a %b %d  %H:%M:%S')}  |  "
-                    f"CPU {response.get('cpu', '--')}%  "
-                    f"RAM {response.get('ram', '--')}%  "
-                    f"GPU {response.get('gpu', '--')}%  "
-                    f"Battery {response.get('battery', '--')}%  "
-                    f"Network "
-                    f"{'online' if response.get('network') is True else 'offline' if response.get('network') is False else '--'}"
-                )
-        except (OSError, ValueError):
-            self.widget_page.setText("Widgets unavailable")
+            text = read_clipboard_text(server_config.CLIP_MAX_CHARS)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.clipboard_list.setToolTip(f"Clipboard history unavailable: {exc}")
+            return
+        if text is not None and self._clipboard_history.add(text):
+            self._refresh_clipboard_list()
+
+    def _refresh_clipboard_list(self) -> None:
+        self.clipboard_list.clear()
+        self.clipboard_list.addItems(self._clipboard_history.items)
+
+    def _clear_clipboard(self) -> None:
+        self._clipboard_history.clear()
+        self._refresh_clipboard_list()
+
+    def _copy_clipboard_item(self) -> None:
+        item = self.clipboard_list.currentItem()
+        if item is None:
+            return
+        try:
+            QApplication.clipboard().setText(item.text())
+        except RuntimeError as exc:
+            self.clipboard_list.setToolTip(f"Clipboard unavailable: {exc}")
+
+    def _add_shelf_files(self) -> None:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Add files to Shelf")
+        for path in paths:
+            self._shelf.add(path)
+        self._refresh_shelf()
+
+    def _refresh_shelf(self) -> None:
+        self.shelf_list.clear()
+        self.shelf_list.addItems(self._shelf.paths)
+
+    def _open_shelf_file(self) -> None:
+        item = self.shelf_list.currentItem()
+        if item is None:
+            return
+        if not launcher_api.open_path(item.text()):
+            self.shelf_list.setToolTip("File is unavailable or could not be opened.")
+
+    def _remove_shelf_file(self) -> None:
+        item = self.shelf_list.currentItem()
+        if item is not None:
+            self._shelf.remove(item.text())
+            self._refresh_shelf()
+
+    def _search_apps(self, query: str) -> None:
+        self.launcher_list.clear()
+        entries = self._apps.list_apps()
+        targets = {
+            entry["name"]: f"app:{entry['id']}"
+            for entry in entries
+        }
+        targets.update(self._launcher.start_menu_shortcuts())
+        for name, app_id in self._launcher.search(query, targets):
+            item = QListWidgetItem(name)
+            item.setData(Qt.ItemDataRole.UserRole, app_id)
+            self.launcher_list.addItem(item)
+        result = self._launcher.calculate(query)
+        if result is not None:
+            item = QListWidgetItem(f"{query} = {result}")
+            item.setData(Qt.ItemDataRole.UserRole, None)
+            self.launcher_list.addItem(item)
+
+    def _launch_app_item(self, item: QListWidgetItem) -> None:
+        target = item.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(target, str):
+            return
+        if target.startswith("app:"):
+            succeeded = self._apps.launch(target[4:])
+        else:
+            succeeded = launcher_api.open_path(target)
+        if not succeeded:
+            self.launcher_list.setToolTip("The configured app could not be opened.")
+
+    def _calculate(self) -> None:
+        result = self._launcher.calculate(self.calculator_entry.text())
+        self.calculator_result.setText(
+            str(result) if result is not None else "Invalid calculation"
+        )
+
+    def _toggle_stopwatch(self) -> None:
+        if self._stopwatch.is_running:
+            self._stopwatch.pause()
+        else:
+            self._stopwatch.start()
+        self._update_stopwatch_label()
+
+    def _reset_stopwatch(self) -> None:
+        self._stopwatch.reset()
+        self._update_stopwatch_label()
+
+    def _update_stopwatch_label(self) -> None:
+        elapsed = int(self._stopwatch.elapsed())
+        minutes, seconds = divmod(elapsed, 60)
+        self.stopwatch_label.setText(f"{minutes:02d}:{seconds:02d}")
+
+    def _observe_track(self, response: dict) -> None:
+        now = time.monotonic()
+        self._pointer_activity.observe(response.get("move_packets"), now)
+        track_id = response.get("track_id")
+        if not isinstance(track_id, str):
+            return
+        if self._current_track is not None and track_id != self._current_track:
+            if self._peek.start(now, self._pointer_activity.is_active(now)):
+                self._show_peek()
+        self._current_track = track_id
+
+    def _todo_changed(self, item: QListWidgetItem) -> None:
+        todo_id = item.data(Qt.ItemDataRole.UserRole)
+        if isinstance(todo_id, str):
+            self._productivity.set_todo_done(
+                todo_id, item.checkState() == Qt.CheckState.Checked
+            )
 
     def _media(self, action: str) -> None:
         try:
@@ -735,6 +1489,7 @@ class IslandWindow(QWidget):
             return
         settings = self.settings.load()
         self._sync_position(settings)
+        self._poll_clipboard(settings)
         if settings.get("island_enabled", True):
             if not self.isVisible():
                 self.show()

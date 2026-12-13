@@ -129,6 +129,13 @@ class ControlServer:
             "pc": config.PC_NAME,
             "tcp_port": self.bound_port or self.tcp_port,
             "udp_port": self.udp_port,
+            "move_packets": getattr(
+                getattr(self.udp, "stats", None), "moves", 0
+            ),
+            "jitter_p99_ms": (
+                self.udp.stats.jitter_percentiles()[1]
+                if getattr(self.udp, "stats", None) is not None else 0.0
+            ),
             "lan_ips": self.lan_ips,
             "pairing_active": pairing_active,
             **({"pin": self.pin} if pairing_active else {}),
@@ -138,13 +145,29 @@ class ControlServer:
         kind = message.get("t")
         if kind == "status":
             return self.local_status()
+        if kind == "island_snapshot":
+            result = self.local_status()
+            snapshot = await asyncio.get_running_loop().run_in_executor(
+                self._media_executor, self.media_provider.snapshot
+            )
+            if snapshot is not None:
+                result.update({
+                    "track_id": snapshot.track_id,
+                    "title": snapshot.title,
+                    "artist": snapshot.artist,
+                    "source": (
+                        snapshot.track_id.split("\0", 1)[0]
+                        if snapshot.track_id else ""
+                    ),
+                })
+            return result
         if kind == "ping":
             return {"ok": True, "t": "pong"}
         if kind == "studio_poll":
             self._studio_last_seen = time.monotonic()
             while not self._desk_queue.empty():
                 command = self._desk_queue.get_nowait()
-                if command["request_id"] in self._desk_pending:
+                if command["request_id"] in self._desk_pending or command["request_id"].startswith("local-"):
                     return {"ok": True, "t": "desk_command", **command}
             return {"ok": True, "t": "idle"}
         if kind == "studio_result":
@@ -188,9 +211,12 @@ class ControlServer:
                 "ok": True, "t": "now", "title": snapshot.title,
                 "artist": snapshot.artist, "status": snapshot.status,
                 "pos": snapshot.position_ms, "dur": snapshot.duration_ms,
-                "vol": snapshot.volume,
+                "vol": snapshot.volume, "track_id": snapshot.track_id,
+                "move_packets": getattr(
+                    getattr(self.udp, "stats", None), "moves", 0
+                ),
             }
-            if snapshot.track_id:
+            if snapshot.track_id and message.get("art") is not False:
                 result["source"] = snapshot.track_id.split("\0", 1)[0]
                 art = await asyncio.get_running_loop().run_in_executor(
                     self._media_executor, self.media_provider.album_art
@@ -247,8 +273,18 @@ class ControlServer:
             )
             return {"ok": bool(ok), "t": "media_result"}
         if kind == "desk":
-            return {"ok": True, "t": "desk_unavailable",
-                    "msg": "Desktop controls are only available over the secure phone session"}
+            action = message.get("a")
+            item_id = message.get("id")
+            if action not in {"scene"} or not isinstance(item_id, str):
+                return {"ok": False, "error": "unsupported local desktop action"}
+            request_id = f"local-{secrets.token_hex(8)}"
+            self._desk_queue.put_nowait({
+                "request_id": request_id,
+                "a": action,
+                "id": item_id,
+            })
+            return {"ok": True, "t": "desk_result", "a": action,
+                    "request_id": request_id}
         return {"ok": False, "error": "unknown request"}
 
     async def start(self) -> None:

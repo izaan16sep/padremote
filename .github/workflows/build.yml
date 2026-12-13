@@ -33,12 +33,15 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s tests -v
-      - name: Build one-file Windows executable
+      - name: Build onedir Windows executable
         working-directory: server
         run: cmd /c build_exe.bat
+      - name: Verify onedir executable layout
+        working-directory: server
+        run: cmd /c if not exist dist\PadRemote\PadRemote.exe exit /b 1
       - name: Smoke-test packaged command line
-        run: server\dist\PadRemote.exe --help
+        run: server\dist\PadRemote\PadRemote.exe --help
       - uses: actions/upload-artifact@v4
         with:
           name: PadRemote-windows
-          path: server/dist/PadRemote.exe
+          path: server/dist/PadRemote/

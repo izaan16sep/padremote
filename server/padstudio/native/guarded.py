@@ -4,7 +4,7 @@ from pathlib import Path
 
 from ..core.guard import SettingsJournal
 from ..core.guarded_settings import GuardedSettings, SettingHandler
-from ..winapi import native_settings
+from ..winapi import display as display_api, native_settings
 from . import accent, desktop, theme, wallpaper
 
 
@@ -22,6 +22,12 @@ def _apply_accent(value: object) -> bool:
 
 
 def create_native_settings(journal_path: Path) -> GuardedSettings:
+    def read_display_mode() -> str:
+        mode = display_api.read_display_mode()
+        if mode is None:
+            raise RuntimeError("The current Windows display mode could not be determined")
+        return mode
+
     return GuardedSettings(
         SettingsJournal(journal_path),
         {
@@ -55,6 +61,12 @@ def create_native_settings(journal_path: Path) -> GuardedSettings:
                 and wallpaper.set_wallpaper(value),
                 lambda value: isinstance(value, str)
                 and wallpaper.set_wallpaper(value),
+            ),
+            "display_mode": SettingHandler(
+                read_display_mode,
+                lambda value: isinstance(value, str)
+                and display_api.set_display_mode(value),
+                display_api.restore_display_mode,
             ),
         },
     )
