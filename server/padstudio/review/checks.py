@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from math import pow
+from math import isqrt, pow
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QImage
@@ -31,23 +31,28 @@ def contrast_ratio(foreground: QColor, background: QColor) -> float:
 def rounded_interior_is_opaque(image: QImage, radius: int) -> bool:
     if image.isNull() or image.width() < radius * 2 or image.height() < radius * 2:
         return False
+    image = image.convertToFormat(QImage.Format.Format_RGBA8888)
+    pixels = memoryview(image.constBits()).cast("B")
+    stride = image.bytesPerLine()
+    width = image.width()
+    height = image.height()
     opaque = 0
     total = 0
-    for y in range(image.height()):
-        for x in range(image.width()):
-            near_left = x < radius
-            near_right = x >= image.width() - radius
-            near_top = y < radius
-            near_bottom = y >= image.height() - radius
-            if (near_left or near_right) and (near_top or near_bottom):
-                cx = radius if near_left else image.width() - radius - 1
-                cy = radius if near_top else image.height() - radius - 1
-                if (x - cx) ** 2 + (y - cy) ** 2 > (radius - 2) ** 2:
-                    continue
-            if x == 0 or y == 0 or x == image.width() - 1 or y == image.height() - 1:
-                continue
-            total += 1
-            opaque += image.pixelColor(x, y).alpha() == 255
+    corner_radius = radius - 2
+    for y in range(1, height - 1):
+        left, right = 1, width - 1
+        if y < radius or y >= height - radius:
+            cy = radius if y < radius else height - radius - 1
+            extent = isqrt(max(0, corner_radius ** 2 - (y - cy) ** 2))
+            left = max(left, radius - extent)
+            right = min(right, width - radius + extent)
+        if left >= right:
+            continue
+        start = y * stride + left * 4 + 3
+        end = y * stride + right * 4 + 3
+        alpha = bytes(pixels[start:end:4])
+        total += len(alpha)
+        opaque += alpha.count(255)
     return total > 0 and opaque / total >= 0.999
 
 

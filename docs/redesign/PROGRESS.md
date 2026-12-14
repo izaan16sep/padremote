@@ -2,7 +2,7 @@
 
 ## Status
 
-M27 is CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`. M29 is CI-green on `redesign-m29` (PR #6); both required CI jobs passed. M30 implementation, the complete server suite and the full visual-review harness pass locally. The M30 push and CI gate are pending. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27 is CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`. M29 is CI-green on `redesign-m29` (PR #6); both required CI jobs passed. M30 implementation, the complete server suite and the optimized full visual-review matrix pass locally. The M30 harness optimization is being added to PR #7; its CI rerun is pending. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
 
 **Next free change number: C-53 (M31).**
 
@@ -13,7 +13,7 @@ M27 is CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`. M29 is CI-
 | M27 | CI-green | Launcher dispatch and the temporary opaque Island surface are characterized; review harness and CI gate pass. Manual acceptance remains pending. |
 | M28 | CI-green | Theme engine, eight built-in looks, migration and pure tests are implemented; review swatches and both CI jobs pass. Manual acceptance remains pending. |
 | M29 | CI-green | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; PR #6 build and windows-server checks pass. Manual acceptance remains pending. |
-| M30 | In progress | Studio shell, Home/Phone pages, legacy-page wrapping, settings memory, `--page`, single-instance activation and Windows title-bar wrappers are implemented. The full server suite (355 tests) and all 126 visual-review checks pass locally; push and CI are pending. Manual acceptance remains pending. |
+| M30 | In progress | Studio shell and first pages are implemented. Optimized harness reuses windows and renders per scale, tests the full page/look/Island matrix without dropping checks, records phase timings, and selects a lighter 1.0x/1.5x CI matrix except for Island/theme work. Locally, 357 server tests and all 232 checks pass; the full review images total under 3 MB. The latest full review run took about 37 seconds locally; the 1.0x/1.5x CI matrix took about 27 seconds. Harness-change push and CI rerun are pending. Manual acceptance remains pending. |
 | M31 | Not started | Stacked after M30's gate. |
 | M32 | Not started | Stacked after M31's gate; replaces all temporary Island paint/palette markers. |
 | M33 | Not started | Stacked after M32's gate. |

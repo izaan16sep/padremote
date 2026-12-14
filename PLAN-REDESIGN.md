@@ -408,7 +408,7 @@ The harness renders the UI **offscreen** with fake data, runs automatic checks o
 ### 7.1 What it renders
 
 - `QT_QPA_PLATFORM=offscreen`. No server, no phone, no network: all data comes from `review/fixtures.py` (phone connected, waiting and absent; media playing with a generated 64×64 gradient as art, paused, and none; system statistics; pairing open with a fixed fake QR).
-- **Scales:** 1.0, 1.25 and 1.5 (device-pixel ratio), and a **large text** run at 1.0 with fonts 125% bigger. The Island also runs at `island_scale` 75, 100 and 150 when `--island-scale` is given.
+- **Scales:** 1.0, 1.25 and 1.5 (device-pixel ratio), and a **large text** run at 1.0 with fonts 125% bigger. The Island also runs at `island_scale` 75, 100 and 150 when `--island-scale` is given. Windows are created once per scale; each page/state is rendered once for each matrix entry, and its captured image is reused by all checks.
 - **Looks:** all eight built-in looks for the Looks page and the Island; the rest of the pages in Midnight and Paper (one dark, one light).
 - **Backdrops for the Island:** white, black, a high-frequency checkerboard, a busy photo-like noise pattern, and a bright amber gradient (`review/swatches.py` makes them in code). The Island is composited over each one.
 - **Island states:** Minimal, Compact (short and long glance), Peek (media and phone), Expanded (each module).
@@ -437,7 +437,7 @@ The harness renders the UI **offscreen** with fake data, runs automatic checks o
 - `tools/ui_review.py` writes to the directory given by `--out` (for committed review images: `docs/redesign/review/M<number>/`): one **contact sheet** PNG per group (for example `looks_1.0.png`, `island_states_1.25.png`) with every cell labelled (page or state, look, scale), `swatches.png` (every look's roles with their contrast ratios and a pass/fail mark), and `report.json` (every check, widget names and rectangles for failures, auto-fixes, timings).
 - Images are converted to at most 256 colours and at most 1600 px wide with Pillow, so one milestone's images total at most 3 MB (R33). If the limit would be exceeded, reduce the number of cells, never the checks.
 - Exit code: 0 when all checks pass; non-zero otherwise (unless `--report-only`).
-- **CI:** a step in the `windows-server` job runs `python tools/ui_review.py --scales 1 1.25 1.5` with `--out` pointing at a temporary folder, uploads that folder as the artifact `ui-review`, and fails the job on a check failure (A-4). The committed copy under `docs/redesign/review/` is the one named in the PR.
+- **CI:** a step in the `windows-server` job runs `python tools/ui_review.py --ci` (scales 1.0 and 1.5) unless the milestone changes the Island or theme, in which case it runs the full 1.0, 1.25 and 1.5 matrix. The step has an eight-minute timeout, writes phase timings to `report.json`, uploads that folder as the artifact `ui-review`, and fails the job on a check failure (A-4). The committed copy under `docs/redesign/review/` keeps the full matrix, including large text. Windows are reused per scale; all checks still run on the rendered images.
 - The harness has its own tests (`tests/test_review_harness.py`): C1 and C2 must **fail** on a deliberately broken fixture window (translucent with a transparent child, and an oversized window). A check that cannot fail is a defect.
 
 ### 7.4 What the harness cannot judge

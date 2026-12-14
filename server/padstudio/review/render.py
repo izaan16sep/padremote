@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import tempfile
 import time
+from collections import defaultdict
 from pathlib import Path
 from PySide6.QtGui import QFont
 from unittest.mock import patch
@@ -10,7 +12,9 @@ from unittest.mock import patch
 from PIL import Image
 from PySide6.QtCore import QBuffer, QIODevice
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QAbstractSlider, QPushButton
+from PySide6.QtWidgets import (
+    QApplication, QAbstractSlider, QPushButton, QWidget,
+)
 
 from padserver import config
 from padstudio.ipc import IpcClient
@@ -22,6 +26,7 @@ from .checks import (
 from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
 from .swatches import make_backdrops
+from ..core.theme.library import LookLibrary
 
 
 def _rendered_images(widget) -> tuple[Image.Image, QImage]:
@@ -38,14 +43,21 @@ def _rendered_images(widget) -> tuple[Image.Image, QImage]:
 def render_review(
     output: Path, scales: list[float], only: str | None = None,
 ) -> dict:
+    total_started = time.perf_counter()
+    startup_started = time.perf_counter()
     if QApplication.instance() is None:
         app = QApplication([])
     else:
         app = QApplication.instance()
     app.setQuitOnLastWindowClosed(False)
-    report: dict = {"checks": {}, "scales": scales, "images": []}
+    report: dict = {
+        "checks": {}, "scales": scales, "images": [], "looks": {},
+    }
+    phase_seconds: defaultdict[str, float] = defaultdict(float)
+    phase_seconds["startup"] = time.perf_counter() - startup_started
     studio_cells: list[tuple[str, Image.Image]] = []
     island_cells: list[tuple[str, Image.Image]] = []
+    island_image_slots: dict[tuple[str, bytes], int] = {}
     fixtures = FixtureIpcClient()
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
@@ -66,32 +78,113 @@ def render_review(
                 ),
             ),
         )
+        started = time.perf_counter()
         for item in patches:
             item.start()
+        phase_seconds["fixture_setup"] += time.perf_counter() - started
         try:
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
-                if only in {None, "studio"}:
-                    original_palette = app.palette()
-                    original_stylesheet = app.styleSheet()
+                original_palette = app.palette()
+                original_stylesheet = app.styleSheet()
+                original_font = app.font()
+                studio = None
+                island = None
+                if only in {None, "studio", "looks", "island"}:
+                    started = time.perf_counter()
                     studio = StudioWindow()
+                    phase_seconds["window_construction"] += (
+                        time.perf_counter() - started
+                    )
+                if studio is not None:
                     for button in studio.findChildren(QPushButton):
                         button.setMinimumHeight(28)
                         button.setAccessibleName(button.text())
                     for slider in studio.findChildren(QAbstractSlider):
                         slider.setMinimumHeight(28)
-                    studio.show()
-                    app.processEvents()
                     studio.shell.router.reduced_motion = True
-                    original_font = app.font()
-                    page_ids = studio.shell.router.page_ids
-                    for look_id in ("midnight", "paper"):
+                    if only != "island":
+                        studio.show()
+                        app.processEvents()
+                if only in {None, "island"}:
+                    started = time.perf_counter()
+                    island = IslandWindow()
+                    phase_seconds["window_construction"] += (
+                        time.perf_counter() - started
+                    )
+                    for button in island.findChildren(QPushButton):
+                        button.setMinimumHeight(32)
+                        button.setAccessibleName(button.text())
+                    for slider in island.findChildren(QAbstractSlider):
+                        slider.setMinimumHeight(32)
+                    island.show()
+                    app.processEvents()
+                backdrop_cache: dict[tuple[int, int], dict] = {}
+
+                library = (
+                    studio.theme_manager.library if studio is not None
+                    else LookLibrary(
+                        Path(__file__).resolve().parents[1] / "data" / "looks",
+                        root / "looks",
+                    )
+                )
+                look_ids = sorted(
+                    path.stem for path in library.builtin_dir.glob("*.json")
+                )
+                report["looks"] = {
+                    look_id: {"rejected": False, "issues": []}
+                    for look_id in look_ids
+                }
+                studio_page_ids = (
+                    ("looks",) if only == "looks"
+                    else studio.shell.router.page_ids if studio is not None
+                    else ()
+                )
+                pairing_initialized = False
+                if island is not None:
+                    island._show_page(1)
+                    island._show_page(0)
+                    island._set_expanded(False)
+                    pairing_initialized = True
+                for look_id in look_ids:
+                    if studio is not None:
+                        started = time.perf_counter()
                         result = studio.theme_manager.apply(look_id)
+                        phase_seconds["theme_apply"] += (
+                            time.perf_counter() - started
+                        )
+                        report["looks"][look_id] = {
+                            "rejected": result.rejected,
+                            "issues": [
+                                {
+                                    "role": issue.role,
+                                    "rule": issue.rule,
+                                    "before": issue.before,
+                                    "after": issue.after,
+                                }
+                                for issue in result.issues
+                            ],
+                        }
                         if result.rejected:
                             raise RuntimeError(
-                                f"Review look {look_id} was rejected."
+                                f"Review look {look_id} was rejected: "
+                                f"{result.message}"
                             )
-                        for large_text in (False, True):
+                    else:
+                        started = time.perf_counter()
+                        theme = library.resolve(look_id)
+                        phase_seconds["theme_validation"] += (
+                            time.perf_counter() - started
+                        )
+                        report["looks"][look_id] = {
+                            "rejected": False,
+                            "issues": [],
+                            "resolved_name": theme.name,
+                        }
+
+                    if studio is not None:
+                        text_sizes = (False, True) if scale == 1.0 else (False,)
+                        for large_text in text_sizes:
                             font = QFont(original_font)
                             if large_text:
                                 font.setPointSizeF(
@@ -100,7 +193,26 @@ def render_review(
                                 app.setFont(font)
                             else:
                                 app.setFont(original_font)
-                            for page_id in page_ids:
+                            if only == "island":
+                                pages = ()
+                            elif only == "looks":
+                                pages = ("looks",)
+                            elif only == "studio":
+                                pages = (
+                                    studio_page_ids
+                                    if look_id in {"midnight", "paper"}
+                                    else ("looks",)
+                                )
+                            else:
+                                pages = (
+                                    tuple(
+                                        page_id for page_id in studio_page_ids
+                                        if page_id != "looks"
+                                    )
+                                    if look_id in {"midnight", "paper"}
+                                    else ("looks",)
+                                )
+                            for page_id in pages:
                                 started = time.perf_counter()
                                 studio.shell.navigate(page_id)
                                 studio.repaint()
@@ -108,7 +220,12 @@ def render_review(
                                 elapsed_ms = (
                                     time.perf_counter() - started
                                 ) * 1000
+                                phase_seconds["build_paint"] += elapsed_ms / 1000
+                                started = time.perf_counter()
                                 image, qt_image = _rendered_images(studio)
+                                phase_seconds["image_capture"] += (
+                                    time.perf_counter() - started
+                                )
                                 label = (
                                     f"{page_id} · {look_id} · "
                                     f"{'large text' if large_text else 'normal'} "
@@ -119,90 +236,155 @@ def render_review(
                                     f"studio-{scale:g}-{page_id}-{look_id}-"
                                     f"{'large' if large_text else 'normal'}"
                                 )
+                                started = time.perf_counter()
                                 report["checks"][key] = _check_window(
                                     studio, qt_image, elapsed_ms, 28,
                                     include_shape=False,
                                 )
-                    app.setFont(original_font)
-                    studio.close()
-                    app.processEvents()
-                    app.setPalette(original_palette)
-                    app.setStyleSheet(original_stylesheet)
-                if only in {None, "island"}:
-                    scenarios = (
-                        ("connected_playing", "connected", "playing"),
-                        ("waiting_paused", "waiting", "paused"),
-                        ("absent_no_media", "absent", "none"),
-                    )
-                    for scenario, phone_state, media_state in scenarios:
-                        fixtures.fixture = ReviewFixture(
-                            phone_state=phone_state, media_state=media_state
-                        )
-                        island = IslandWindow()
+                                phase_seconds["checks"] += (
+                                    time.perf_counter() - started
+                                )
+
+                    if island is not None:
+                        island.setPalette(app.palette())
+                        for child in island.findChildren(QWidget):
+                            child.setPalette(app.palette())
                         for button in island.findChildren(QPushButton):
                             button.setMinimumHeight(32)
                             button.setAccessibleName(button.text())
                         for slider in island.findChildren(QAbstractSlider):
                             slider.setMinimumHeight(32)
-                        island.show()
-                        island._refresh_status()
-                        app.processEvents()
-                        states = [("collapsed", None)]
-                        if scenario == "connected_playing":
-                            states.extend((
-                                ("expanded_status", "expanded"),
-                                ("pairing", "pairing"),
-                                ("now_playing", "now"),
-                            ))
-                        for state, action in states:
-                            started = time.perf_counter()
-                            if action == "expanded":
-                                island._set_expanded(True)
-                            elif action == "pairing":
-                                island._set_expanded(True)
-                                island._show_page(1)
-                            elif action == "now":
-                                island._set_expanded(True)
-                                island._show_page(2)
-                            island.repaint()
+                        scenarios = (
+                            ("connected_playing", "connected", "playing"),
+                            ("waiting_paused", "waiting", "paused"),
+                            ("absent_no_media", "absent", "none"),
+                        )
+                        for scenario, phone_state, media_state in scenarios:
+                            fixtures.fixture = ReviewFixture(
+                                phone_state=phone_state,
+                                media_state=media_state,
+                            )
+                            island._show_page(0)
+                            island._set_expanded(False)
+                            island._refresh_status()
+                            island._refresh_media()
+                            island._refresh_widgets()
                             app.processEvents()
-                            elapsed_ms = (time.perf_counter() - started) * 1000
-                            image, qt_image = _rendered_images(island)
-                            key = f"island-{scale:g}-{scenario}-{state}"
-                            report["checks"][key] = _check_window(
-                                island, qt_image, elapsed_ms, 32,
-                                include_shape=True,
-                            )
-                            report["checks"][key]["fixture"] = scenario
-                            background_names = (
-                                ("white", "black", "checkerboard", "busy", "amber")
-                                if state == "collapsed"
-                                else ("white", "black")
-                            )
-                            backdrops = dict(make_backdrops(
-                                image.width, image.height
-                            ))
-                            for background_name in background_names:
-                                background = backdrops[background_name].convert("RGBA")
-                                composed = Image.alpha_composite(background, image)
-                                island_cells.append((
-                                    f"{scenario} {state} · {background_name} · "
-                                    f"scale {scale:g}",
-                                    composed,
+                            states = [("collapsed", None)]
+                            if scenario == "connected_playing":
+                                states.extend((
+                                    ("expanded_status", "expanded"),
+                                    ("pairing", "pairing"),
+                                    ("now_playing", "now"),
                                 ))
-                        island.close()
-                        app.processEvents()
+                            for state, action in states:
+                                started = time.perf_counter()
+                                if action == "expanded":
+                                    island._set_expanded(True)
+                                elif action == "pairing":
+                                    island._set_expanded(True)
+                                    if not pairing_initialized:
+                                        island._show_page(1)
+                                        pairing_initialized = True
+                                    else:
+                                        island.pages.setCurrentIndex(1)
+                                        island._sync_polling_timers()
+                                elif action == "now":
+                                    island._set_expanded(True)
+                                    island._show_page(2)
+                                    island._refresh_media()
+                                island.repaint()
+                                app.processEvents()
+                                elapsed_ms = (
+                                    time.perf_counter() - started
+                                ) * 1000
+                                phase_seconds["build_paint"] += elapsed_ms / 1000
+                                started = time.perf_counter()
+                                image, qt_image = _rendered_images(island)
+                                phase_seconds["image_capture"] += (
+                                    time.perf_counter() - started
+                                )
+                                key = f"island-{scale:g}-{scenario}-{state}-{look_id}"
+                                report["checks"][key] = _check_window(
+                                    island, qt_image, elapsed_ms, 32,
+                                    include_shape=True,
+                                )
+                                report["checks"][key]["fixture"] = scenario
+                                started = time.perf_counter()
+                                background_names = (
+                                    ("white", "black", "checkerboard", "busy", "amber")
+                                    if state == "collapsed"
+                                    else ("white", "black")
+                                )
+                                dimensions = (image.width, image.height)
+                                backdrops = backdrop_cache.get(dimensions)
+                                if backdrops is None:
+                                    backdrops = dict(make_backdrops(*dimensions))
+                                    backdrop_cache[dimensions] = backdrops
+                                image_backgrounds = (
+                                    background_names
+                                    if look_id == "midnight"
+                                    else background_names[:1]
+                                )
+                                for background_name in image_backgrounds:
+                                    background = backdrops[
+                                        background_name
+                                    ].convert("RGBA")
+                                    composed = Image.alpha_composite(
+                                        background, image
+                                    )
+                                    image_hash = hashlib.sha256(
+                                        composed.tobytes()
+                                    ).digest()
+                                    slot = (
+                                        f"{scale:g}:{scenario}:{state}:"
+                                        f"{background_name}",
+                                        image_hash,
+                                    )
+                                    label = (
+                                        f"{scenario} {state} · {look_id} · "
+                                        f"{background_name} · scale {scale:g}"
+                                    )
+                                    if slot in island_image_slots:
+                                        index = island_image_slots[slot]
+                                        previous, saved_image = island_cells[index]
+                                        island_cells[index] = (
+                                            f"{previous}, {look_id}",
+                                            saved_image,
+                                        )
+                                    else:
+                                        island_image_slots[slot] = len(island_cells)
+                                        island_cells.append((label, composed))
+                                phase_seconds["backdrop_composition"] += (
+                                    time.perf_counter() - started
+                                )
+                app.setFont(original_font)
+                if island is not None:
+                    island.close()
+                if studio is not None:
+                    studio.close()
+                app.processEvents()
+                app.setPalette(original_palette)
+                app.setStyleSheet(original_stylesheet)
         finally:
             for item in reversed(patches):
                 item.stop()
     if studio_cells:
+        started = time.perf_counter()
         path = output / "studio.png"
-        write_contact_sheet(studio_cells, path)
+        write_contact_sheet(studio_cells, path, max_width=800)
         report["images"].append(str(path))
+        phase_seconds["contact_sheets"] += time.perf_counter() - started
     if island_cells:
+        started = time.perf_counter()
         path = output / "island.png"
-        write_contact_sheet(island_cells, path)
+        write_contact_sheet(island_cells, path, max_width=560)
         report["images"].append(str(path))
+        phase_seconds["contact_sheets"] += time.perf_counter() - started
+    phase_seconds["total"] = time.perf_counter() - total_started
+    report["timings_seconds"] = {
+        phase: round(seconds, 3) for phase, seconds in phase_seconds.items()
+    }
     return report
 
 
@@ -210,22 +392,25 @@ def _check_window(
     widget, image, elapsed_ms: float,
     min_hit: int, include_shape: bool,
 ) -> dict:
+    opaque = (
+        rounded_interior_is_opaque(
+            image, round(28 * image.devicePixelRatio())
+        ) if include_shape else True
+    )
+    shape_matches = window_matches_shape(widget, image) if include_shape else True
+    clipped = clipped_children(widget)
+    overlaps = overlapping_siblings(widget)
+    contrast_failures = low_contrast_text(widget, image)
+    small_targets = small_hit_areas(widget, min_hit)
+    fast_timers = active_fast_timers(widget) if include_shape else []
     checks = {
-        "C1_opaque_interior": (
-            rounded_interior_is_opaque(
-                image, round(28 * image.devicePixelRatio())
-            ) if include_shape else True
-        ),
-        "C2_window_matches_shape": (
-            window_matches_shape(widget, image) if include_shape else True
-        ),
-        "C4_no_clipping": not clipped_children(widget),
-        "C5_no_overlap": not overlapping_siblings(widget),
-        "C6_readable_text": not low_contrast_text(widget, image),
-        "C7_hit_areas": not small_hit_areas(widget, min_hit),
-        "C11_idle_timers": (
-            not active_fast_timers(widget) if include_shape else True
-        ),
+        "C1_opaque_interior": opaque,
+        "C2_window_matches_shape": shape_matches,
+        "C4_no_clipping": not clipped,
+        "C5_no_overlap": not overlaps,
+        "C6_readable_text": not contrast_failures,
+        "C7_hit_areas": not small_targets,
+        "C11_idle_timers": not fast_timers,
         "C12_build_paint_under_250ms": elapsed_ms < 250.0,
     }
     return {
@@ -233,8 +418,9 @@ def _check_window(
         "checks": checks,
         "build_paint_ms": round(elapsed_ms, 2),
         "size": [widget.width(), widget.height()],
-        "clipped": clipped_children(widget),
-        "overlaps": overlapping_siblings(widget),
-        "small_hit_areas": small_hit_areas(widget, min_hit),
-        "low_contrast": low_contrast_text(widget, image),
+        "clipped": clipped,
+        "overlaps": overlaps,
+        "small_hit_areas": small_targets,
+        "low_contrast": contrast_failures,
+        "fast_timers_ms": fast_timers,
     }

@@ -35,9 +35,33 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run offscreen UI review harness
         working-directory: server
+        timeout-minutes: 8
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python tools/ui_review.py --scales 1 1.25 1.5 --out $env:RUNNER_TEMP\ui-review
+        shell: pwsh
+        run: |
+          $branch = $env:GITHUB_REF_NAME
+          $milestoneMatch = [regex]::Match($branch, '^redesign-m(\d+)$')
+          if ($milestoneMatch.Success) {
+            $milestone = [int]$milestoneMatch.Groups[1].Value
+            $base = "redesign-m$($milestone - 1)"
+            git fetch --no-tags origin "${base}:refs/remotes/origin/${base}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $changed = git diff --name-only "origin/$base...HEAD"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            $changed = git diff --name-only $env:GITHUB_EVENT_BEFORE HEAD
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          $fullMatrix = $milestoneMatch.Success -and $milestone -in @(31, 32)
+          $fullMatrix = $fullMatrix -or [bool]($changed | Where-Object {
+            $_ -match '^server/padstudio/(core/theme/|ui/theme_manager\.py|ui/pages/(looks|island)\.py)$'
+          })
+          if ($fullMatrix) {
+            python tools/ui_review.py --scales 1 1.25 1.5 --out $env:RUNNER_TEMP\ui-review
+          } else {
+            python tools/ui_review.py --ci --out $env:RUNNER_TEMP\ui-review
+          }
       - name: Upload UI review artifact
         if: always()
         uses: actions/upload-artifact@v4

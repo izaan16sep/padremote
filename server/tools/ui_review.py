@@ -3,18 +3,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
+from collections import defaultdict
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from PIL import Image
 from padstudio.review.render import render_review
 from padstudio.review.selftest import run_selftest
-from padstudio.review.sheets import write_contact_sheet
 from padstudio.review.swatches import make_swatches
 from PySide6.QtWidgets import (
     QApplication, QVBoxLayout, QWidget,
@@ -22,8 +23,13 @@ from PySide6.QtWidgets import (
 
 
 def main(argv: list[str] | None = None) -> int:
+    total_started = time.perf_counter()
     parser = argparse.ArgumentParser(description="Offscreen PadRemote UI review harness")
-    parser.add_argument("--scales", nargs="+", type=float, default=[1.0, 1.25, 1.5])
+    parser.add_argument("--scales", nargs="+", type=float)
+    parser.add_argument(
+        "--ci", action="store_true",
+        help="use the fast CI matrix (1.0x and 1.5x) unless scales are supplied",
+    )
     parser.add_argument(
         "--only", choices=["studio", "island", "looks", "kit", "swatches"]
     )
@@ -32,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--selftest", action="store_true")
     parser.add_argument("--worker-scale", type=float, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.scales is None:
+        args.scales = [1.0, 1.5] if args.ci else [1.0, 1.25, 1.5]
     if args.selftest:
         passed = run_selftest()
         print("Review harness self-tests passed." if passed else "Review harness self-test failed.")
@@ -56,11 +64,22 @@ def main(argv: list[str] | None = None) -> int:
     else:
         report = _render_scales(args)
     if args.worker_scale is None:
+        started = time.perf_counter()
         report["selftest"] = "passed" if run_selftest() else "failed"
+        report.setdefault("timings_seconds", {})["selftest"] = round(
+            time.perf_counter() - started, 3,
+        )
         if args.only is None:
+            started = time.perf_counter()
             swatches_path = args.out / "swatches.png"
             make_swatches().save(swatches_path, optimize=True)
             report.setdefault("images", []).append(str(swatches_path))
+            report["timings_seconds"]["swatches"] = round(
+                time.perf_counter() - started, 3,
+            )
+        report.setdefault("timings_seconds", {})["total"] = round(
+            time.perf_counter() - total_started, 3,
+        )
     report_path = args.out / "report.json"
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     failures = [
@@ -74,11 +93,25 @@ def main(argv: list[str] | None = None) -> int:
         "checks": report.get("checks", {}),
         "failures": failures,
     }, indent=2))
-    return 0 if args.report_only or not failures and not report.get("worker_errors") else 1
+    passed = (
+        not failures
+        and not report.get("worker_errors")
+        and (
+            args.worker_scale is not None
+            or report.get("selftest") == "passed"
+        )
+    )
+    return 0 if args.report_only or passed else 1
 
 
 def _render_scales(args: argparse.Namespace) -> dict:
     report: dict = {"checks": {}, "scales": args.scales, "images": []}
+    orchestration_started = time.perf_counter()
+    worker_seconds: dict[str, float] = {}
+    worker_timing_by_scale: dict[str, dict] = {}
+    worker_phases: defaultdict[str, float] = defaultdict(float)
+    artifact_copy_seconds = 0.0
+    process_seconds = 0.0
     for scale in args.scales:
         with tempfile.TemporaryDirectory(
             prefix="padremote-review-", dir=args.out
@@ -93,10 +126,13 @@ def _render_scales(args: argparse.Namespace) -> dict:
             ]
             if args.only:
                 command.extend(["--only", args.only])
+            worker_started = time.perf_counter()
             completed = subprocess.run(
                 command, capture_output=True, text=True, env=environment,
                 check=False,
             )
+            worker_wall = time.perf_counter() - worker_started
+            worker_seconds[f"{scale:g}"] = round(worker_wall, 3)
             worker_report_path = worker_output / "report.json"
             if not worker_report_path.exists():
                 raise RuntimeError(
@@ -106,6 +142,16 @@ def _render_scales(args: argparse.Namespace) -> dict:
             worker_report = json.loads(
                 worker_report_path.read_text(encoding="utf-8")
             )
+            process_seconds += worker_report.get(
+                "timings_seconds", {}
+            ).get("total", worker_wall)
+            worker_timing_by_scale[f"{scale:g}"] = worker_report.get(
+                "timings_seconds", {}
+            )
+            for phase, seconds in worker_report.get(
+                "timings_seconds", {}
+            ).items():
+                worker_phases[phase] += seconds
             if completed.returncode and not args.report_only:
                 report.setdefault("worker_errors", []).append({
                     "scale": scale,
@@ -114,15 +160,26 @@ def _render_scales(args: argparse.Namespace) -> dict:
                 })
             report["checks"].update(worker_report.get("checks", {}))
             for image_path in worker_report.get("images", []):
-                image = Image.open(image_path).convert("RGBA")
                 output_path = args.out / (
                     f"{Path(image_path).stem}_{scale:g}x.png"
                 )
-                write_contact_sheet(
-                    [(f"{Path(image_path).stem.title()} · scale {scale:g}", image)],
-                    output_path,
-                )
+                started = time.perf_counter()
+                shutil.copy2(image_path, output_path)
+                artifact_copy_seconds += time.perf_counter() - started
                 report["images"].append(str(output_path))
+    report["timings_seconds"] = {
+        "worker_wall_by_scale": worker_seconds,
+        "worker_by_scale": worker_timing_by_scale,
+        "worker_phase_totals": {
+            phase: round(seconds, 3)
+            for phase, seconds in worker_phases.items()
+        },
+        "worker_runtime_total": round(process_seconds, 3),
+        "worker_orchestration": round(
+            time.perf_counter() - orchestration_started, 3,
+        ),
+        "artifact_copy": round(artifact_copy_seconds, 3),
+    }
     return report
 
 

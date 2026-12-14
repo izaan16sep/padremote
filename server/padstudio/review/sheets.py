@@ -5,14 +5,19 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 
-def write_contact_sheet(images: list[tuple[str, Image.Image]], path: Path) -> None:
+def write_contact_sheet(
+    images: list[tuple[str, Image.Image]], path: Path,
+    max_width: int = 1600,
+) -> None:
     if not images:
         raise ValueError("at least one review image is required")
+    if max_width < 1:
+        raise ValueError("max_width must be positive")
     try:
         font = ImageFont.truetype("arial.ttf", 16)
     except OSError:
         font = ImageFont.load_default()
-    width = min(1600, max(image.width for _, image in images))
+    width = min(max_width, max(image.width for _, image in images))
     margin, label_height = 12, 28
     cells = []
     for label, image in images:
