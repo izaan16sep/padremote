@@ -47,7 +47,7 @@ jobs:
             $base = "redesign-m$($milestone - 1)"
             git fetch --no-tags origin "${base}:refs/remotes/origin/${base}"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $changed = git diff --name-only "origin/$base...HEAD"
+            $changed = git diff --name-only "origin/$base" HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
             $changed = git diff --name-only $env:GITHUB_EVENT_BEFORE HEAD
