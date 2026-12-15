@@ -1,7 +1,6 @@
 import os
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -20,6 +19,12 @@ class StudioUiSmokeTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication([])
         cls.app.setQuitOnLastWindowClosed(False)
+        cls._base_palette = cls.app.palette()
+        cls._base_stylesheet = cls.app.styleSheet()
+
+    def setUp(self) -> None:
+        self.app.setPalette(self._base_palette)
+        self.app.setStyleSheet(self._base_stylesheet)
 
     def test_studio_window_builds_all_pages(self):
         from padserver import config
@@ -35,12 +40,42 @@ class StudioUiSmokeTests(unittest.TestCase):
                 ),
             ):
                 window = StudioWindow()
-                self.assertEqual(window.windowTitle(), "padstudio")
-                tabs = window.centralWidget()
-                self.assertEqual(tabs.count(), 7)
-                tabs.setCurrentIndex(4)
-                self.assertEqual(tabs.currentIndex(), 4)
+                self.assertEqual(window.windowTitle(), "PadRemote Studio")
+                self.assertEqual(
+                    window.shell.router.page_ids,
+                    (
+                        "home", "phone", "island", "looks", "widgets",
+                        "wallpapers", "tools", "scenes", "settings",
+                    ),
+                )
+                for page_id in window.shell.router.page_ids:
+                    self.assertIsNotNone(window.shell.navigate(page_id))
+                self.assertEqual(window.shell.router.current_id, "settings")
                 window.close()
+
+    def test_initial_page_and_memory_are_persisted(self):
+        from padserver import config
+        from padstudio.ui.app import StudioWindow
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with (
+                patch.object(config, "SETTINGS_PATH", root / "settings.json"),
+                patch.object(
+                    config, "NATIVE_SETTINGS_JOURNAL_PATH",
+                    root / "settings_journal.json",
+                ),
+                patch.object(config, "DATA_DIR", root / "data"),
+            ):
+                first = StudioWindow("phone")
+                self.assertEqual(first.shell.router.current_id, "phone")
+                first.resize(1000, 680)
+                first.shell.navigate("tools")
+                first.close()
+                second = StudioWindow()
+                self.assertEqual(second.shell.router.current_id, "tools")
+                self.assertTrue(second.settings.get("studio_geometry"))
+                second.close()
 
     def test_island_pages_switch_without_server(self):
         from padserver import config
@@ -69,6 +104,7 @@ class StudioUiSmokeTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "measures Windows Island idle CPU")
     def test_island_collapsed_idle_cpu_stays_under_one_percent(self):
         import psutil
+        from PySide6.QtCore import QEventLoop, QTimer
 
         from padserver import config
         from padstudio.ui.app import IslandWindow
@@ -92,14 +128,11 @@ class StudioUiSmokeTests(unittest.TestCase):
                 window = IslandWindow()
                 window.show()
                 self.app.processEvents()
-                time.sleep(2)
-                self.app.processEvents()
                 process = psutil.Process()
                 process.cpu_percent(None)
-                started = time.monotonic()
-                while time.monotonic() - started < 5:
-                    self.app.processEvents()
-                    time.sleep(0.01)
+                idle_loop = QEventLoop()
+                QTimer.singleShot(5000, idle_loop.quit)
+                idle_loop.exec()
                 cpu_percent = process.cpu_percent(None)
                 window.close()
         self.assertLess(cpu_percent, 1.0)

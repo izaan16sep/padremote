@@ -1,0 +1,18 @@
+{
+  "schema": 1, "id": "amber-glass", "name": "Amber Glass",
+  "description": "Warm glass.", "mode": "dark", "high_contrast": false,
+  "colors": {
+    "background": "#17120b", "sidebar": "#100d08", "surface": "#211a10",
+    "raised": "#2b2317", "inset": "#100d08", "control": "#3a3021",
+    "line": "#4a3d29", "text": "#f4ead7", "muted": "#b9a98c",
+    "accent": "#f0c264", "on_accent": "#1f1606",
+    "success": "#78c98f", "warning": "#f0b45a", "danger": "#e88f7f",
+    "island": "#120e08", "on_island": "#f4ead7",
+    "island_muted": "#b9a98c", "glow": "#f0c264"
+  },
+  "material": "glass", "glass_opacity": 0.8, "roundness": 0.7,
+  "type": {"text_family": "ui", "scale": 1.0},
+  "motion": {"scale": 1.0}, "density": "normal",
+  "accent_source": "fixed",
+  "thumb": {"backdrop": ["#2d2111", "#17120b"], "pill": "#120e08", "tile": "#3a3021"}
+}

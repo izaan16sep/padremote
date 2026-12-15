@@ -1,0 +1,12 @@
+{
+  "checks": {},
+  "images": [
+    "..\\docs\\redesign\\review\\M29\\kit.png"
+  ],
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "selftest": "passed"
+}

@@ -194,6 +194,23 @@ class StudioCoreTests(unittest.TestCase):
         ])
         self.assertEqual(executor.last_error, "second failed")
 
+    def test_builtin_scenes_keep_the_current_actions_and_order(self):
+        self.assertEqual(
+            [
+                (scene.id, scene.name, [
+                    (step.action, step.value) for step in scene.steps
+                ])
+                for scene in BUILTIN_SCENES
+            ],
+            [
+                ("work", "Work", [("theme", "light")]),
+                ("night", "Night", [("theme", "dark")]),
+                ("game", "Game", [("wallpaper_pause", "true")]),
+                ("presentation", "Presentation", [("desktop_icons", "false")]),
+                ("clean", "Clean", [("desktop_icons", "true")]),
+            ],
+        )
+
     def test_journal_backup_restore_and_recovery(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "journal.json"
@@ -460,6 +477,66 @@ class StudioCoreTests(unittest.TestCase):
         self.assertTrue(_valid_desk_message(
             {"a": "clipboard", "id": "read"}
         ))
+
+    def test_phone_desk_command_inventory_is_characterized(self):
+        accepted = [
+            {"a": "scene", "id": value}
+            for value in ("work", "night", "game", "presentation", "clean", "restore")
+        ] + [
+            {"a": "toggle", "id": value, "v": True}
+            for value in (
+                "dark_mode", "desktop_icons", "taskbar_hide",
+                "wallpaper_pause", "mute", "island",
+            )
+        ] + [
+            {"a": "tool", "id": value, "v": True}
+            for value in (
+                "seelen", "yasb", "zebar", "rainmeter",
+                "wallpaper_engine", "lively", "glazewm", "komorebi",
+                "powertoys", "flow_launcher",
+            )
+        ] + [
+            {"a": "wp", "id": "next"},
+            {"a": "wp", "id": "previous"},
+            {"a": "wp", "id": "0123456789abcdef"},
+            {"a": "island", "id": "show"},
+            {"a": "island", "id": "hide"},
+            {"a": "layout", "id": "left_half"},
+            {"a": "layout", "id": "restore"},
+            {"a": "display", "id": "internal"},
+            {"a": "display", "id": "clone"},
+            {"a": "display", "id": "extend"},
+            {"a": "display", "id": "external"},
+            {"a": "monitor", "id": "1"},
+            {"a": "monitor", "id": "16"},
+            {"a": "macro", "id": "meeting"},
+            {"a": "audio_app", "id": "123", "v": 50},
+            {"a": "audio_output", "id": "0123456789abcdef01234567"},
+            {"a": "clipboard", "id": "read"},
+            {"a": "thumb", "id": "0123456789abcdef"},
+        ]
+        for message in accepted:
+            with self.subTest(message=message):
+                self.assertTrue(_valid_desk_message(message))
+
+        rejected = [
+            {"a": "scene", "id": "unknown"},
+            {"a": "toggle", "id": "dark_mode", "v": "true"},
+            {"a": "tool", "id": "windhawk", "v": True},
+            {"a": "tool", "id": r"C:\evil.exe", "v": True},
+            {"a": "wp", "id": "../outside"},
+            {"a": "island", "id": "pair"},
+            {"a": "display", "id": "unsupported"},
+            {"a": "monitor", "id": "17"},
+            {"a": "macro", "id": "../../evil"},
+            {"a": "audio_app", "id": "123", "v": True},
+            {"a": "audio_output", "id": "not-an-endpoint-id"},
+            {"a": "clipboard", "id": "write"},
+            {"a": "thumb", "id": "../outside"},
+        ]
+        for message in rejected:
+            with self.subTest(message=message):
+                self.assertFalse(_valid_desk_message(message))
 
     def test_tool_manager_refuses_unknown_ids_without_running_process(self):
         manager = ToolManager(FakeRunner())

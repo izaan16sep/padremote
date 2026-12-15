@@ -1,0 +1,89 @@
+# M27 baseline inventory
+
+This records the pre-redesign features that later milestones must preserve. A test reference names the characterization or contract test that currently covers the behavior; it is not a claim of manual acceptance.
+
+## Studio and Island
+
+| Area | Existing behavior | Evidence |
+| --- | --- | --- |
+| Studio launch | `launcher.py` keeps the server as the no-argument path and dispatches `--studio` / `--island`; the tray launches source or frozen commands. | `tests/test_launcher.py` |
+| Studio pages | Dashboard, Desktop, Island, Widgets, Tools, Scenes and Settings tabs. Dashboard links to Island, Scenes, Tools and Settings. | `tests/test_ui_smoke.py::StudioUiSmokeTests.test_studio_window_builds_all_pages` |
+| Desktop settings | Guarded theme, accent, wallpaper, desktop icons, taskbar, display-mode and slideshow controls; previous native values are journaled for restore/recovery. | `tests/test_studio.py::StudioCoreTests.test_guarded_setting_backs_up_before_apply_and_restores`, `test_journal_recovers_display_mode_after_simulated_mid_change_kill` |
+| Tool Hub | Catalog validation, installed-tool resolution, safe start/stop, slots, presets, winget confirmation/logging and adapters for Rainmeter, Wallpaper Engine, Lively, Seelen, YASB, Zebar, GlazeWM, Komorebi, Windhawk, PowerToys, Flow Launcher and TranslucentTB. | `tests/test_studio.py::StudioCoreTests.test_catalog_is_validated`, `test_tool_manager_starts_only_a_resolved_executable`, adapter FakeRunner contract tests |
+| Scenes | Work, Night, Game, Presentation and Clean built-ins; time and process-start triggers; step execution and rollback. | `tests/test_studio.py::StudioCoreTests.test_builtin_scenes_keep_the_current_actions_and_order`, `test_scene_failure_rolls_back_the_failing_step_too`, `test_trigger_engine_matches_only_valid_kinds` |
+| Island | Non-activating topmost window with status, pairing QR, now-playing controls, widgets, productivity, tools, clipboard/Shelf and settings pages; collapsed and expanded layouts. | `tests/test_ui_smoke.py::StudioUiSmokeTests.test_island_pages_switch_without_server`, local IPC tests, productivity and clipboard tests in `test_studio.py` |
+| Island safeguards | Clipboard history and phone clipboard sync default off; lyrics, weather and update checks default off; display/native settings use guarded restore. | `padstudio/core/settings.py::DEFAULTS`; `tests/test_studio.py` guarded settings and clipboard tests |
+| Diagnostics and operations | Diagnostics export redacts secrets; update check is opt-in; Island autostart is independently configurable. | `tests/test_studio.py::StudioCoreTests.test_diagnostics_export_redacts_known_secret_keys`; settings UI in `padstudio/ui/app.py` |
+
+## Persisted setting defaults
+
+`SettingsStore` accepts only these keys. Unless otherwise noted, the setting is currently read from or written to `%APPDATA%\PadRemote\settings.json`.
+
+| Key | Default | Current use |
+| --- | --- | --- |
+| `island_enabled` | `true` | Start/show Island |
+| `island_position` | `top_center` | Island placement |
+| `island_offset_dp` | `8` | Placement offset |
+| `island_open_on` | `click` | Click or hover open mode |
+| `island_close_delay_ms` | `600` | Close delay |
+| `island_peek_s` | `3` | Track-change peek duration |
+| `island_hide_fullscreen` | `true` | Hide over full-screen apps |
+| `clipboard_sync_enabled` | `false` | Allow text sync to phone |
+| `clipboard_history_enabled` | `false` | In-memory Island clipboard history |
+| `lyrics_enabled` | `false` | Optional lyrics lookup remains off |
+| `weather_enabled` | `false` | Optional weather remains off |
+| `update_check_enabled` | `false` | Opt-in update check |
+| `slideshow_enabled` | `false` | Wallpaper slideshow |
+| `slideshow_interval_s` | `300` | Slideshow interval |
+| `smooth_guard_enabled` | `false` | Smooth Guard |
+| `island_autostart` | `false` | Windows Island autostart |
+| `wallpaper_current_id` | `""` | Current wallpaper selection |
+| `wallpaper_paused` | `false` | Wallpaper pause state |
+| `tray_on` | `true` | Tray icon |
+| `performance_mode` | `true` | Server performance mode |
+| `log_level` | `"INFO"` | Server log level |
+| `tcp_port` | `48650` | Server TCP port |
+| `udp_port` | `48651` | Pointer UDP port |
+
+`tests/test_studio.py::StudioCoreTests.test_settings_round_trip` covers persistence; all defaults and the strict allowed-key set are defined in `padstudio/core/settings.py`.
+
+## Loopback IPC
+
+`LocalIpc` listens only on `127.0.0.1`, requires its local token, reads one bounded JSON-lines request, and returns a JSON object.
+
+| Request `t` | Purpose | Evidence |
+| --- | --- | --- |
+| `ping` | Health check | `tests/test_localipc.py::LocalIpcTests.test_loopback_server_requires_token_and_handles_status` |
+| `status` | Server/phone/pairing status | `tests/test_localipc.py::LocalControlTests.test_pin_is_returned_only_during_pair_window` |
+| `island_snapshot` | Status combined with current track metadata | `tests/test_localipc.py::LocalControlTests.test_island_snapshot_combines_status_and_track_without_art` |
+| `now` | Media state and optional bounded album art | `tests/test_localipc.py::LocalControlTests.test_island_media_request_uses_existing_media_provider` |
+| `widgets` | CPU/RAM/GPU, battery and network sample | `tests/test_localipc.py::LocalControlTests.test_widget_request_has_expected_shape` |
+| `pair_open`, `pair_close` | Open/close the PIN display window | `tests/test_localipc.py::LocalControlTests.test_pin_is_returned_only_during_pair_window` |
+| `media` | Playback, seek, volume and explicit mute actions | `tests/test_localipc.py::LocalControlTests.test_studio_can_set_explicit_mute_state`; `tests/test_media.py` |
+| `studio_poll` | Poll queued phone desktop action | `tests/test_localipc.py::LocalControlTests.test_studio_poll_and_result_complete_phone_command` |
+| `studio_result` | Complete the pending phone desktop action | `tests/test_localipc.py::LocalControlTests.test_studio_poll_and_result_complete_phone_command` |
+| `desk` | Local Island-to-Studio scene request only | `tests/test_localipc.py::LocalControlTests.test_local_island_scene_command_is_queued_for_studio` |
+
+## Phone `desk` command allowlist
+
+The secure-v2 phone message uses `t="desk"`, action `a`, an allowlisted ID, and an optional typed value. The server validates the ID before queueing it for Studio. `tests/test_studio.py::StudioCoreTests.test_phone_desk_command_inventory_is_characterized` records current accepted and rejected examples; `tests/test_localipc.py::LocalControlTests.test_desktop_controls_are_explicitly_unavailable_in_legacy_mode` records that legacy transport does not dispatch these controls.
+
+| Action | Accepted ID/value shape |
+| --- | --- |
+| `scene` | `work`, `night`, `game`, `presentation`, `clean`, `restore` |
+| `toggle` | `dark_mode`, `desktop_icons`, `taskbar_hide`, `wallpaper_pause`, `mute`, `island`; boolean value |
+| `tool` | Catalog IDs marked for phone and present in the executable allowlist; boolean value |
+| `wp` | `next`, `previous`, or a 16-character lowercase hexadecimal wallpaper ID |
+| `island` | `show`, `hide` |
+| `layout` | `save`, `restore`, half/third and corner layout IDs |
+| `display` | `internal`, `clone`, `extend`, `external` |
+| `monitor` | Decimal monitor number 1–16 |
+| `macro` | Lowercase letters, digits, `_` or `-`, maximum 32 characters |
+| `audio_app` | Decimal process ID and integer volume 0–100 |
+| `audio_output` | 24-character lowercase hexadecimal endpoint ID |
+| `clipboard` | `read` |
+| `thumb` | 16-character lowercase hexadecimal thumbnail ID |
+
+## M27 launch and harness tests
+
+`tests/test_launcher.py` characterizes all three launcher routes and source/frozen tray command construction. `tests/test_review_harness.py` deliberately supplies translucent Island paint and a window larger than its rendered shape; C1 and C2 must reject those fixtures. The offscreen harness is `tools/ui_review.py` and uses only the already-pinned PySide6 and Pillow dependencies.

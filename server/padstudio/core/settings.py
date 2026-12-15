@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import logging
 from copy import deepcopy
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 
 DEFAULTS = {
@@ -29,7 +32,42 @@ DEFAULTS = {
     "log_level": "INFO",
     "tcp_port": 48650,
     "udp_port": 48651,
+    "settings_version": 2,
+    "look_id": "midnight",
+    "look_accent": None,
+    "look_material": None,
+    "look_roundness": None,
+    "ui_reduce_motion": "system",
+    "studio_geometry": "",
+    "studio_last_page": "home",
+    "island_scale": 100,
+    "island_idle_style": "compact",
+    "island_hover_delay_ms": 150,
+    "island_modules": ["phone", "now", "system"],
 }
+
+
+def migrate_settings(values: dict) -> dict:
+    migrated = deepcopy(DEFAULTS)
+    migrated.update(deepcopy(values))
+    migrated["settings_version"] = 2
+    if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
+        migrated["ui_reduce_motion"] = "system"
+    if not isinstance(migrated.get("island_modules"), list):
+        migrated["island_modules"] = ["phone", "now", "system"]
+    scale = migrated.get("island_scale")
+    if isinstance(scale, bool) or not isinstance(scale, int):
+        migrated["island_scale"] = 100
+    else:
+        migrated["island_scale"] = max(75, min(150, scale))
+    hover = migrated.get("island_hover_delay_ms")
+    if isinstance(hover, bool) or not isinstance(hover, int):
+        migrated["island_hover_delay_ms"] = 150
+    else:
+        migrated["island_hover_delay_ms"] = max(0, min(500, hover))
+    if migrated.get("island_idle_style") not in {"compact", "minimal"}:
+        migrated["island_idle_style"] = "compact"
+    return migrated
 
 
 class SettingsStore:
@@ -43,9 +81,16 @@ class SettingsStore:
             try:
                 values = json.loads(self.path.read_text(encoding="utf-8"))
                 if isinstance(values, dict):
-                    self.data.update(values)
+                    self.data = migrate_settings(values)
+                else:
+                    log.warning("Settings file contains invalid JSON data; using defaults.")
+                    self.data = deepcopy(DEFAULTS)
             except (json.JSONDecodeError, OSError):
-                pass
+                log.warning("Settings file is corrupt or unreadable; using defaults.")
+                self.data = deepcopy(DEFAULTS)
+        else:
+            self.data = migrate_settings({})
+        self.data = migrate_settings(self.data)
         return deepcopy(self.data)
 
     def save(self) -> None:

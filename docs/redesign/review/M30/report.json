@@ -1,0 +1,5562 @@
+{
+  "checks": {
+    "studio-1-looks-amber-glass-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.41,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-amber-glass-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.63,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.41,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.64,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.05,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.72,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.0,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-looks-aurora-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.57,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-aurora-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.43,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.33,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.9,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.91,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.34,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.24,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.22,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-looks-contrast-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.94,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-contrast-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.46,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.69,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.61,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.26,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.34,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.26,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.18,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-looks-frost-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 11.22,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-frost-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.6,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.56,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.87,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.32,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.82,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.29,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.19,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-home-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.47,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-phone-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 27.08,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-island-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.27,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-widgets-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.23,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-wallpapers-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.28,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-tools-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.19,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-scenes-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.23,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-settings-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.3,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-home-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.86,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-phone-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.43,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-island-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.87,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-widgets-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.37,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-wallpapers-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.54,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-tools-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.19,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-scenes-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.05,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-settings-midnight-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.93,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.05,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.62,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.48,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.29,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.16,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-looks-mocha-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.01,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-mocha-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.14,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.47,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.45,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.35,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.97,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.3,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.06,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-home-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.31,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-phone-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.31,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-island-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.68,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-widgets-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.13,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-wallpapers-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.76,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-tools-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.82,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-scenes-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.9,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-settings-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.9,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-home-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.71,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-phone-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.27,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-island-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.74,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-widgets-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.99,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-wallpapers-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.03,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-tools-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.89,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-scenes-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.33,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-settings-paper-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.72,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.85,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.92,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.72,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.18,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.34,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.22,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1-looks-terminal-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 24.34,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1-looks-terminal-large": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.14,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1-connected_playing-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.4,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-expanded_status-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.92,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-pairing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.49,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-connected_playing-now_playing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.62,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1-waiting_paused-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1-absent_no_media-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.85,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-amber-glass-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.8,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.28,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.48,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.14,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.25,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.27,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.58,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-aurora-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.81,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.22,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.04,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.9,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.36,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.3,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-contrast-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.58,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.5,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.57,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.32,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.31,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-frost-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.8,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.58,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.43,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.94,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.21,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.25,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.09,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-home-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.63,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-phone-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 26.26,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-island-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.16,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-widgets-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.73,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-wallpapers-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.65,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-tools-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.5,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-scenes-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.69,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-settings-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.79,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.9,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.2,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.61,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.46,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.33,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-mocha-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.73,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.59,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.22,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.03,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.45,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.33,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-home-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.78,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-phone-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.8,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-island-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.23,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-widgets-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.34,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-wallpapers-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.6,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-tools-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.37,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-scenes-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.2,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.25-settings-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.36,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.33,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.99,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.85,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.23,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.58,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.25-looks-terminal-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.99,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.25-connected_playing-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.29,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-expanded_status-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.68,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-pairing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.72,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-connected_playing-now_playing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.29,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.25-waiting_paused-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.31,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.25-absent_no_media-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.84,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-amber-glass-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.4,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.23,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.51,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.77,
+      "size": [
+        560,
+        300
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.52,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.86,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.41,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-aurora-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.63,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.0,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.65,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.48,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.41,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.2,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.62,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-contrast-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.59,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.4,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.67,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.34,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.91,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.47,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-frost-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.32,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.67,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.42,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.48,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.07,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.18,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.51,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-home-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.05,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-phone-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 35.55,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-island-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.81,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-widgets-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.49,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-wallpapers-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.71,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-tools-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.15,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-scenes-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.52,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-settings-midnight-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.02,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.53,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.6,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 3.59,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.51,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.72,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-mocha-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.5,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.73,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.38,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.07,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.94,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.52,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-home-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.74,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-phone-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.27,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-island-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.62,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-widgets-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.19,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-wallpapers-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.75,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-tools-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.27,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-scenes-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 11.45,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "studio-1.5-settings-paper-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 5.33,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.61,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.4,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 4.07,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 6.29,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.19,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.68,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    },
+    "studio-1.5-looks-terminal-normal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.83,
+      "size": [
+        1100,
+        720
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "island-1.5-connected_playing-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 1.55,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-expanded_status-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.39,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-pairing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.0,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-connected_playing-now_playing-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.78,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "connected_playing"
+    },
+    "island-1.5-waiting_paused-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 0.34,
+      "size": [
+        240,
+        64
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "waiting_paused"
+    },
+    "island-1.5-absent_no_media-collapsed-terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 2.6,
+      "size": [
+        560,
+        420
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fixture": "absent_no_media"
+    }
+  },
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "images": [
+    "..\\docs\\redesign\\review\\M30\\studio_1x.png",
+    "..\\docs\\redesign\\review\\M30\\island_1x.png",
+    "..\\docs\\redesign\\review\\M30\\studio_1.25x.png",
+    "..\\docs\\redesign\\review\\M30\\island_1.25x.png",
+    "..\\docs\\redesign\\review\\M30\\studio_1.5x.png",
+    "..\\docs\\redesign\\review\\M30\\island_1.5x.png",
+    "..\\docs\\redesign\\review\\M30\\swatches.png"
+  ],
+  "timings_seconds": {
+    "worker_wall_by_scale": {
+      "1": 13.312,
+      "1.25": 11.941,
+      "1.5": 11.366
+    },
+    "worker_by_scale": {
+      "1": {
+        "startup": 0.014,
+        "fixture_setup": 0.0,
+        "window_construction": 0.158,
+        "theme_apply": 0.656,
+        "build_paint": 0.503,
+        "image_capture": 2.271,
+        "checks": 2.899,
+        "backdrop_composition": 1.301,
+        "contact_sheets": 4.366,
+        "total": 12.704
+      },
+      "1.25": {
+        "startup": 0.012,
+        "fixture_setup": 0.0,
+        "window_construction": 0.144,
+        "theme_apply": 0.634,
+        "build_paint": 0.372,
+        "image_capture": 2.159,
+        "checks": 1.688,
+        "backdrop_composition": 1.966,
+        "contact_sheets": 3.725,
+        "total": 11.291
+      },
+      "1.5": {
+        "startup": 0.012,
+        "fixture_setup": 0.0,
+        "window_construction": 0.133,
+        "theme_apply": 0.525,
+        "build_paint": 0.369,
+        "image_capture": 2.661,
+        "checks": 0.961,
+        "backdrop_composition": 2.05,
+        "contact_sheets": 3.475,
+        "total": 10.803
+      }
+    },
+    "worker_phase_totals": {
+      "startup": 0.038,
+      "fixture_setup": 0.0,
+      "window_construction": 0.435,
+      "theme_apply": 1.815,
+      "build_paint": 1.244,
+      "image_capture": 7.091,
+      "checks": 5.548,
+      "backdrop_composition": 5.317,
+      "contact_sheets": 11.566,
+      "total": 34.798
+    },
+    "worker_runtime_total": 34.798,
+    "worker_orchestration": 36.67,
+    "artifact_copy": 0.01,
+    "selftest": 0.01,
+    "swatches": 0.08,
+    "total": 36.764
+  },
+  "selftest": "passed"
+}

@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtWidgets import (
+    QAbstractButton, QAbstractItemView, QAbstractSlider, QComboBox,
+    QLineEdit, QRadioButton, QScrollBar, QSpinBox, QTabBar, QWidget,
+)
+
+
+def interactive_controls(root: QWidget) -> list[QWidget]:
+    interactive = (
+        QAbstractButton, QAbstractSlider, QAbstractItemView, QComboBox,
+        QLineEdit, QSpinBox, QTabBar, QRadioButton,
+    )
+    return [
+        control for control in root.findChildren(QWidget)
+        if isinstance(control, interactive)
+        and not isinstance(control, QScrollBar)
+        and control.isVisible()
+        and control.isEnabled()
+    ]
+
+
+def tab_focusable_controls(controls: list[QWidget]) -> list[QWidget]:
+    return [
+        control for control in controls
+        if control.focusPolicy() & Qt.FocusPolicy.TabFocus
+    ]
+
+
+def visual_order(root: QWidget, controls: list[QWidget]) -> list[QWidget]:
+    return sorted(
+        controls,
+        key=lambda control: (
+            control.mapTo(root, QPoint(0, 0)).y(),
+            control.mapTo(root, QPoint(0, 0)).x(),
+        ),
+    )
