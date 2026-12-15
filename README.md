@@ -33,6 +33,19 @@ The optional desktop app is named `padstudio`. It runs separately from the point
 
 Desktop extras are local and bounded. Add `.bmp`, `.jpg`, `.jpeg` or `.png` wallpaper files to `%APPDATA%\PadRemote\wallpapers`. Optional key-combo macros are read from `%APPDATA%\PadRemote\macros.json`; entries contain an `id`, `name`, one allowlisted `key`, and optional `mods` (`ctrl`, `alt`, `shift`, `win`), never scripts or arbitrary commands. Clipboard text sync is off by default: enable it in padstudio, then explicitly request text from the phone; transfers are text-only, capped at 16,384 characters, are not logged or stored by the phone, and are not copied until the user taps Copy. Wake-on-LAN depends on the PC's firmware, NIC and network supporting wake packets.
 
+### Studio pages and Looks
+
+Studio has nine pages: Home, Phone, Island, Looks, Widgets, Wallpapers, Tools, Scenes and Settings. Studio remembers its window size and position.
+
+The **Looks** page changes how Studio and the Island look:
+
+- Eight built-in looks: Amber Glass, Aurora, Contrast, Frost, Midnight, Mocha, Paper and Terminal. A live Island Peek preview shows the selected look before you commit to it.
+- Customize a look with a material (Solid or Glass), an accent colour and corner roundness. Acrylic is shown but disabled until a later update.
+- Every change shows an **Undo** toast. Your choices are saved and restored when Studio restarts.
+- Save your own look, export it to a file, import one, or delete a custom look. Imports are checked first: corrupt, oversized, wrong-format or remote-URL look files are rejected with a message and change nothing.
+
+Look files are plain JSON and are never executed. The built-in looks live in `server/padstudio/data/looks`.
+
 If you prefer the console-only source mode, install Python 3.11 or later, then from the repository's `server` folder run:
 
 ```powershell
@@ -130,6 +143,31 @@ PadRemote never guesses third-party command-line flags. A catalog action stays u
 5. Apply and restore a native setting; verify pointer speed and enhancement are unchanged outside the server baseline.
 6. Kill Studio mid-change and restart; verify the settings journal restores the previous Windows setting.
 7. Run a built-in scene, then deliberately fail a later native step; verify rollback and no partial scene state.
+
+## Development and testing
+
+Install Python 3.11 or later, then from the `server` folder:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+```
+
+A few firewall tests need Windows and fail or skip on other systems; the GitHub Actions `windows-server` job runs them on Windows.
+
+### Visual review harness
+
+The Studio and Island windows are rendered offscreen and checked automatically (opaque surfaces, clipping, overlap, readable text, hit areas, focus rings and tab order, idle timers) for every page and look, at 1x, 1.25x and 1.5x scale, including large text:
+
+```powershell
+python tools/ui_review.py --scales 1 1.25 1.5 --out ui-review
+```
+
+CI runs the same harness. Committed review screenshots and reports for each milestone are in `docs/redesign/review/`. The review images use a placeholder text font, so they show layout rather than real wording.
+
+### Redesign status
+
+The Studio redesign is tracked in `PLAN-REDESIGN.md` and `docs/redesign/PROGRESS.md`. Milestones M27 to M31 (harness, theme engine, kit and services, Studio shell, Looks page) are merged. M32 and M33 (Island extraction and final `ui/app.py` cleanup) are in progress. Automated checks pass for the merged milestones, but manual acceptance on a real Windows PC and a real Android phone is still pending.
 
 ## Limitations and troubleshooting
 
