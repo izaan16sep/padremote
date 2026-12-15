@@ -107,6 +107,8 @@ STRINGS = {
     "open_phone_description": "Open the Phone page to pair a device",
     "open_looks_description": "Open the Looks page",
     "toggle_island_description": "Show or hide the PadRemote Island",
+    "island_accessible_name": "PadRemote Island",
+    "island_accessible_description": "PadRemote Island status and controls",
 }
 
 

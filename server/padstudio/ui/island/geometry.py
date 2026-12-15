@@ -10,6 +10,7 @@ from ..metrics import (
     ISLAND_MINIMAL_SIZE,
     ISLAND_PAGE_HEIGHTS,
     ISLAND_PEEK_SIZE,
+    ISLAND_PERCENT_SCALE,
     ISLAND_TAB_GAP,
     ISLAND_TAB_HEIGHT,
 )
@@ -32,7 +33,7 @@ SIZE_TABLE = {
 def _scaled(value: int, scale: int) -> int:
     if isinstance(scale, bool) or not 75 <= scale <= 150:
         raise ValueError("Island scale must be between 75 and 150 percent.")
-    return max(1, round(value * scale / 100))
+    return max(1, round(value * scale / ISLAND_PERCENT_SCALE))
 
 
 def island_size(

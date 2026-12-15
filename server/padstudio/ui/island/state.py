@@ -6,6 +6,7 @@ from typing import Mapping
 from ..metrics import (
     ISLAND_CLOSE_DELAY_MS,
     ISLAND_HOVER_DELAY_MS,
+    ISLAND_MILLISECONDS_PER_SECOND,
     ISLAND_PHONE_PEEK_DURATION_MS,
     ISLAND_TRACK_PEEK_DURATION_MS,
 )
@@ -105,7 +106,9 @@ class IslandStateMachine:
         self._peek_module = module
         self._peek_priority = priority
         self._peek_deadline = (
-            None if duration_ms is None else now + max(0, duration_ms) / 1000
+            None
+            if duration_ms is None
+            else now + max(0, duration_ms) / ISLAND_MILLISECONDS_PER_SECOND
         )
         self.state = IslandState.PEEK
         self._hover_deadline = None
@@ -184,12 +187,16 @@ class IslandStateMachine:
             and self.state is not IslandState.EXPANDED
             and not self.fullscreen
         ):
-            self._hover_deadline = now + self.hover_delay_ms / 1000
+            self._hover_deadline = (
+                now + self.hover_delay_ms / ISLAND_MILLISECONDS_PER_SECOND
+            )
 
     def pointer_leave(self, now: float) -> None:
         self._hover_deadline = None
         if self.state is IslandState.EXPANDED:
-            self._close_deadline = now + self.close_delay_ms / 1000
+            self._close_deadline = (
+                now + self.close_delay_ms / ISLAND_MILLISECONDS_PER_SECOND
+            )
 
     def advance(self, now: float) -> IslandState:
         if (
