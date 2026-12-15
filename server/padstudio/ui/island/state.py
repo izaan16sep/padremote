@@ -1,0 +1,214 @@
+from __future__ import annotations
+
+from enum import Enum
+from typing import Mapping
+
+from ..metrics import (
+    ISLAND_CLOSE_DELAY_MS,
+    ISLAND_HOVER_DELAY_MS,
+    ISLAND_PHONE_PEEK_DURATION_MS,
+    ISLAND_TRACK_PEEK_DURATION_MS,
+)
+
+
+MODULES = ("phone", "now", "system")
+
+
+class IslandState(str, Enum):
+    MINIMAL = "minimal"
+    COMPACT = "compact"
+    PEEK = "peek"
+    EXPANDED = "expanded"
+    HIDDEN = "hidden"
+
+
+def winning_glance(
+    modules: tuple[str, ...], priorities: Mapping[str, int],
+) -> str | None:
+    winner = None
+    winning_priority = 0
+    for module in modules:
+        priority = priorities.get(module, 0)
+        if priority > winning_priority:
+            winner = module
+            winning_priority = priority
+    return winner
+
+
+class IslandStateMachine:
+    def __init__(
+        self,
+        idle_style: str = "compact",
+        modules: tuple[str, ...] | list[str] = MODULES,
+        open_on: str = "click",
+        hover_delay_ms: int = ISLAND_HOVER_DELAY_MS,
+        close_delay_ms: int = ISLAND_CLOSE_DELAY_MS,
+    ) -> None:
+        ordered = tuple(module for module in modules if module in MODULES)
+        self.modules = ordered or ("phone",)
+        self.idle_style = idle_style if idle_style in {"compact", "minimal"} else "compact"
+        self.open_on = open_on if open_on in {"click", "hover"} else "click"
+        self.hover_delay_ms = max(0, hover_delay_ms)
+        self.close_delay_ms = max(0, close_delay_ms)
+        self.active_module = self.modules[0]
+        self.state = self._collapsed_state()
+        self.pad_active = False
+        self.fullscreen = False
+        self._state_before_fullscreen: IslandState | None = None
+        self._peek_module: str | None = None
+        self._peek_priority = 0
+        self._peek_deadline: float | None = None
+        self._hover_deadline: float | None = None
+        self._close_deadline: float | None = None
+
+    @property
+    def visible(self) -> bool:
+        return self.state is not IslandState.HIDDEN
+
+    @property
+    def peek_module(self) -> str | None:
+        return self._peek_module
+
+    def _collapsed_state(self) -> IslandState:
+        return (
+            IslandState.MINIMAL
+            if self.idle_style == "minimal"
+            else IslandState.COMPACT
+        )
+
+    def _clear_peek(self) -> None:
+        self._peek_module = None
+        self._peek_priority = 0
+        self._peek_deadline = None
+        if self.state is IslandState.PEEK:
+            self.state = self._collapsed_state()
+        if self._state_before_fullscreen is IslandState.PEEK:
+            self._state_before_fullscreen = self._collapsed_state()
+
+    def request_peek(
+        self,
+        module: str,
+        priority: int,
+        now: float,
+        duration_ms: int | None,
+    ) -> bool:
+        self.advance(now)
+        if (
+            module not in self.modules
+            or self.pad_active
+            or self.fullscreen
+            or self.state is IslandState.EXPANDED
+            or (self._peek_module is not None and priority < self._peek_priority)
+        ):
+            return False
+        self.active_module = module
+        self._peek_module = module
+        self._peek_priority = priority
+        self._peek_deadline = (
+            None if duration_ms is None else now + max(0, duration_ms) / 1000
+        )
+        self.state = IslandState.PEEK
+        self._hover_deadline = None
+        return True
+
+    def end_peek(self, module: str | None = None) -> bool:
+        if self._peek_module is None:
+            return False
+        if module is not None and module != self._peek_module:
+            return False
+        self._clear_peek()
+        return True
+
+    def set_conditions(
+        self, *, pad_active: bool, fullscreen: bool, now: float,
+    ) -> None:
+        self.advance(now)
+        self.pad_active = bool(pad_active)
+        was_fullscreen = self.fullscreen
+        self.fullscreen = bool(fullscreen)
+        if self.fullscreen:
+            if not was_fullscreen:
+                self._state_before_fullscreen = self.state
+            self.state = IslandState.HIDDEN
+            self._hover_deadline = None
+            return
+        if was_fullscreen:
+            self.state = (
+                self._state_before_fullscreen or self._collapsed_state()
+            )
+            self._state_before_fullscreen = None
+        if self.pad_active:
+            self._clear_peek()
+            self._hover_deadline = None
+
+    def open(self) -> bool:
+        if self.fullscreen:
+            return False
+        if self.state is IslandState.PEEK and self._peek_module is not None:
+            self.active_module = self._peek_module
+        self._clear_peek()
+        self.state = IslandState.EXPANDED
+        self._close_deadline = None
+        self._hover_deadline = None
+        return True
+
+    def close(self) -> bool:
+        if self.fullscreen:
+            self._state_before_fullscreen = self._collapsed_state()
+            return False
+        changed = self.state is not self._collapsed_state()
+        self._clear_peek()
+        self.state = self._collapsed_state()
+        self._close_deadline = None
+        self._hover_deadline = None
+        return changed
+
+    def click(self) -> bool:
+        if self.state is IslandState.EXPANDED:
+            return self.close()
+        return self.open()
+
+    def escape(self) -> bool:
+        return self.close() if self.state is IslandState.EXPANDED else False
+
+    def select_tab(self, module: str) -> bool:
+        if self.state is not IslandState.EXPANDED or module not in self.modules:
+            return False
+        self.active_module = module
+        return True
+
+    def pointer_enter(self, now: float) -> None:
+        self._close_deadline = None
+        if (
+            self.open_on == "hover"
+            and self.state is not IslandState.EXPANDED
+            and not self.fullscreen
+        ):
+            self._hover_deadline = now + self.hover_delay_ms / 1000
+
+    def pointer_leave(self, now: float) -> None:
+        self._hover_deadline = None
+        if self.state is IslandState.EXPANDED:
+            self._close_deadline = now + self.close_delay_ms / 1000
+
+    def advance(self, now: float) -> IslandState:
+        if (
+            self._peek_module is not None
+            and self._peek_deadline is not None
+            and now >= self._peek_deadline
+        ):
+            self._clear_peek()
+        if self._hover_deadline is not None and now >= self._hover_deadline:
+            self._hover_deadline = None
+            self.open()
+        if self._close_deadline is not None and now >= self._close_deadline:
+            self.close()
+        return self.state
+
+
+def peek_duration_ms(module: str, *, pairing: bool = False) -> int | None:
+    if module == "phone":
+        return None if pairing else ISLAND_PHONE_PEEK_DURATION_MS
+    if module == "now":
+        return ISLAND_TRACK_PEEK_DURATION_MS
+    return None
