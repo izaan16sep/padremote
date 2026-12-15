@@ -6,7 +6,12 @@ from math import isqrt, pow
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
-    QAbstractButton, QAbstractSlider, QComboBox, QLineEdit, QSpinBox, QWidget,
+    QApplication, QAbstractButton, QAbstractScrollArea, QAbstractSlider,
+    QComboBox, QLineEdit, QSpinBox, QWidget,
+)
+
+from ..ui.focus import (
+    interactive_controls, tab_focusable_controls, visual_order,
 )
 
 
@@ -90,6 +95,13 @@ def clipped_children(root: QWidget) -> list[str]:
             stack.append(child)
             if not child.isVisible() or child.width() <= 0 or child.height() <= 0:
                 continue
+            scroll_area = parent.parentWidget()
+            if (
+                isinstance(scroll_area, QAbstractScrollArea)
+                and scroll_area.viewport() is parent
+                and scroll_area.widget() is child
+            ):
+                continue
             if not bounds.contains(child.geometry()):
                 failures.append(child.objectName() or child.metaObject().className())
     return failures
@@ -146,6 +158,154 @@ def small_hit_areas(root: QWidget, minimum: int) -> list[str]:
                     f"{child.width()}x{child.height()}"
                 )
     return failures
+
+
+def focus_ring_and_tab_order(
+    root: QWidget, accent: QColor, minimum_pixels: int = 40,
+) -> dict:
+    controls = interactive_controls(root)
+    tab_controls = tab_focusable_controls(controls)
+    tab_order = _focus_chain_order(root, tab_controls)
+    visual_controls = visual_order(root, tab_controls)
+    pixel_counts: dict[str, int] = {}
+    non_tab_stops = [
+        _widget_label(control) for control in controls
+        if not control.focusPolicy() & Qt.FocusPolicy.TabFocus
+    ]
+    failures: list[str] = [
+        f"{name}: interactive widget is not reachable by Tab"
+        for name in non_tab_stops
+    ]
+    app = QApplication.instance()
+    if app is None:
+        failures.append("QApplication is unavailable")
+        controls = []
+        tab_order = []
+    if app is not None:
+        original_focus = app.focusWidget()
+        original_active_window = app.activeWindow()
+        target_window = root.window()
+        target_window.activateWindow()
+        target_window.raise_()
+        app.processEvents()
+        original_policies = [
+            (control, control.focusPolicy()) for control in controls
+        ]
+        scroll_positions = [
+            (
+                area, area.horizontalScrollBar().value(),
+                area.verticalScrollBar().value(),
+            )
+            for area in root.findChildren(QAbstractScrollArea)
+        ]
+        measurement_order = (
+            *tab_order,
+            *(candidate for candidate in controls if candidate not in tab_controls),
+        )
+        try:
+            for control in measurement_order:
+                name = _widget_label(control)
+                control.clearFocus()
+                app.processEvents()
+                unfocused = control.grab().toImage()
+                control.setFocus(Qt.FocusReason.TabFocusReason)
+                app.processEvents()
+                focused = control.grab().toImage()
+                pixel_counts[name] = _accent_border_changes(
+                    unfocused, focused, accent,
+                )
+                if pixel_counts[name] < minimum_pixels:
+                    failures.append(
+                        f"{name}: {pixel_counts[name]} changed border pixels"
+                    )
+        finally:
+            if (
+                original_focus is not None
+                and original_focus.isVisible()
+                and original_focus.isEnabled()
+            ):
+                original_focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            if (
+                original_active_window is not None
+                and original_active_window.isVisible()
+            ):
+                original_active_window.activateWindow()
+            for control, policy in original_policies:
+                control.setFocusPolicy(policy)
+            for area, horizontal, vertical in scroll_positions:
+                area.horizontalScrollBar().setValue(horizontal)
+                area.verticalScrollBar().setValue(vertical)
+            app.processEvents()
+
+    tab_names = [_widget_label(control) for control in tab_order]
+    visual_names = [_widget_label(control) for control in visual_controls]
+    if tab_names != visual_names:
+        failures.append("tab order differs from visual order")
+    return {
+        "passed": not failures,
+        "tab_order": tab_names,
+        "visual_order": visual_names,
+        "focus_ring_pixels": pixel_counts,
+        "not_tab_stops": non_tab_stops,
+        "failures": failures,
+    }
+
+
+def _focus_chain_order(
+    root: QWidget, controls: list[QWidget],
+) -> list[QWidget]:
+    control_ids = {id(control) for control in controls}
+    ordered = []
+    current = root.nextInFocusChain()
+    while current is not root and current is not None:
+        if id(current) in control_ids:
+            ordered.append(current)
+        current = current.nextInFocusChain()
+    ordered_ids = {id(control) for control in ordered}
+    ordered.extend(
+        control for control in controls if id(control) not in ordered_ids
+    )
+    return ordered
+
+
+def _widget_label(widget: QWidget) -> str:
+    return (
+        widget.objectName()
+        or widget.accessibleName()
+        or getattr(widget, "text", lambda: "")()
+        or widget.metaObject().className()
+    )
+
+
+def _accent_border_changes(
+    before: QImage, focused: QImage, accent: QColor,
+) -> int:
+    if before.isNull() or focused.isNull() or before.size() != focused.size():
+        return 0
+    before = before.convertToFormat(QImage.Format.Format_RGBA8888)
+    focused = focused.convertToFormat(QImage.Format.Format_RGBA8888)
+    width, height = before.width(), before.height()
+    band = max(3, round(4 * focused.devicePixelRatio()))
+    accent_rgb = (accent.red(), accent.green(), accent.blue())
+
+    def distance(color: QColor) -> int:
+        return sum(
+            (channel - target) ** 2
+            for channel, target in zip(
+                (color.red(), color.green(), color.blue()), accent_rgb
+            )
+        )
+
+    changed = 0
+    for y in range(height):
+        for x in range(width):
+            if x >= band and x < width - band and y >= band and y < height - band:
+                continue
+            old = before.pixelColor(x, y)
+            new = focused.pixelColor(x, y)
+            if distance(old) - distance(new) >= 400:
+                changed += 1
+    return changed
 
 
 def low_contrast_text(

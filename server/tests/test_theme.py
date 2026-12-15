@@ -138,6 +138,15 @@ class ThemeLibraryTests(unittest.TestCase):
         self.assertTrue(self.library.delete_custom(saved.id))
         self.assertIsNone(self.library.load(saved.id))
 
+    def test_corrupt_custom_look_is_skipped_with_one_log_line(self):
+        (self.custom / "custom-broken.json").write_text(
+            "{", encoding="utf-8",
+        )
+        with self.assertLogs("padstudio.core.theme.library", level="WARNING") as logs:
+            looks = self.library.list()
+        self.assertEqual(len(logs.output), 1)
+        self.assertNotIn("custom-broken", {look.id for look in looks})
+
     def test_import_collision_gets_numeric_suffix(self):
         midnight = self.library.load("midnight")
         source = Path(self.temp.name) / "midnight-copy.json"

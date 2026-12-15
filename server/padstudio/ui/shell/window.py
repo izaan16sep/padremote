@@ -1,13 +1,16 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+)
 
 from ..kit.page_header import PageHeader
 from ..kit.pill import Pill
 from ..metrics import CONTENT_PADDING, PAGE_GAP
 from ..services.models import Snapshot
+from ..focus import interactive_controls, tab_focusable_controls, visual_order
 from ..strings import text
 from .pages import create_page_specs
 from .router import Router
@@ -60,6 +63,12 @@ class StudioShell(QWidget):
         self.sidebar.page_selected.connect(self.router.navigate)
         self.router.page_changed.connect(self._page_changed)
         self.hub.snapshot_changed.connect(self._snapshot_changed)
+        self.theme_manager.theme_changed.connect(
+            self._schedule_visual_tab_order
+        )
+        QApplication.instance().fontChanged.connect(
+            self._schedule_visual_tab_order
+        )
         self._shortcuts: list[QShortcut] = []
         for index, spec in enumerate(self.specs, 1):
             shortcut = QShortcut(QKeySequence(f"Ctrl+{index}"), self)
@@ -93,6 +102,16 @@ class StudioShell(QWidget):
         update = getattr(page, "update_snapshot", None)
         if callable(update):
             update(self.hub.snapshot)
+        QTimer.singleShot(0, self._set_visual_tab_order)
+
+    def _schedule_visual_tab_order(self, *_args) -> None:
+        QTimer.singleShot(0, self._set_visual_tab_order)
+
+    def _set_visual_tab_order(self) -> None:
+        controls = tab_focusable_controls(interactive_controls(self))
+        ordered = visual_order(self, controls)
+        for first, second in zip(ordered, ordered[1:]):
+            QWidget.setTabOrder(first, second)
 
     def _snapshot_changed(self, snapshot: Snapshot) -> None:
         if not snapshot.phone.available:
