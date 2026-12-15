@@ -1,0 +1,1 @@
+"""Studio Island presentation widgets."""

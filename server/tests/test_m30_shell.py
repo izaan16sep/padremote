@@ -146,6 +146,31 @@ class StudioShellTests(unittest.TestCase):
         self.assertFalse(pill.status_dot.isHidden())
         self.assertEqual(pill.status_dot.property("status"), "waiting")
 
+    def test_sidebar_navigation_items_remain_tab_focusable(self):
+        from PySide6.QtCore import Qt
+        from padstudio.ui.shell.pages import PageSpec
+        from padstudio.ui.shell.sidebar import Sidebar
+
+        specs = (
+            PageSpec("home", "home_title", "", "house", lambda: None),
+            PageSpec(
+                "settings", "settings_title", "", "settings", lambda: None,
+                pinned_bottom=True,
+            ),
+        )
+        theme_manager = SimpleNamespace(
+            theme=SimpleNamespace(colors={"muted": "#808080"}),
+        )
+        sidebar = Sidebar(specs, theme_manager)
+        sidebar.show()
+        self.app.processEvents()
+
+        self.assertTrue(all(
+            button.focusPolicy() & Qt.FocusPolicy.TabFocus
+            for button in sidebar._buttons.values()
+        ))
+        sidebar.close()
+
     def test_hub_does_not_report_pc_name_as_phone_name(self):
         from padstudio.ui.services.hub import Hub
 

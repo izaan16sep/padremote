@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QButtonGroup, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+    QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
 from ..kit.icon import Icon
@@ -31,8 +31,6 @@ class Sidebar(QWidget):
         layout.setSpacing(SIDEBAR_GAP)
         self._theme_manager = theme_manager
         self._buttons: dict[str, NavItem] = {}
-        self._group = QButtonGroup(self)
-        self._group.setExclusive(True)
         title = QLabel(text("app_title"))
         title.setAccessibleName(text("app_title"))
         layout.addWidget(title)
@@ -50,6 +48,7 @@ class Sidebar(QWidget):
 
     def _add_item(self, spec: PageSpec) -> None:
         item = NavItem("", spec.icon, self)
+        item.setObjectName(f"nav-{spec.id}")
         item.setCheckable(True)
         item.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         item.setAccessibleName(text(spec.title_key))
@@ -69,7 +68,6 @@ class Sidebar(QWidget):
         contents.addWidget(label)
         contents.addStretch(1)
         item.setProperty("active", False)
-        self._group.addButton(item)
         self._buttons[spec.id] = item
         self._main_layout.addWidget(item)
         item.clicked.connect(
@@ -84,3 +82,4 @@ class Sidebar(QWidget):
             button.setProperty("active", active)
             button.style().unpolish(button)
             button.style().polish(button)
+            button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)

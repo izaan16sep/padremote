@@ -6,7 +6,7 @@ import tempfile
 import time
 from collections import defaultdict
 from pathlib import Path
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from unittest.mock import patch
 
 from PIL import Image
@@ -19,9 +19,9 @@ from PySide6.QtWidgets import (
 from padserver import config
 from padstudio.ipc import IpcClient
 from .checks import (
-    active_fast_timers, clipped_children, low_contrast_text,
-    overlapping_siblings, rounded_interior_is_opaque, small_hit_areas,
-    window_matches_shape,
+    active_fast_timers, clipped_children, focus_ring_and_tab_order,
+    low_contrast_text, overlapping_siblings, rounded_interior_is_opaque,
+    small_hit_areas, window_matches_shape,
 )
 from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
@@ -170,6 +170,9 @@ def render_review(
                                 f"Review look {look_id} was rejected: "
                                 f"{result.message}"
                             )
+                        accent = QColor(
+                            studio.theme_manager.theme.colors["accent"]
+                        )
                     else:
                         started = time.perf_counter()
                         theme = library.resolve(look_id)
@@ -181,6 +184,7 @@ def render_review(
                             "issues": [],
                             "resolved_name": theme.name,
                         }
+                        accent = QColor(theme.colors["accent"])
 
                     if studio is not None:
                         text_sizes = (False, True) if scale == 1.0 else (False,)
@@ -239,7 +243,7 @@ def render_review(
                                 started = time.perf_counter()
                                 report["checks"][key] = _check_window(
                                     studio, qt_image, elapsed_ms, 28,
-                                    include_shape=False,
+                                    include_shape=False, accent=accent,
                                 )
                                 phase_seconds["checks"] += (
                                     time.perf_counter() - started
@@ -307,7 +311,7 @@ def render_review(
                                 key = f"island-{scale:g}-{scenario}-{state}-{look_id}"
                                 report["checks"][key] = _check_window(
                                     island, qt_image, elapsed_ms, 32,
-                                    include_shape=True,
+                                    include_shape=True, accent=accent,
                                 )
                                 report["checks"][key]["fixture"] = scenario
                                 started = time.perf_counter()
@@ -372,7 +376,7 @@ def render_review(
     if studio_cells:
         started = time.perf_counter()
         path = output / "studio.png"
-        write_contact_sheet(studio_cells, path, max_width=800)
+        write_contact_sheet(studio_cells, path, max_width=720)
         report["images"].append(str(path))
         phase_seconds["contact_sheets"] += time.perf_counter() - started
     if island_cells:
@@ -390,7 +394,7 @@ def render_review(
 
 def _check_window(
     widget, image, elapsed_ms: float,
-    min_hit: int, include_shape: bool,
+    min_hit: int, include_shape: bool, accent: QColor | None = None,
 ) -> dict:
     opaque = (
         rounded_interior_is_opaque(
@@ -403,6 +407,11 @@ def _check_window(
     contrast_failures = low_contrast_text(widget, image)
     small_targets = small_hit_areas(widget, min_hit)
     fast_timers = active_fast_timers(widget) if include_shape else []
+    focus = focus_ring_and_tab_order(
+        widget,
+        accent if accent is not None
+        else widget.palette().color(QPalette.ColorRole.Highlight),
+    )
     checks = {
         "C1_opaque_interior": opaque,
         "C2_window_matches_shape": shape_matches,
@@ -410,6 +419,7 @@ def _check_window(
         "C5_no_overlap": not overlaps,
         "C6_readable_text": not contrast_failures,
         "C7_hit_areas": not small_targets,
+        "C8_focus_ring_and_tab_order": focus["passed"],
         "C11_idle_timers": not fast_timers,
         "C12_build_paint_under_250ms": elapsed_ms < 250.0,
     }
@@ -421,6 +431,7 @@ def _check_window(
         "clipped": clipped,
         "overlaps": overlaps,
         "small_hit_areas": small_targets,
+        "focus_ring_and_tab_order": focus,
         "low_contrast": contrast_failures,
         "fast_timers_ms": fast_timers,
     }

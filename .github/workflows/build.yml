@@ -53,7 +53,7 @@ jobs:
             $changed = git diff --name-only $env:GITHUB_EVENT_BEFORE HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          $fullMatrix = $milestoneMatch.Success -and $milestone -in @(31, 32)
+          $fullMatrix = $milestoneMatch.Success -and $milestone -in @(31, 32, 33)
           $fullMatrix = $fullMatrix -or [bool]($changed | Where-Object {
             $_ -match '^server/padstudio/(core/theme/|ui/theme_manager\.py|ui/pages/(looks|island)\.py)$'
           })

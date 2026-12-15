@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import secrets
 from dataclasses import replace
@@ -14,6 +15,7 @@ from .validate import validate
 
 _URL = re.compile(r"(?:https?://|(?:^|[/\\])[w.]{2,})", re.IGNORECASE)
 _COLOR_VALUE = re.compile(r"#[0-9a-fA-F]{3,8}")
+log = logging.getLogger(__name__)
 
 
 class ImportResult:
@@ -39,7 +41,10 @@ class LookLibrary:
                     description=str(data.get("description", "")),
                     mode=str(data.get("mode", "dark")),
                 ))
-            except (OSError, json.JSONDecodeError, KeyError):
+            except (
+                OSError, json.JSONDecodeError, KeyError, TypeError, ValueError,
+            ) as exc:
+                log.warning("Skipping corrupt look file %s: %s", path.name, exc)
                 continue
         for path in sorted(self.custom_dir.glob("*.json")):
             try:
@@ -50,7 +55,10 @@ class LookLibrary:
                     description=str(data.get("description", "")),
                     mode=str(data.get("mode", "dark")),
                 ))
-            except (OSError, json.JSONDecodeError, KeyError):
+            except (
+                OSError, json.JSONDecodeError, KeyError, TypeError, ValueError,
+            ) as exc:
+                log.warning("Skipping corrupt look file %s: %s", path.name, exc)
                 continue
         return items
 

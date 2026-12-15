@@ -1,13 +1,13 @@
 from PySide6.QtWidgets import QButtonGroup, QHBoxLayout, QPushButton, QWidget
 
-from ..metrics import SEGMENT_HEIGHT, STUDIO_HIT
+from ..metrics import STUDIO_HIT
 
 
 class SegmentedControl(QWidget):
     def __init__(self, values: list[str], parent=None) -> None:
         super().__init__(parent)
         self.setAccessibleName("Segmented control")
-        self.setMinimumHeight(36)
+        self.setMinimumHeight(48)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(3, 3, 3, 3)
         self.group = QButtonGroup(self)
@@ -17,7 +17,7 @@ class SegmentedControl(QWidget):
             button = QPushButton(value)
             button.setCheckable(True)
             button.setAccessibleName(value)
-            button.setMinimumHeight(SEGMENT_HEIGHT)
+            button.setMinimumHeight(44)
             button.setMinimumWidth(STUDIO_HIT)
             if index == 0:
                 button.setChecked(True)
