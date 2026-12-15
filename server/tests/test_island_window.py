@@ -18,7 +18,7 @@ from padstudio.ui.theme_manager import ThemeManager
 from padstudio.ui.island.state import IslandState
 from padstudio.ui.island.surface import IslandSurface
 from padstudio.ui.island.window import IslandWindow
-from padstudio.winapi import windowstyle
+from padstudio.winapi import animations, fullscreen, windowstyle
 
 
 class FakeWindow(QWidget):
@@ -58,6 +58,34 @@ class FakeUser32:
             raise AssertionError("Unexpected window style request.")
 
 
+class FakeShell32:
+    def __init__(self, state: int, result: int = 0) -> None:
+        self.state = state
+        self.result = result
+
+    def SHQueryUserNotificationState(self, state_pointer) -> int:
+        import ctypes
+
+        ctypes.cast(state_pointer, ctypes.POINTER(ctypes.c_int))[0] = self.state
+        return self.result
+
+
+class FakeAnimationApi:
+    def __init__(self, enabled: int, succeeded: int = 1) -> None:
+        self.enabled = enabled
+        self.succeeded = succeeded
+        self.actions = []
+
+    def SystemParametersInfoW(
+        self, action: int, parameter: int, value_pointer, flags: int,
+    ) -> int:
+        import ctypes
+
+        self.actions.append((action, parameter, flags))
+        ctypes.cast(value_pointer, ctypes.POINTER(ctypes.c_int))[0] = self.enabled
+        return self.succeeded
+
+
 class IslandWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -94,6 +122,26 @@ class IslandWindowTests(unittest.TestCase):
         with patch.object(windowstyle.sys, "platform", "linux"):
             self.assertFalse(windowstyle.apply_island_window_style(FakeWindow(), fake))
         self.assertEqual(fake.set_calls, [])
+
+    def test_fullscreen_wrapper_uses_fake_shell_api(self):
+        with patch.object(fullscreen.sys, "platform", "win32"):
+            self.assertTrue(fullscreen.is_fullscreen(FakeShell32(3)))
+            self.assertFalse(fullscreen.is_fullscreen(FakeShell32(5)))
+            self.assertFalse(fullscreen.is_fullscreen(FakeShell32(3, result=1)))
+        with patch.object(fullscreen.sys, "platform", "linux"):
+            self.assertFalse(fullscreen.is_fullscreen(FakeShell32(3)))
+
+    def test_system_animation_setting_uses_fake_user_api(self):
+        enabled = FakeAnimationApi(1)
+        disabled = FakeAnimationApi(0)
+        with patch.object(animations.sys, "platform", "win32"):
+            self.assertTrue(animations.show_animations_enabled(enabled))
+            self.assertFalse(animations.show_animations_enabled(disabled))
+        self.assertEqual(enabled.actions, [(0x1042, 0, 0)])
+        with patch.object(animations.sys, "platform", "linux"):
+            self.assertTrue(
+                animations.show_animations_enabled(FakeAnimationApi(0))
+            )
 
     def test_surface_paints_opaque_rounded_shape_and_glass_opacity(self):
         surface = IslandSurface(self.manager)

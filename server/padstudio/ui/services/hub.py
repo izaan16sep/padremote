@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from ...core.island_state import PointerActivity
 from .models import MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot
 
 
@@ -15,6 +18,7 @@ class Hub(QObject):
         self.snapshot = Snapshot(
             PhoneSnapshot(), MediaSnapshot(), SystemSnapshot()
         )
+        self.pointer_activity = PointerActivity()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._poll)
         self.worker.result.connect(self._handle)
@@ -45,7 +49,11 @@ class Hub(QObject):
         phone = self.snapshot.phone
         media = self.snapshot.media
         system = self.snapshot.system
+        pad_active = self.snapshot.pad_active
         if kind == "status":
+            now = time.monotonic()
+            self.pointer_activity.observe(response.get("move_packets"), now)
+            pad_active = self.pointer_activity.is_active(now)
             phone = PhoneSnapshot(
                 connected=response.get("phone_connected") is True,
                 name=str(response.get("phone_name") or ""),
@@ -56,11 +64,13 @@ class Hub(QObject):
             media = MediaSnapshot(
                 title=str(response.get("title", "")),
                 artist=str(response.get("artist", "")),
+                track_id=str(response.get("track_id", "")),
                 status=str(response.get("status", "stopped")),
                 position_ms=int(response.get("pos", 0)),
                 duration_ms=int(response.get("dur", 0)),
                 volume=int(response.get("vol", 50)),
                 art=str(response.get("art", "")),
+                available=response.get("ok") is True,
             )
         elif kind == "widgets":
             system = SystemSnapshot(
@@ -73,7 +83,7 @@ class Hub(QObject):
         self.snapshot = Snapshot(
             phone, media, system,
             pairing_open=phone.pairing,
-            pad_active=self.snapshot.pad_active,
+            pad_active=pad_active,
             fullscreen=self.snapshot.fullscreen,
         )
         self.snapshot_changed.emit(self.snapshot)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from dataclasses import dataclass
 from typing import Mapping
 
 from ..metrics import (
@@ -13,6 +14,13 @@ from ..metrics import (
 
 
 MODULES = ("phone", "now", "system")
+
+
+@dataclass(frozen=True)
+class PeekRequest:
+    module: str
+    priority: int
+    duration_ms: int | None
 
 
 class IslandState(str, Enum):
