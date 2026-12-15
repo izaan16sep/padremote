@@ -62,6 +62,8 @@ class IslandStateTests(unittest.TestCase):
         machine.pointer_leave(0)
         self.assertEqual(machine.advance(0.599), IslandState.EXPANDED)
         self.assertEqual(machine.advance(0.6), IslandState.COMPACT)
+        machine.click()
+        self.assertEqual(machine.active_module, "phone")
         hovering = IslandStateMachine(open_on="hover", hover_delay_ms=150)
         hovering.pointer_enter(0)
         self.assertEqual(hovering.advance(0.149), IslandState.COMPACT)

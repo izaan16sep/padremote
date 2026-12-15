@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from padstudio.core.settings import SettingsStore
 from padstudio.core.theme.library import LookLibrary
 from padstudio.ui.theme_manager import ThemeManager
+from padstudio.ui.island.state import IslandState
 from padstudio.ui.island.surface import IslandSurface
 from padstudio.ui.island.window import IslandWindow
 from padstudio.winapi import windowstyle
@@ -131,6 +132,66 @@ class IslandWindowTests(unittest.TestCase):
         self.assertEqual(window.size().width(), 232)
         self.assertEqual(window.size().height(), 36)
         window.close()
+
+    def test_controller_animates_rectangle_and_radius_together(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        settings.set("ui_reduce_motion", "off")
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+        )
+        window.show()
+        self.app.processEvents()
+        window.controller.click()
+        self.assertEqual(window.machine.state, IslandState.EXPANDED)
+        self.assertEqual(window.controller.animation.duration(), 250)
+        self.assertEqual(
+            window.controller.animation.easingCurve().type(),
+            window.controller.animation.easingCurve().Type.OutCubic,
+        )
+        window.controller.animation.setCurrentTime(125)
+        self.assertGreater(window.height(), 36)
+        self.assertNotEqual(window.surface.corner_radius, 18)
+        window.controller.click()
+        self.assertEqual(
+            window.controller.animation.easingCurve().type(),
+            window.controller.animation.easingCurve().Type.InCubic,
+        )
+        window.controller.animation.stop()
+        window.close()
+
+    def test_reduce_motion_setting_and_system_preference(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        settings.set("ui_reduce_motion", "on")
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+        )
+        window.show()
+        self.app.processEvents()
+        window.controller.click()
+        self.assertTrue(window.controller.reduced_motion)
+        self.assertEqual(window.width(), 440)
+        self.assertEqual(window.height(), 208)
+        window.close()
+
+        settings.set("ui_reduce_motion", "system")
+        system_reduced = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+        )
+        system_reduced.controller.set_reduced_motion(
+            "system", system_animations_enabled=False,
+        )
+        self.assertTrue(system_reduced.controller.reduced_motion)
+        system_reduced.controller.set_reduced_motion(
+            "system", system_animations_enabled=True,
+        )
+        self.assertFalse(system_reduced.controller.reduced_motion)
+        system_reduced.close()
 
 
 if __name__ == "__main__":

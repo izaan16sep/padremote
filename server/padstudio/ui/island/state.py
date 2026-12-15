@@ -149,6 +149,8 @@ class IslandStateMachine:
             return False
         if self.state is IslandState.PEEK and self._peek_module is not None:
             self.active_module = self._peek_module
+        else:
+            self.active_module = self.modules[0]
         self._clear_peek()
         self.state = IslandState.EXPANDED
         self._close_deadline = None

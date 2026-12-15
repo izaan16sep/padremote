@@ -15,9 +15,10 @@ from ...winapi.windowstyle import apply_island_window_style
 from padserver import config as server_config
 
 from .geometry import island_size
-from .state import IslandStateMachine
+from .state import IslandState, IslandStateMachine
 from .surface import IslandSurface
 from ..strings import text
+from .controller import IslandController
 
 
 class IslandWindow(QWidget):
@@ -52,7 +53,14 @@ class IslandWindow(QWidget):
         )
         self.resize(size.width, size.height)
         layout.activate()
+        self.surface.set_corner_radius(self._corner_radius(self.machine.state))
         (style_applier or apply_island_window_style)(self)
+        self.controller = IslandController(self)
+
+    def _corner_radius(self, state: IslandState) -> float:
+        if state in {IslandState.MINIMAL, IslandState.COMPACT}:
+            return min(self.height() / 2, self.width() / 2)
+        return self.theme_manager.theme.shape.island
 
     def showEvent(self, event) -> None:
         super().showEvent(event)

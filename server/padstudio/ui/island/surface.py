@@ -16,15 +16,28 @@ class IslandSurface(QWidget):
     def __init__(self, theme_manager, parent=None) -> None:
         super().__init__(parent)
         self.theme_manager = theme_manager
+        self._corner_radius = None
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.theme_manager.theme_changed.connect(self.update)
+
+    @property
+    def corner_radius(self) -> float:
+        return (
+            self.theme_manager.theme.shape.island
+            if self._corner_radius is None
+            else self._corner_radius
+        )
+
+    def set_corner_radius(self, radius: float) -> None:
+        self._corner_radius = max(0.0, radius)
+        self.update()
 
     def paintEvent(self, event) -> None:
         del event
         theme = self.theme_manager.theme
         rect = QRectF(self.rect())
-        radius = theme.shape.large
+        radius = self.corner_radius
         opacity = (
             max(ISLAND_GLASS_MIN_OPACITY, min(1.0, theme.glass_opacity))
             if theme.material == "glass"
