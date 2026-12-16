@@ -33,6 +33,17 @@ class Router(QStackedWidget):
     def page(self, page_id: str) -> QWidget | None:
         return self._pages.get(page_id)
 
+    def preload(self, page_id: str) -> QWidget:
+        spec = self.specs.get(page_id)
+        if spec is None:
+            raise KeyError(page_id)
+        page = self._pages.get(page_id)
+        if page is None:
+            page = spec.factory()
+            self._pages[page_id] = page
+            self.addWidget(page)
+        return page
+
     def navigate(self, page_id: str) -> QWidget:
         spec = self.specs.get(page_id)
         if spec is None:

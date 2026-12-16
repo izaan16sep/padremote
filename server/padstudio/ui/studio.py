@@ -37,6 +37,7 @@ from ..adapters.wallpaper_engine import WallpaperEngineAdapter
 from ..ipc import IpcClient
 from ..ui.pages.home import HomePage
 from ..ui.pages.looks import LooksPage
+from ..ui.pages.island import IslandPage
 from ..ui.pages.phone import PhonePage
 from ..ui.services.hub import Hub
 from ..ui.services.ipc_worker import IpcWorker
@@ -388,7 +389,6 @@ class StudioWindow(QMainWindow):
         tabs.addTab(settings_page, "Settings")
         legacy_widgets = {
             "wallpapers": tabs.widget(1),
-            "island": tabs.widget(2),
             "widgets": tabs.widget(3),
             "tools": tabs.widget(4),
             "scenes": tabs.widget(5),
@@ -431,6 +431,7 @@ class StudioWindow(QMainWindow):
                 self.settings, lambda page_id: self.shell.navigate(page_id),
             ),
             "phone": lambda: PhonePage(self.phone_worker),
+            "island": lambda: IslandPage(self.settings, self.theme_manager),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
         }
         for page_id, content in legacy_widgets.items():

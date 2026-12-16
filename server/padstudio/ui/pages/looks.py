@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from ...core.theme.model import Look, Overrides, Theme
+from ..metrics import ISLAND_PEEK_SIZE
 from ..strings import text
 from ..island.preview import IslandPreview
 from ..kit.button import Button
@@ -73,6 +74,7 @@ class _PreviewBanner(QWidget):
         layout.setSpacing(6)
         layout.addStretch(1)
         self.preview = IslandPreview(theme_manager, self)
+        self.preview.setMinimumSize(*ISLAND_PEEK_SIZE)
         layout.addWidget(self.preview, 0, Qt.AlignmentFlag.AlignHCenter)
         footer = QHBoxLayout()
         self.clock = QLabel("9:41")

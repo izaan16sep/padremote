@@ -12,6 +12,7 @@ DEFAULTS = {
     "island_enabled": True,
     "island_position": "top_center",
     "island_offset_dp": 8,
+    "island_horizontal_offset_dp": 0,
     "island_open_on": "click",
     "island_close_delay_ms": 600,
     "island_peek_s": 3,
@@ -55,6 +56,11 @@ def migrate_settings(values: dict) -> dict:
         migrated["ui_reduce_motion"] = "system"
     if not isinstance(migrated.get("island_modules"), list):
         migrated["island_modules"] = ["phone", "now", "system"]
+    else:
+        migrated["island_modules"] = [
+            item for item in migrated["island_modules"]
+            if item in {"phone", "now", "system"}
+        ] or ["phone"]
     scale = migrated.get("island_scale")
     if isinstance(scale, bool) or not isinstance(scale, int):
         migrated["island_scale"] = 100
@@ -67,6 +73,13 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_hover_delay_ms"] = max(0, min(500, hover))
     if migrated.get("island_idle_style") not in {"compact", "minimal"}:
         migrated["island_idle_style"] = "compact"
+    horizontal = migrated.get("island_horizontal_offset_dp")
+    if isinstance(horizontal, bool) or not isinstance(horizontal, int):
+        migrated["island_horizontal_offset_dp"] = 0
+    else:
+        migrated["island_horizontal_offset_dp"] = max(
+            -400, min(400, horizontal),
+        )
     return migrated
 
 

@@ -20,6 +20,8 @@ class MediaSnapshot:
     duration_ms: int = 0
     volume: int = 50
     art: str = ""
+    track_id: str = ""
+    available: bool = False
 
 
 @dataclass(frozen=True)

@@ -45,8 +45,12 @@ jobs:
           if ($milestoneMatch.Success) {
             $milestone = [int]$milestoneMatch.Groups[1].Value
             $base = "redesign-m$($milestone - 1)"
-            git fetch --no-tags origin "${base}:refs/remotes/origin/${base}"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git fetch --no-tags origin "${base}:refs/remotes/origin/${base}" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+              git fetch --no-tags origin "main:refs/remotes/origin/main"
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $base = "main"
+            }
             $changed = git diff --name-only "origin/$base" HEAD
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {

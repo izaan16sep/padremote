@@ -33,7 +33,9 @@ def contrast_ratio(foreground: QColor, background: QColor) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def rounded_interior_is_opaque(image: QImage, radius: int) -> bool:
+def rounded_interior_is_opaque(
+    image: QImage, radius: int, minimum_alpha: int = 255,
+) -> bool:
     if image.isNull() or image.width() < radius * 2 or image.height() < radius * 2:
         return False
     image = image.convertToFormat(QImage.Format.Format_RGBA8888)
@@ -44,8 +46,8 @@ def rounded_interior_is_opaque(image: QImage, radius: int) -> bool:
     opaque = 0
     total = 0
     corner_radius = radius - 2
-    for y in range(1, height - 1):
-        left, right = 1, width - 1
+    for y in range(2, height - 2):
+        left, right = 2, width - 2
         if y < radius or y >= height - radius:
             cy = radius if y < radius else height - radius - 1
             extent = isqrt(max(0, corner_radius ** 2 - (y - cy) ** 2))
@@ -57,7 +59,7 @@ def rounded_interior_is_opaque(image: QImage, radius: int) -> bool:
         end = y * stride + right * 4 + 3
         alpha = bytes(pixels[start:end:4])
         total += len(alpha)
-        opaque += alpha.count(255)
+        opaque += sum(value >= minimum_alpha for value in alpha)
     return total > 0 and opaque / total >= 0.999
 
 
@@ -69,7 +71,7 @@ def has_transparent_rounded_corners(image: QImage) -> bool:
         (0, image.height() - 1), (image.width() - 1, image.height() - 1),
     )
     center = image.pixelColor(image.width() // 2, image.height() // 2)
-    return all(image.pixelColor(x, y).alpha() == 0 for x, y in corners) and center.alpha() == 255
+    return all(image.pixelColor(x, y).alpha() == 0 for x, y in corners) and center.alpha() > 0
 
 
 def window_matches_shape(window: QWidget, image: QImage) -> bool:
