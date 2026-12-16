@@ -86,6 +86,9 @@ class StudioShell(QWidget):
         chosen = initial_page or (
             stored_page if stored_page in self.router.page_ids else "home"
         )
+        self.router.preload("island")
+        self.router.preload("looks")
+        self.router.preload("settings")
         self.router.navigate(chosen)
         self._snapshot_changed(self.hub.snapshot)
 
