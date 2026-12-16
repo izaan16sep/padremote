@@ -58,6 +58,21 @@ class ReviewHarnessGeometryTests(unittest.TestCase):
         self.assertFalse(window_matches_shape(window, image))
         window.close()
 
+    def test_window_shape_accepts_translucent_glass_interior(self):
+        from padstudio.review.checks import window_matches_shape
+
+        window = QWidget()
+        window.setFixedSize(100, 60)
+        image = QImage(100, 60, QImage.Format.Format_ARGB32)
+        image.fill(QColor(0, 0, 0, 0))
+        painter = QPainter(image)
+        path = QPainterPath()
+        path.addRoundedRect(image.rect(), 12, 12)
+        painter.fillPath(path, QColor(12, 16, 20, 200))
+        painter.end()
+        self.assertTrue(window_matches_shape(window, image))
+        window.close()
+
     def test_review_reports_every_existing_visual_check(self):
         from padstudio.review.render import _check_window
 

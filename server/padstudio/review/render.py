@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from unittest.mock import patch
 
 from PIL import Image
-from PySide6.QtCore import QBuffer, QIODevice
+from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QApplication, QAbstractSlider, QPushButton, QWidget,
@@ -27,6 +27,14 @@ from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
 from .swatches import make_backdrops
 from ..core.theme.library import LookLibrary
+from ..ui.services.models import (
+    MediaSnapshot,
+    PhoneSnapshot,
+    Snapshot,
+    SystemSnapshot,
+)
+from ..ui.island.state import IslandState
+from ..core.settings import SettingsStore
 
 
 def _rendered_images(widget) -> tuple[Image.Image, QImage]:
@@ -108,7 +116,12 @@ def render_review(
                         app.processEvents()
                 if only in {None, "island"}:
                     started = time.perf_counter()
-                    island = IslandWindow()
+                    island_settings = SettingsStore(config.SETTINGS_PATH)
+                    island_settings.set("ui_reduce_motion", "on")
+                    island = IslandWindow(
+                        settings=island_settings,
+                        style_applier=lambda _window: False,
+                    )
                     phase_seconds["window_construction"] += (
                         time.perf_counter() - started
                     )
@@ -119,6 +132,8 @@ def render_review(
                         slider.setMinimumHeight(32)
                     island.show()
                     app.processEvents()
+                    island.hub.hide()
+                    island.condition_timer.stop()
                 backdrop_cache: dict[tuple[int, int], dict] = {}
 
                 library = (
@@ -140,12 +155,6 @@ def render_review(
                     else studio.shell.router.page_ids if studio is not None
                     else ()
                 )
-                pairing_initialized = False
-                if island is not None:
-                    island._show_page(1)
-                    island._show_page(0)
-                    island._set_expanded(False)
-                    pairing_initialized = True
                 for look_id in look_ids:
                     if studio is not None:
                         started = time.perf_counter()
@@ -250,6 +259,7 @@ def render_review(
                                 )
 
                     if island is not None:
+                        island.theme_manager.apply(look_id)
                         island.setPalette(app.palette())
                         for child in island.findChildren(QWidget):
                             child.setPalette(app.palette())
@@ -268,35 +278,101 @@ def render_review(
                                 phone_state=phone_state,
                                 media_state=media_state,
                             )
-                            island._show_page(0)
-                            island._set_expanded(False)
-                            island._refresh_status()
-                            island._refresh_media()
-                            island._refresh_widgets()
+                            status = fixtures.request({"t": "status"})
+                            now = fixtures.request({"t": "now"})
+                            widgets = fixtures.request({"t": "widgets"})
+                            island._update_snapshot(Snapshot(
+                                phone=PhoneSnapshot(
+                                    connected=status["phone_connected"],
+                                    pairing=status["pairing_active"],
+                                    available=True,
+                                ),
+                                media=MediaSnapshot(
+                                    title=now["title"],
+                                    artist=now["artist"],
+                                    status=now["status"],
+                                    position_ms=now["pos"],
+                                    duration_ms=now["dur"],
+                                    volume=now["vol"],
+                                    art=now["art"],
+                                    track_id=now["track_id"],
+                                    available=True,
+                                ),
+                                system=SystemSnapshot(
+                                    cpu=widgets["cpu"],
+                                    ram=widgets["ram"],
+                                    gpu=widgets["gpu"],
+                                    battery=widgets["battery"],
+                                    network=widgets["network"],
+                                ),
+                                pairing_open=status["pairing_active"],
+                            ))
+                            if island.machine.state is IslandState.EXPANDED:
+                                island.controller.click()
+                            if island.machine.peek_module is not None:
+                                island.controller.end_peek()
+                            if island.machine.state is not IslandState.COMPACT:
+                                island.machine.close()
+                            island.machine.configure(
+                                idle_style="compact",
+                                modules=island.machine.modules,
+                                open_on="click",
+                                hover_delay_ms=island.machine.hover_delay_ms,
+                                close_delay_ms=island.machine.close_delay_ms,
+                            )
+                            island.controller.refresh()
                             app.processEvents()
-                            states = [("collapsed", None)]
-                            if scenario == "connected_playing":
-                                states.extend((
-                                    ("expanded_status", "expanded"),
-                                    ("pairing", "pairing"),
-                                    ("now_playing", "now"),
-                                ))
-                            for state, action in states:
+                            states = [("collapsed", "compact", None)]
+                            states.extend((
+                                ("minimal", "minimal", None),
+                                ("phone_peek", "peek", "phone"),
+                                ("now_peek", "peek", "now"),
+                                ("expanded_phone", "expanded", "phone"),
+                                ("expanded_now", "expanded", "now"),
+                                ("expanded_system", "expanded", "system"),
+                            ))
+                            for state, target_state, module in states:
                                 started = time.perf_counter()
-                                if action == "expanded":
-                                    island._set_expanded(True)
-                                elif action == "pairing":
-                                    island._set_expanded(True)
-                                    if not pairing_initialized:
-                                        island._show_page(1)
-                                        pairing_initialized = True
-                                    else:
-                                        island.pages.setCurrentIndex(1)
-                                        island._sync_polling_timers()
-                                elif action == "now":
-                                    island._set_expanded(True)
-                                    island._show_page(2)
-                                    island._refresh_media()
+                                island.controller.set_conditions(
+                                    pad_active=False,
+                                    fullscreen=False,
+                                )
+                                if target_state in {"compact", "minimal"}:
+                                    if island.machine.peek_module is not None:
+                                        island.controller.end_peek()
+                                    island.machine.configure(
+                                        idle_style=target_state,
+                                        modules=island.machine.modules,
+                                        open_on="click",
+                                        hover_delay_ms=island.machine.hover_delay_ms,
+                                        close_delay_ms=island.machine.close_delay_ms,
+                                    )
+                                    island.controller.refresh()
+                                elif target_state == "peek":
+                                    accepted = island.controller.request_peek(
+                                        module, 80, 5000,
+                                    )
+                                    if not accepted:
+                                        raise RuntimeError(
+                                            f"Island review fixture could not "
+                                            f"request the {module} Peek"
+                                        )
+                                else:
+                                    if island.machine.state is not IslandState.EXPANDED:
+                                        island.controller.click()
+                                    island.controller.select_tab(module)
+                                if (
+                                    target_state == "compact"
+                                    and island.machine.state is not IslandState.COMPACT
+                                ):
+                                    island.machine.close()
+                                    island.controller.refresh()
+                                if island.machine.state.value != target_state:
+                                    raise RuntimeError(
+                                        f"Island review requested {target_state} "
+                                        f"but reached {island.machine.state.value}"
+                                    )
+                                island._sync_position()
                                 island.repaint()
                                 app.processEvents()
                                 elapsed_ms = (
@@ -308,7 +384,7 @@ def render_review(
                                 phase_seconds["image_capture"] += (
                                     time.perf_counter() - started
                                 )
-                                key = f"island-{scale:g}-{scenario}-{state}-{look_id}"
+                                key =                                 f"island-{scale:g}-{scenario}-{state}-{look_id}"
                                 report["checks"][key] = _check_window(
                                     island, qt_image, elapsed_ms, 32,
                                     include_shape=True, accent=accent,
@@ -376,13 +452,13 @@ def render_review(
     if studio_cells:
         started = time.perf_counter()
         path = output / "studio.png"
-        write_contact_sheet(studio_cells, path, max_width=720)
+        write_contact_sheet(studio_cells, path, max_width=640)
         report["images"].append(str(path))
         phase_seconds["contact_sheets"] += time.perf_counter() - started
     if island_cells:
         started = time.perf_counter()
         path = output / "island.png"
-        write_contact_sheet(island_cells, path, max_width=560)
+        write_contact_sheet(island_cells, path, max_width=480)
         report["images"].append(str(path))
         phase_seconds["contact_sheets"] += time.perf_counter() - started
     phase_seconds["total"] = time.perf_counter() - total_started
@@ -396,9 +472,22 @@ def _check_window(
     widget, image, elapsed_ms: float,
     min_hit: int, include_shape: bool, accent: QColor | None = None,
 ) -> dict:
+    surface = getattr(widget, "surface", None)
+    if include_shape and surface is not None:
+        radius = int(surface.corner_radius * image.devicePixelRatio())
+        theme = widget.theme_manager.theme
+        opacity = (
+            max(0.72, min(1.0, theme.glass_opacity))
+            if theme.material == "glass"
+            else 1.0
+        )
+        minimum_alpha = round(255 * max(0.0, opacity - 0.01))
+    else:
+        radius = round(28 * image.devicePixelRatio())
+        minimum_alpha = 255
     opaque = (
         rounded_interior_is_opaque(
-            image, round(28 * image.devicePixelRatio())
+            image, radius, minimum_alpha,
         ) if include_shape else True
     )
     shape_matches = window_matches_shape(widget, image) if include_shape else True
@@ -407,11 +496,26 @@ def _check_window(
     contrast_failures = low_contrast_text(widget, image)
     small_targets = small_hit_areas(widget, min_hit)
     fast_timers = active_fast_timers(widget) if include_shape else []
-    focus = focus_ring_and_tab_order(
-        widget,
-        accent if accent is not None
-        else widget.palette().color(QPalette.ColorRole.Highlight),
+    focus_accept_flag = Qt.WindowType.WindowDoesNotAcceptFocus
+    override_focus = (
+        include_shape
+        and bool(widget.windowFlags() & focus_accept_flag)
     )
+    if override_focus:
+        widget.setWindowFlag(focus_accept_flag, False)
+        widget.show()
+        QApplication.processEvents()
+    try:
+        focus = focus_ring_and_tab_order(
+            widget,
+            accent if accent is not None
+            else widget.palette().color(QPalette.ColorRole.Highlight),
+        )
+    finally:
+        if override_focus:
+            widget.setWindowFlag(focus_accept_flag, True)
+            widget.show()
+            QApplication.processEvents()
     checks = {
         "C1_opaque_interior": opaque,
         "C2_window_matches_shape": shape_matches,

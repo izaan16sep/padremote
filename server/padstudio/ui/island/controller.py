@@ -16,6 +16,7 @@ from ..metrics import (
     ISLAND_ANIMATION_MS,
     ISLAND_OFFSET_DP,
     ISLAND_PERCENT_SCALE,
+    ISLAND_CONTENT_FADE_MS,
 )
 from .geometry import island_size
 from .state import IslandState, IslandStateMachine
@@ -43,6 +44,8 @@ class IslandController(QObject):
         self.animation = QVariantAnimation(self)
         self.animation.setDuration(ISLAND_ANIMATION_MS)
         self.animation.valueChanged.connect(self._apply_frame)
+        self.animation.finished.connect(self.window.view.finish_transition)
+        self.window.view.set_controller(self)
 
     @property
     def reduced_motion(self) -> bool:
@@ -115,7 +118,20 @@ class IslandController(QObject):
         self.system_animations_enabled = system_animations_enabled
         if self.reduced_motion and self.animation.state() == QVariantAnimation.State.Running:
             self.animation.stop()
+            self.window.view.finish_transition()
+            self.window.view.set_state(
+                self.machine.state,
+                active_module=self.machine.active_module,
+                peek_module=self.machine.peek_module,
+                enabled_modules=self.machine.modules,
+            )
             self._set_geometry(self._to_rect, self._to_radius)
+
+    def refresh(self) -> None:
+        self._apply_state(self.machine.state, force=True)
+
+    def apply_transition(self, previous: IslandState) -> None:
+        self._apply_state(previous)
 
     def stop(self) -> None:
         if self.animation.state() == QVariantAnimation.State.Running:
@@ -154,6 +170,13 @@ class IslandController(QObject):
             or self.window.isMinimized()
         ):
             self.stop()
+            self.window.view.finish_transition()
+            self.window.view.set_state(
+                current,
+                active_module=self.machine.active_module,
+                peek_module=self.machine.peek_module,
+                enabled_modules=self.machine.modules,
+            )
             self._set_geometry(target, radius)
             return
         current_rect = self.window.geometry()
@@ -166,6 +189,13 @@ class IslandController(QObject):
         self._to_rect = target
         self._from_radius = current_radius
         self._to_radius = radius
+        self.window.view.prepare_transition()
+        self.window.view.set_state(
+            current,
+            active_module=self.machine.active_module,
+            peek_module=self.machine.peek_module,
+            enabled_modules=self.machine.modules,
+        )
         self.animation.setEasingCurve(
             QEasingCurve.Type.OutCubic
             if grows
@@ -221,7 +251,18 @@ class IslandController(QObject):
             self._to_radius - self._from_radius
         ) * progress
         self._set_geometry(rect, radius)
+        fade_fraction = min(
+            1.0,
+            ISLAND_CONTENT_FADE_MS / ISLAND_ANIMATION_MS,
+        )
+        self.window.view.set_transition_opacity(
+            max(0.0, 1.0 - progress / fade_fraction)
+        )
 
     def _set_geometry(self, rect: QRect, radius: float) -> None:
+        self.window.setFixedSize(rect.size())
+        self.window.surface.setFixedSize(rect.size())
+        self.window.view.setFixedSize(rect.size())
+        self.window.view.stack.setFixedSize(rect.size())
         self.window.setGeometry(rect)
         self.window.surface.set_corner_radius(radius)

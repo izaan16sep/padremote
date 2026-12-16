@@ -2,7 +2,7 @@
 
 ## Status
 
-M27 is CI-green on `redesign-m27`. M28 is CI-green on `redesign-m28`. M29 is CI-green on `redesign-m29` (PR #6); both required CI jobs passed. M30 implementation, the complete server suite and the optimized full visual-review matrix pass locally. The M30 harness optimization is on PR #7; both required CI jobs passed in run 49289984869. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27-M31 are merged to main through PR #9 (merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`). M32 replaces the temporary Island implementation on the `redesign-m32` stack. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
 
 **Next free change number: C-54 (M32).**
 
@@ -22,8 +22,8 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M28 | CI-green | Theme engine, eight built-in looks, migration and pure tests are implemented; review swatches and both CI jobs pass. Manual acceptance remains pending. |
 | M29 | CI-green | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; PR #6 build and windows-server checks pass. Manual acceptance remains pending. |
 | M30 | CI-green | Studio shell and first pages are implemented. Optimized harness reuses windows and renders per scale, tests the full page/look/Island matrix without dropping checks, records phase timings, and selects a lighter 1.0x/1.5x CI matrix except for Island/theme work. Locally, 357 server tests and all 232 checks pass; full review images total 2,271,226 bytes. The latest full review run took about 37 seconds locally; the CI harness step took 29 seconds. Both required CI jobs are green on PR #7. Manual acceptance remains pending. |
-| M31 | Locally complete; CI pending | Adds the Looks page, custom-look persistence/import/export/delete, Island preview stub, undo toast, C8 coverage, and the first R36 app.py extraction. `ui/app.py` is 797 lines (target <=900). All 370 server tests and all 232 full-matrix review checks pass; committed review outputs total 2,971,319 bytes, and per-phase timings are in `docs/redesign/review/M31/report.json` (320 seconds total locally). The CI rule includes M33 in full-matrix selection. Draft PR and both required CI jobs remain pending; manual acceptance remains pending. |
-| M32 | Not started | Stacked after M31's gate; replaces all temporary Island paint/palette markers. |
+| M31 | Merged to main | PR #9 merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`; Looks page, C8 coverage and the first R36 extraction are on main. `ui/app.py` was 797 lines at M31. Manual acceptance remains pending. |
+| M32 | Code complete, waiting for CI and manual check | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview are implemented on `redesign-m32`. `ui/app.py` is a 11-line compatibility facade for M32. The 390-test server suite passes and all 592 full-matrix review checks pass at 1.0, 1.25 and 1.5; committed images total 3,174,092 PNG bytes. Real-PC, real-phone and Windows visual acceptance remain pending. |
 | M33 | Not started | Stacked after M32's gate. |
 
 ## Design references

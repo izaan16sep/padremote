@@ -77,11 +77,15 @@ class StudioUiSmokeTests(unittest.TestCase):
                 self.assertTrue(second.settings.get("studio_geometry"))
                 second.close()
 
-    def test_island_pages_switch_without_server(self):
+    def test_island_states_and_modules_switch_without_server(self):
         from padserver import config
+        from padstudio.core.settings import SettingsStore
         from padstudio.ui.app import IslandWindow
+        from padstudio.ui.island.state import IslandState
 
         with tempfile.TemporaryDirectory() as directory:
+            settings = SettingsStore(Path(directory) / "settings.json")
+            settings.set("ui_reduce_motion", "on")
             with (
                 patch.object(config, "SETTINGS_PATH", Path(directory) / "settings.json"),
                 patch.object(
@@ -94,11 +98,24 @@ class StudioUiSmokeTests(unittest.TestCase):
                 ),
                 patch.object(config, "APPS_PATH", Path(directory) / "apps.json"),
             ):
-                window = IslandWindow()
-                self.assertFalse(window._expanded)
-                self.assertEqual(window.widget_timer.interval(), 1000)
-                window._show_page(3)
-                self.assertEqual(window.pages.currentIndex(), 3)
+                window = IslandWindow(
+                    settings=settings,
+                    style_applier=lambda _window: False,
+                )
+                self.assertEqual(window.machine.state, IslandState.COMPACT)
+                window.controller.click()
+                self.assertEqual(window.machine.state, IslandState.EXPANDED)
+                self.assertIs(
+                    window.view.module_stack.currentWidget(),
+                    window.view.modules["phone"],
+                )
+                self.assertTrue(window.controller.select_tab("now"))
+                self.assertIs(
+                    window.view.module_stack.currentWidget(),
+                    window.view.modules["now"],
+                )
+                window.controller.escape()
+                self.assertEqual(window.machine.state, IslandState.COMPACT)
                 window.close()
 
     @unittest.skipUnless(sys.platform == "win32", "measures Windows Island idle CPU")

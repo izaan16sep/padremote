@@ -85,6 +85,30 @@ class IslandStateMachine:
             else IslandState.COMPACT
         )
 
+    def configure(
+        self,
+        *,
+        idle_style: str,
+        modules: tuple[str, ...] | list[str],
+        open_on: str,
+        hover_delay_ms: int,
+        close_delay_ms: int,
+    ) -> None:
+        ordered = tuple(module for module in modules if module in MODULES)
+        self.modules = ordered or ("phone",)
+        self.idle_style = (
+            idle_style if idle_style in {"compact", "minimal"} else "compact"
+        )
+        self.open_on = open_on if open_on in {"click", "hover"} else "click"
+        self.hover_delay_ms = max(0, hover_delay_ms)
+        self.close_delay_ms = max(0, close_delay_ms)
+        if self.active_module not in self.modules:
+            self.active_module = self.modules[0]
+        if self._peek_module not in self.modules:
+            self._clear_peek()
+        if self.state in {IslandState.MINIMAL, IslandState.COMPACT}:
+            self.state = self._collapsed_state()
+
     def _clear_peek(self) -> None:
         self._peek_module = None
         self._peek_priority = 0

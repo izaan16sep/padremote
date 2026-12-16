@@ -60,8 +60,7 @@ class PhoneModule(QWidget):
         previous = self.snapshot
         self.snapshot = snapshot.phone
         if (
-            previous.available
-            and self.snapshot.available
+            self.snapshot.available
             and previous.connected != self.snapshot.connected
         ):
             self._changed_until = (
@@ -85,7 +84,7 @@ class PhoneModule(QWidget):
     def peek_request(previous: Snapshot, current: Snapshot) -> PeekRequest | None:
         before = previous.phone
         after = current.phone
-        if before.available and after.available and before.connected != after.connected:
+        if after.available and before.connected != after.connected:
             return PeekRequest(
                 "phone", 80, ISLAND_PHONE_PEEK_DURATION_MS,
             )

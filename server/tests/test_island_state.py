@@ -71,6 +71,23 @@ class IslandStateTests(unittest.TestCase):
         self.assertTrue(hovering.escape())
         self.assertEqual(hovering.state, IslandState.COMPACT)
 
+    def test_reconfiguration_preserves_enabled_state_and_resets_removed_module(self):
+        machine = IslandStateMachine(modules=["phone", "now"])
+        machine.open()
+        machine.select_tab("now")
+        machine.configure(
+            idle_style="minimal",
+            modules=["system"],
+            open_on="click",
+            hover_delay_ms=200,
+            close_delay_ms=600,
+        )
+        self.assertEqual(machine.state, IslandState.EXPANDED)
+        self.assertEqual(machine.active_module, "system")
+        self.assertEqual(machine.modules, ("system",))
+        machine.close()
+        self.assertEqual(machine.state, IslandState.MINIMAL)
+
 
 class IslandGeometryTests(unittest.TestCase):
     def test_state_size_table_and_scaling(self):

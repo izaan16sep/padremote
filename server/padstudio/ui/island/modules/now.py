@@ -124,8 +124,7 @@ class NowModule(QWidget):
             else ""
         )
         if (
-            before.available
-            and after.available
+            after.available
             and after_id
             and before_id != after_id
         ):
