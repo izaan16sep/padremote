@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 from ..metrics import (
     ISLAND_ANIMATION_MS,
     ISLAND_OFFSET_DP,
+    ISLAND_HORIZONTAL_OFFSET_DP,
     ISLAND_PERCENT_SCALE,
     ISLAND_CONTENT_FADE_MS,
 )
@@ -227,8 +228,16 @@ class IslandController(QObject):
             * self.window.settings.get("island_scale")
             / ISLAND_PERCENT_SCALE
         )
+        horizontal_offset_dp = self.window.settings.get("island_horizontal_offset_dp")
+        if isinstance(horizontal_offset_dp, bool) or not isinstance(horizontal_offset_dp, int):
+            horizontal_offset_dp = ISLAND_HORIZONTAL_OFFSET_DP
+        horizontal = round(
+            max(-400, min(400, horizontal_offset_dp))
+            * self.window.settings.get("island_scale")
+            / ISLAND_PERCENT_SCALE
+        )
         return QRect(
-            bounds.center().x() - size.width // 2,
+            bounds.center().x() - size.width // 2 + horizontal,
             bounds.top() + offset,
             size.width,
             size.height,

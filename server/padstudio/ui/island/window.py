@@ -14,6 +14,7 @@ from ...ipc import IpcClient
 from ...ui.metrics import (
     ISLAND_MILLISECONDS_PER_SECOND,
     ISLAND_OFFSET_DP,
+    ISLAND_HORIZONTAL_OFFSET_DP,
     ISLAND_PERCENT_SCALE,
 )
 from ...ui.services.hub import Hub
@@ -257,8 +258,15 @@ class IslandWindow(QWidget):
         offset = round(
             max(0, offset_dp) * scale / ISLAND_PERCENT_SCALE
         )
+        horizontal_offset_dp = self.settings.get("island_horizontal_offset_dp")
+        if isinstance(horizontal_offset_dp, bool) or not isinstance(horizontal_offset_dp, int):
+            horizontal_offset_dp = ISLAND_HORIZONTAL_OFFSET_DP
+        horizontal_offset_dp = max(-400, min(400, horizontal_offset_dp))
+        horizontal = round(
+            horizontal_offset_dp * scale / ISLAND_PERCENT_SCALE
+        )
         self.move(
-            bounds.center().x() - self.width() // 2,
+            bounds.center().x() - self.width() // 2 + horizontal,
             bounds.top() + offset,
         )
 

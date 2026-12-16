@@ -46,6 +46,15 @@ The **Looks** page changes how Studio and the Island look:
 
 Look files are plain JSON and are never executed. The built-in looks live in `server/padstudio/data/looks`.
 
+The **Island** page controls the redesigned Island:
+
+- Show or hide the Island, choose a top-centre position and horizontal offset, and scale it from 75% to 150%.
+- Choose Compact or Minimal while idle, Click or Hover to open it, and configure the hover delay and reduced-motion setting.
+- Enable Phone, Now and System modules; reorder the enabled modules and keep at least one module enabled.
+- Use the live preview to check the Island style and settings before leaving the page.
+
+The Island settings appear in `PadRemote` settings and the Island process applies them within about one second.
+
 If you prefer the console-only source mode, install Python 3.11 or later, then from the repository's `server` folder run:
 
 ```powershell
@@ -167,7 +176,7 @@ CI runs the same harness. Committed review screenshots and reports for each mile
 
 ### Redesign status
 
-The Studio redesign is tracked in `PLAN-REDESIGN.md` and `docs/redesign/PROGRESS.md`. Milestones M27 to M31 (harness, theme engine, kit and services, Studio shell, Looks page) are merged. M32 and M33 (Island extraction and final `ui/app.py` cleanup) are in progress. Automated checks pass for the merged milestones, but manual acceptance on a real Windows PC and a real Android phone is still pending.
+The Studio redesign is tracked in `PLAN-REDESIGN.md` and `docs/redesign/PROGRESS.md`. Milestones M27 to M31 are merged; M32 and M33 add the Island v2 implementation and Island settings page. Automated checks pass, but manual acceptance on a real Windows PC and a real Android phone is still pending.
 
 ## Limitations and troubleshooting
 
