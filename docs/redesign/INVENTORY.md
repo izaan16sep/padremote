@@ -24,6 +24,7 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `island_enabled` | `true` | Start/show Island |
 | `island_position` | `top_center` | Island placement |
 | `island_offset_dp` | `8` | Placement offset |
+| `island_tab_icons` | `"icons"` | Island tab display: `"icons"` or `"labels"` |
 | `island_open_on` | `click` | Click or hover open mode |
 | `island_close_delay_ms` | `600` | Close delay |
 | `island_peek_s` | `3` | Track-change peek duration |
@@ -65,6 +66,10 @@ The M33.1 page replaces the Part 1 Island settings layout without removing its c
 | Module enablement and order | `island_modules` | Modules cards; switches, drag reorder and Alt+Up/Alt+Down |
 
 `island_offset_dp` remains the existing runtime edge inset and is not repurposed as the horizontal shift. The M33.1 page does not alter it or the existing close-delay and peek-duration behavior.
+
+## M33.2 Island tab style
+
+The Appearance card's Tab style control persists `island_tab_icons`. `"icons"` shows icon-only inactive tabs and the icon plus label for the active tab; `"labels"` restores text tabs without icons. Only currently implemented Island modules are shown.
 
 ## Loopback IPC
 
