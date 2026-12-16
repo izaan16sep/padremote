@@ -14,7 +14,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from padstudio.review.render import render_review
+from padstudio.review.render import _check_window, render_review
 from padstudio.review.selftest import run_selftest
 from padstudio.review.swatches import make_swatches
 from PySide6.QtWidgets import (
@@ -31,8 +31,11 @@ def main(argv: list[str] | None = None) -> int:
         help="use the fast CI matrix (1.0x and 1.5x) unless scales are supplied",
     )
     parser.add_argument(
-        "--only", choices=["studio", "island", "looks", "kit", "swatches"]
+        "--only", choices=[
+            "studio", "island", "island_page", "looks", "kit", "swatches",
+        ]
     )
+    parser.add_argument("--widths", nargs="+", type=int)
     parser.add_argument("--out", type=Path, required=False, default=Path("ui-review"))
     parser.add_argument("--report-only", action="store_true")
     parser.add_argument("--selftest", action="store_true")
@@ -40,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.scales is None:
         args.scales = [1.0, 1.5] if args.ci else [1.0, 1.25, 1.5]
+    if args.widths is None:
+        args.widths = (
+            [760, 900, 1100] if args.only == "island_page" else [1100]
+        )
     if args.selftest:
         passed = run_selftest()
         print("Review harness self-tests passed." if passed else "Review harness self-test failed.")
@@ -50,17 +57,39 @@ def main(argv: list[str] | None = None) -> int:
         report = {"checks": {}, "images": [str(args.out / "swatches.png")]}
     elif args.only == "kit":
         app = QApplication.instance() or QApplication([])
+        from PySide6.QtGui import QColor
+        from padstudio.core.theme.library import LookLibrary
+        from padstudio.ui.theme_manager import ThemeManager
+        package_root = Path(__file__).resolve().parents[1]
+        theme_manager = ThemeManager(LookLibrary(
+            package_root / "padstudio" / "data" / "looks",
+            Path(tempfile.mkdtemp(prefix="padremote-kit-looks-")),
+        ))
+        theme_manager.attach(app)
         window = _build_kit_gallery()
         window.show()
         app.processEvents()
-        report = {"checks": {}, "images": [], "scales": args.scales}
+        report = {
+            "checks": {
+                "kit": _check_window(
+                    window, window.grab().toImage(), 0, 28,
+                    include_shape=False,
+                    accent=QColor(theme_manager.theme.colors["accent"]),
+                )
+            },
+            "images": [],
+            "scales": args.scales,
+            "widths": args.widths,
+        }
         image_path = args.out / "kit.png"
         from PySide6.QtGui import QImage
         data = window.grab().toImage()
         data.save(str(image_path), "PNG")
         report["images"].append(str(image_path))
     elif args.worker_scale is not None:
-        report = render_review(args.out, [args.worker_scale], args.only)
+        report = render_review(
+            args.out, [args.worker_scale], args.only, args.widths,
+        )
     else:
         report = _render_scales(args)
     if args.worker_scale is None:
@@ -105,7 +134,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _render_scales(args: argparse.Namespace) -> dict:
-    report: dict = {"checks": {}, "scales": args.scales, "images": []}
+    report: dict = {
+        "checks": {}, "scales": args.scales, "widths": args.widths,
+        "images": [],
+    }
     orchestration_started = time.perf_counter()
     worker_seconds: dict[str, float] = {}
     worker_timing_by_scale: dict[str, dict] = {}
@@ -126,6 +158,7 @@ def _render_scales(args: argparse.Namespace) -> dict:
             ]
             if args.only:
                 command.extend(["--only", args.only])
+            command.extend(["--widths", *map(str, args.widths)])
             worker_started = time.perf_counter()
             completed = subprocess.run(
                 command, capture_output=True, text=True, env=environment,
@@ -199,6 +232,7 @@ def _build_kit_gallery() -> QWidget:
 
     window = QWidget()
     window.setWindowTitle("PadRemote kit gallery")
+    window.setProperty("role", "background")
     window.resize(900, 600)
     layout = QVBoxLayout(window)
     layout.addWidget(PageHeader("Kit gallery", "Midnight and Paper preview"))

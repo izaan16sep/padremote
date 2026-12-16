@@ -2,9 +2,9 @@
 
 ## Status
 
-M27-M31 are merged to main through PR #9 (merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`). M32 replaces the temporary Island implementation on the `redesign-m32` stack. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1, M33.2 and M33.3. M33.1 is isolated on `redesign-m33-1` from `main`. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-54 (M32).**
+**Next free change number: C-55 (M33.1).**
 
 ### R36 line-count plan
 
@@ -23,14 +23,17 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M29 | CI-green | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; PR #6 build and windows-server checks pass. Manual acceptance remains pending. |
 | M30 | CI-green | Studio shell and first pages are implemented. Optimized harness reuses windows and renders per scale, tests the full page/look/Island matrix without dropping checks, records phase timings, and selects a lighter 1.0x/1.5x CI matrix except for Island/theme work. Locally, 357 server tests and all 232 checks pass; full review images total 2,271,226 bytes. The latest full review run took about 37 seconds locally; the CI harness step took 29 seconds. Both required CI jobs are green on PR #7. Manual acceptance remains pending. |
 | M31 | Merged to main | PR #9 merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`; Looks page, C8 coverage and the first R36 extraction are on main. `ui/app.py` was 797 lines at M31. Manual acceptance remains pending. |
-| M32 | CI-green; manual check pending | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview are implemented on `redesign-m32`. `ui/app.py` is an 11-line compatibility facade for M32. The 390-test server suite passes, all 592 full-matrix review checks pass at 1.0, 1.25 and 1.5, and both CI jobs pass. Committed images total 3,174,092 PNG bytes. Draft PR #10 targets main. Real-PC, real-phone and Windows visual acceptance remain pending. |
-| M33 | Code complete, waiting for CI and manual check | Island settings page, live preview, module order/enable controls and settings migration are implemented on `redesign-m33`, stacked on M32. The app entry remains an 11-line compatibility facade. The 393-test server suite passes; all 592 full-matrix visual checks pass at 1.0, 1.25 and 1.5 and PNG artifacts total 3,261,301 bytes. Real-PC, real-phone and Windows visual acceptance remain pending. |
-| M33 | Not started | Stacked after M32's gate. |
+| M32 | Merged to main | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview were merged through PR #10. Real-PC, real-phone and Windows visual acceptance remain separate from the merge. |
+| M33 Part 1 | Merged to main | The `redesign-m33` settings-page changes were included in the stack merged by PR #10. M33 Part 2 is a separate redesign sequence and does not change the merge's manual/device acceptance status. |
+| M33.1 | Locally verified; draft PR pending | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Draft PR/CI and owner acceptance are pending. |
+| M33.2 | Not started | Starts only after the M33.1 gate; adds the planned Island icons. |
+| M33.3 | Not started | Starts only after the M33.2 gate; adds the planned styles and bars. |
 
 ## Design references
 
 - `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.
 - `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` is present as the exact supplied document.
+- The owner-supplied `PadRemote Island settings page.html` was used as the M33.1 layout reference. The separately named `docs/redesign/island-styles-preview.html` was not present; no substitute preview file was invented. The supplied prototype contains later-milestone elements that remain excluded from M33.1.
 
 ## Decisions and open questions
 
@@ -39,8 +42,18 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 - A-3: Yes to the documented theme settings and migration.
 - A-4: Yes to the harness CI step and artifact.
 - A-5: Yes to the documented Island options.
-- No unresolved plan ambiguity or stop condition is currently known.
+- No other stop condition is active.
+- M33.1 open question: provide or confirm the planned `island-styles-preview.html` reference if it is still required in addition to the supplied page HTML.
 
 ## Acceptance status
 
 All real-PC, real-phone, Windows visual, and manual acceptance steps remain pending. A passing harness or CI job is not manual acceptance.
+
+### M33.1 owner checklist (pending)
+
+1. Compare the page layout with the supplied reference.
+2. Confirm the sticky live preview responds to Size, idle style and tab selection.
+3. Reorder modules by drag and keyboard, and confirm the last enabled module cannot be turned off.
+4. Confirm there is no clipping and the sliders are aligned.
+5. Confirm all previous Island settings remain available and save correctly.
+6. Compare the result with `docs/redesign/review/island-before.png`.

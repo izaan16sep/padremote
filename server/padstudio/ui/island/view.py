@@ -74,6 +74,7 @@ class IslandView(QWidget):
         super().__init__(parent)
         self.theme_manager = theme_manager
         self.modules = {"phone": phone, "now": now, "system": system}
+        self.setProperty("role", "island-content")
         self._state = IslandState.COMPACT
         self._peek_module: str | None = None
         self._enabled_modules = ("phone", "now", "system")

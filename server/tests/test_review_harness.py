@@ -5,12 +5,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PySide6.QtCore import Qt
-    from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath
+    from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPalette
+    from PySide6.QtTest import QTest
     from PySide6.QtWidgets import (
         QApplication, QPushButton, QScrollArea, QVBoxLayout, QWidget,
     )
 except ImportError:
     QApplication = None
+    QTest = None
 
 
 @unittest.skipUnless(QApplication is not None, "PySide6 is not installed")
@@ -124,6 +126,47 @@ class ReviewHarnessGeometryTests(unittest.TestCase):
         self.assertTrue(all(
             count >= 40 for count in result["focus_ring_pixels"].values()
         ))
+        window.close()
+
+    def test_segmented_control_uses_arrow_navigation_with_one_tab_stop(self):
+        from padstudio.review.checks import focus_ring_and_tab_order
+        from padstudio.ui.kit.segmented import SegmentedControl
+
+        window = QWidget()
+        layout = QVBoxLayout(window)
+        control = SegmentedControl(["Solid", "Glass", "Acrylic"])
+        layout.addWidget(control)
+        palette = control.buttons[0].palette()
+        palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#ff0000"))
+        control.buttons[0].setPalette(palette)
+        window.setStyleSheet(
+            "QPushButton[role=\"segment\"]:focus:checked "
+            "{ border: 4px solid #ff0000; }"
+        )
+        window.show()
+        self.app.processEvents()
+
+        result = focus_ring_and_tab_order(window, QColor("#ff0000"))
+
+        self.assertTrue(result["passed"], result["failures"])
+        self.assertEqual(result["tab_order"], ["Solid"])
+        self.assertEqual(
+            control.buttons[0].focusPolicy(), Qt.FocusPolicy.StrongFocus,
+        )
+        self.assertEqual(
+            control.buttons[1].focusPolicy(), Qt.FocusPolicy.NoFocus,
+        )
+        QTest.keyClick(control.buttons[0], Qt.Key.Key_Right)
+        self.assertTrue(control.buttons[1].isChecked())
+        self.assertTrue(control.buttons[1].hasFocus())
+        self.assertEqual(
+            control.buttons[0].focusPolicy(), Qt.FocusPolicy.NoFocus,
+        )
+        self.assertEqual(
+            control.buttons[1].focusPolicy(), Qt.FocusPolicy.StrongFocus,
+        )
+        QTest.keyClick(control.buttons[1], Qt.Key.Key_Space)
+        self.assertTrue(control.buttons[1].isChecked())
         window.close()
 
     def test_focus_check_fails_without_ring_and_for_visual_order_mismatch(self):

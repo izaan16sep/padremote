@@ -42,6 +42,7 @@ DEFAULTS = {
     "studio_geometry": "",
     "studio_last_page": "home",
     "island_scale": 100,
+    "island_style": "float",
     "island_idle_style": "compact",
     "island_hover_delay_ms": 150,
     "island_modules": ["phone", "now", "system"],
@@ -70,9 +71,11 @@ def migrate_settings(values: dict) -> dict:
     if isinstance(hover, bool) or not isinstance(hover, int):
         migrated["island_hover_delay_ms"] = 150
     else:
-        migrated["island_hover_delay_ms"] = max(0, min(500, hover))
+        migrated["island_hover_delay_ms"] = max(0, min(1000, hover))
     if migrated.get("island_idle_style") not in {"compact", "minimal"}:
         migrated["island_idle_style"] = "compact"
+    if migrated.get("island_style") != "float":
+        migrated["island_style"] = "float"
     horizontal = migrated.get("island_horizontal_offset_dp")
     if isinstance(horizontal, bool) or not isinstance(horizontal, int):
         migrated["island_horizontal_offset_dp"] = 0

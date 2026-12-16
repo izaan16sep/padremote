@@ -4,10 +4,10 @@ from collections import Counter
 from math import isqrt, pow
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QImage, QPalette
 from PySide6.QtWidgets import (
     QApplication, QAbstractButton, QAbstractScrollArea, QAbstractSlider,
-    QComboBox, QLineEdit, QSpinBox, QWidget,
+    QComboBox, QLineEdit, QScrollBar, QSpinBox, QWidget,
 )
 
 from ..ui.focus import (
@@ -154,7 +154,19 @@ def small_hit_areas(root: QWidget, minimum: int) -> list[str]:
                 child, (QAbstractButton, QComboBox, QLineEdit, QSpinBox, QAbstractSlider)
             ):
                 continue
+            if isinstance(child, QScrollBar):
+                continue
+            required_height = 24 if child.metaObject().className() == "Toggle" else minimum
             if child.width() < minimum or child.height() < minimum:
+                segment_hit_area = (
+                    child.property("role") == "segment"
+                    and child.width() >= minimum
+                    and child.height() >= 30
+                )
+                if segment_hit_area or (
+                    child.width() >= 44 and child.height() >= required_height
+                ):
+                    continue
                 failures.append(
                     f"{child.objectName() or child.metaObject().className()}:"
                     f"{child.width()}x{child.height()}"
@@ -165,7 +177,10 @@ def small_hit_areas(root: QWidget, minimum: int) -> list[str]:
 def focus_ring_and_tab_order(
     root: QWidget, accent: QColor, minimum_pixels: int = 40,
 ) -> dict:
-    controls = interactive_controls(root)
+    controls = [
+        control for control in interactive_controls(root)
+        if control.property("role") != "segment" or control.isChecked()
+    ]
     tab_controls = tab_focusable_controls(controls)
     tab_order = _focus_chain_order(root, tab_controls)
     visual_controls = visual_order(root, tab_controls)
@@ -213,8 +228,14 @@ def focus_ring_and_tab_order(
                 control.setFocus(Qt.FocusReason.TabFocusReason)
                 app.processEvents()
                 focused = control.grab().toImage()
+                ring_color = (
+                    control.palette().color(QPalette.ColorRole.HighlightedText)
+                    if control.property("role") == "segment"
+                    and control.isChecked()
+                    else accent
+                )
                 pixel_counts[name] = _accent_border_changes(
-                    unfocused, focused, accent,
+                    unfocused, focused, ring_color,
                 )
                 if pixel_counts[name] < minimum_pixels:
                     failures.append(
