@@ -2,9 +2,9 @@
 
 ## Status
 
-M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1, M33.2 and M33.3. M33.1 is isolated on `redesign-m33-1` from `main`. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
+M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1, M33.2 and M33.3 under the owner-supplied updated Part 2 plan. M33.1 is isolated on `izaanyaqoob57-hub-redesign-m33-1` from `main`. M33.2 is stacked on that branch; PR #12 remains unmerged. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-55 (M33.1).**
+**Next free change number: C-57 (M33.3).**
 
 ### R36 line-count plan
 
@@ -26,7 +26,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M32 | Merged to main | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview were merged through PR #10. Real-PC, real-phone and Windows visual acceptance remain separate from the merge. |
 | M33 Part 1 | Merged to main | The `redesign-m33` settings-page changes were included in the stack merged by PR #10. M33 Part 2 is a separate redesign sequence and does not change the merge's manual/device acceptance status. |
 | M33.1 | Draft PR #12; CI green | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. Both required PR checks pass. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Owner acceptance remains pending. |
-| M33.2 | Not started | Starts only after the M33.1 gate; adds the planned Island icons. |
+| M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
 | M33.3 | Not started | Starts only after the M33.2 gate; adds the planned styles and bars. |
 
 ## Design references
@@ -34,6 +34,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 - `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.
 - `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` is present as the exact supplied document.
 - The owner-supplied `PadRemote Island settings page.html` was used as the M33.1 layout reference. The separately named `docs/redesign/island-styles-preview.html` was not present; no substitute preview file was invented. The supplied prototype contains later-milestone elements that remain excluded from M33.1.
+- M33.2 uses the owner-supplied Lucide icon pack and its included license; only the required SVGs and license were added.
 
 ## Decisions and open questions
 
@@ -57,3 +58,10 @@ All real-PC, real-phone, Windows visual, and manual acceptance steps remain pend
 4. Confirm there is no clipping and the sliders are aligned.
 5. Confirm all previous Island settings remain available and save correctly.
 6. Compare the result with `docs/redesign/review/island-before.png`.
+
+### M33.2 owner checklist (pending)
+
+1. Confirm Island tabs show icons and hovering each icon shows its module name.
+2. Confirm the active tab shows both its icon and name.
+3. Switch Tab style to Labels and back to Icons.
+4. Confirm Studio sidebar icons are visible in light and dark looks.

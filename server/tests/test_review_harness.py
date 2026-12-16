@@ -128,6 +128,31 @@ class ReviewHarnessGeometryTests(unittest.TestCase):
         ))
         window.close()
 
+    def test_focus_check_clears_focus_when_none_existed(self):
+        from padstudio.review.checks import focus_ring_and_tab_order
+
+        window = QWidget()
+        layout = QVBoxLayout(window)
+        button = QPushButton("Tab")
+        layout.addWidget(button)
+        window.setStyleSheet(
+            "QPushButton:focus { border: 2px solid #ff0000; }"
+        )
+        window.show()
+        self.app.processEvents()
+        focused = self.app.focusWidget()
+        if focused is not None:
+            focused.clearFocus()
+        window.clearFocus()
+        self.app.processEvents()
+        self.assertIsNone(self.app.focusWidget())
+
+        result = focus_ring_and_tab_order(window, QColor("#ff0000"))
+
+        self.assertTrue(result["passed"], result["failures"])
+        self.assertIsNone(self.app.focusWidget())
+        window.close()
+
     def test_segmented_control_uses_arrow_navigation_with_one_tab_stop(self):
         from padstudio.review.checks import focus_ring_and_tab_order
         from padstudio.ui.kit.segmented import SegmentedControl

@@ -34,8 +34,8 @@ from ._island_preview import MiniIslandStage
 
 _MODULES = {
     "phone": ("Phone", "Connection and pairing status", "smartphone"),
-    "now": ("Now", "Track and playback controls", "circle-dot"),
-    "system": ("System", "CPU, memory and GPU status", "layout-grid"),
+    "now": ("Now", "Track and playback controls", "music"),
+    "system": ("System", "CPU, memory and GPU status", "cpu"),
 }
 _DEMO_SNAPSHOT = Snapshot(
     phone=PhoneSnapshot(connected=True, name="PadRemote demo", available=True),
@@ -275,9 +275,13 @@ class _IslandPreviewStage(QFrame):
             "island_horizontal_offset_dp": horizontal,
             "island_idle_style": self.settings.get("island_idle_style"),
             "island_modules": enabled,
+            "island_tab_icons": self.settings.get("island_tab_icons"),
             "preview_mode": self.mode,
             "active_module": self.active_module,
         }
+        self.island_view.set_tab_icons(
+            self.settings.get("island_tab_icons") == "icons",
+        )
         state = (
             IslandState.EXPANDED if self.mode == "open"
             else IslandState.MINIMAL
@@ -460,7 +464,13 @@ class _ModuleCard(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(12)
-        self.icon = Icon(_MODULES[module][2], 20, parent=self)
+        self.icon = Icon(
+            _MODULES[module][2],
+            20,
+            "muted",
+            self,
+            page.theme_manager,
+        )
         layout.addWidget(self.icon)
         labels = QWidget(self)
         labels_layout = QVBoxLayout(labels)
@@ -606,6 +616,17 @@ class IslandPage(Page):
         look_layout.addWidget(self.change_look)
         self.look_row.layout().addWidget(look_content)
         self.appearance.add_row(self.look_row)
+
+        self.tab_style_row, self.tab_style = self._segmented_row(
+            "island_tab_style",
+            "island_tab_style_description",
+            ("island_tab_icons", "island_tab_labels"),
+            ("icons", "labels"),
+            self.settings.get("island_tab_icons"),
+            "island_tab_icons",
+        )
+        self.tab_style_control = self.tab_style
+        self.appearance.add_row(self.tab_style_row)
 
         self.size_row, self.scale, self.scale_value = self._slider_row(
             "island_size", "island_size_description",
@@ -859,6 +880,8 @@ class IslandPage(Page):
             )
             self.preview_stage.sync_settings()
             self._schedule_visual_tab_order()
+        elif setting_key == "island_tab_icons":
+            self.preview_stage.sync_settings()
 
     def _visibility_changed(self, enabled: bool) -> None:
         self._save("island_enabled", bool(enabled))

@@ -11,6 +11,8 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from PySide6.QtGui import QColor
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -57,8 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         report = {"checks": {}, "images": [str(args.out / "swatches.png")]}
     elif args.only == "kit":
         app = QApplication.instance() or QApplication([])
-        from PySide6.QtGui import QColor
+        from PySide6.QtCore import QSize
+        from PySide6.QtGui import QIcon
+        from padstudio.core.theme.colors import contrast_ratio
         from padstudio.core.theme.library import LookLibrary
+        from padstudio.ui.kit.icon_chip import IconChip
         from padstudio.ui.theme_manager import ThemeManager
         package_root = Path(__file__).resolve().parents[1]
         theme_manager = ThemeManager(LookLibrary(
@@ -66,26 +71,100 @@ def main(argv: list[str] | None = None) -> int:
             Path(tempfile.mkdtemp(prefix="padremote-kit-looks-")),
         ))
         theme_manager.attach(app)
-        window = _build_kit_gallery()
+        look_ids = sorted(
+            path.stem for path in theme_manager.library.builtin_dir.glob("*.json")
+        )
+        window = _build_kit_gallery(theme_manager)
         window.show()
         app.processEvents()
         report = {
-            "checks": {
-                "kit": _check_window(
-                    window, window.grab().toImage(), 0, 28,
-                    include_shape=False,
-                    accent=QColor(theme_manager.theme.colors["accent"]),
-                )
-            },
+            "checks": {},
             "images": [],
+            "looks": {},
             "scales": args.scales,
             "widths": args.widths,
         }
-        image_path = args.out / "kit.png"
-        from PySide6.QtGui import QImage
-        data = window.grab().toImage()
-        data.save(str(image_path), "PNG")
-        report["images"].append(str(image_path))
+        for look_id in look_ids:
+            result = theme_manager.apply(look_id)
+            report["looks"][look_id] = {
+                "rejected": result.rejected,
+                "issues": [
+                    {
+                        "role": issue.role,
+                        "rule": issue.rule,
+                        "before": issue.before,
+                        "after": issue.after,
+                    }
+                    for issue in result.issues
+                ],
+            }
+            if result.rejected:
+                raise RuntimeError(
+                    f"Review look {look_id} was rejected: {result.message}"
+                )
+            app.processEvents()
+            result = _check_window(
+                window, window.grab().toImage(), 0, 28,
+                include_shape=False,
+                accent=QColor(theme_manager.theme.colors["accent"]),
+            )
+            colors = theme_manager.theme.colors
+            icon_root = package_root / "padstudio" / "data" / "icons"
+            required_icons = (
+                "music", "house", "sliders-horizontal", "smartphone", "cpu",
+                "clipboard", "folder-down", "timer", "clapperboard",
+                "app-window", "settings", "play", "pause", "skip-back",
+                "skip-forward", "volume-2", "sun", "mic", "camera", "wifi",
+                "battery-medium", "layout-grid",
+            )
+            pixels_match = all(
+                _pixmap_has_color(
+                    chip.icon().pixmap(
+                        QSize(16, 16), QIcon.Mode.Normal, QIcon.State.Off,
+                    ),
+                    colors["muted"],
+                )
+                and _pixmap_has_color(
+                    chip.icon().pixmap(
+                        QSize(16, 16), QIcon.Mode.Normal, QIcon.State.On,
+                    ),
+                    colors["on_accent"],
+                )
+                for chip in window.findChildren(IconChip)
+            )
+            icon_only = [
+                chip for chip in window.findChildren(IconChip)
+                if not chip.text()
+            ]
+            active_chip = next(
+                chip for chip in window.findChildren(IconChip)
+                if chip.isChecked()
+            )
+            result["checks"]["C29_island_icons"] = (
+                all((icon_root / f"{name}.svg").is_file() for name in required_icons)
+                and pixels_match
+                and contrast_ratio(
+                    colors["muted"], colors["raised"],
+                ) >= 3.0
+                and contrast_ratio(
+                    colors["on_accent"], colors["accent"],
+                ) >= 3.0
+                and active_chip.text() == active_chip.label
+                and all(
+                    chip.toolTip() == chip.label
+                    and chip.accessibleName() == chip.label
+                    for chip in icon_only
+                )
+            )
+            result["passed"] = result["passed"] and all(
+                result["checks"].values()
+            )
+            report["checks"][f"kit:{look_id}"] = result
+            image_path = args.out / f"kit_{look_id}.png"
+            data = window.grab().toImage()
+            data.save(str(image_path), "PNG")
+            report["images"].append(str(image_path))
+        window.close()
     elif args.worker_scale is not None:
         report = render_review(
             args.out, [args.worker_scale], args.only, args.widths,
@@ -216,10 +295,11 @@ def _render_scales(args: argparse.Namespace) -> dict:
     return report
 
 
-def _build_kit_gallery() -> QWidget:
+def _build_kit_gallery(theme_manager) -> QWidget:
     from padstudio.ui.kit.button import Button
     from padstudio.ui.kit.card import Card
     from padstudio.ui.kit.empty_state import EmptyState
+    from padstudio.ui.kit.icon_chip import IconChip
     from padstudio.ui.kit.nav_item import NavItem
     from padstudio.ui.kit.page_header import PageHeader
     from padstudio.ui.kit.pill import Pill
@@ -229,11 +309,12 @@ def _build_kit_gallery() -> QWidget:
     from padstudio.ui.kit.swatch_row import SwatchRow
     from padstudio.ui.kit.toggle import Toggle
     from padstudio.ui.kit.toast import Toast
+    from PySide6.QtWidgets import QHBoxLayout
 
     window = QWidget()
     window.setWindowTitle("PadRemote kit gallery")
     window.setProperty("role", "background")
-    window.resize(900, 600)
+    window.resize(900, 680)
     layout = QVBoxLayout(window)
     layout.addWidget(PageHeader("Kit gallery", "Midnight and Paper preview"))
     connection_pill = Pill("Phone connected")
@@ -242,6 +323,22 @@ def _build_kit_gallery() -> QWidget:
     row = SettingsRow("Segmented", "Normal, hover and disabled states")
     row.layout().addWidget(SegmentedControl(["Solid", "Glass", "Acrylic"]))
     layout.addWidget(row)
+    tab_row = SettingsRow("Island tabs", "Inactive icons and the active label")
+    tabs = QWidget(tab_row)
+    tabs_layout = QHBoxLayout(tabs)
+    tabs_layout.setContentsMargins(0, 0, 0, 0)
+    chips = (
+        IconChip("smartphone", "Phone", theme_manager, parent=tabs),
+        IconChip("music", "Now", theme_manager, parent=tabs),
+        IconChip("cpu", "System", theme_manager, parent=tabs),
+    )
+    for chip in chips:
+        tabs_layout.addWidget(chip)
+    for chip in chips:
+        chip.set_group_buttons(chips)
+    chips[1].setChecked(True)
+    tab_row.layout().addWidget(tabs)
+    layout.addWidget(tab_row)
     layout.addWidget(SwatchRow(["#f0c264", "#7fb8f5", "#6fd6a8", "#f19ab5"]))
     layout.addWidget(Slider())
     layout.addWidget(Toggle("Reduced motion"))
@@ -251,6 +348,21 @@ def _build_kit_gallery() -> QWidget:
     layout.addWidget(EmptyState("Nothing here", "This is a demo empty state"))
     layout.addWidget(Toast("Look changed"))
     return window
+
+
+def _pixmap_has_color(pixmap, color: str) -> bool:
+    image = pixmap.toImage()
+    expected = QColor(color)
+    for y in range(image.height()):
+        for x in range(image.width()):
+            pixel = image.pixelColor(x, y)
+            if pixel.alpha() > 200 and (
+                pixel.red(), pixel.green(), pixel.blue()
+            ) == (
+                expected.red(), expected.green(), expected.blue()
+            ):
+                return True
+    return False
 
 
 if __name__ == "__main__":

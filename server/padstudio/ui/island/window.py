@@ -121,6 +121,9 @@ class IslandWindow(QWidget):
             peek_module=self.machine.peek_module,
             enabled_modules=self.machine.modules,
         )
+        self.view.set_tab_icons(
+            self.settings.get("island_tab_icons") == "icons",
+        )
         self.view.update_snapshot(self.hub.snapshot)
 
         self._island_enabled = self.settings.get("island_enabled") is True
@@ -214,6 +217,9 @@ class IslandWindow(QWidget):
             active_module=self.machine.active_module,
             peek_module=self.machine.peek_module,
             enabled_modules=self.machine.modules,
+        )
+        self.view.set_tab_icons(
+            self.settings.get("island_tab_icons") == "icons",
         )
         if not self._island_enabled:
             self.controller.stop()
