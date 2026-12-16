@@ -431,7 +431,10 @@ class StudioWindow(QMainWindow):
                 self.settings, lambda page_id: self.shell.navigate(page_id),
             ),
             "phone": lambda: PhonePage(self.phone_worker),
-            "island": lambda: IslandPage(self.settings, self.theme_manager),
+            "island": lambda: IslandPage(
+                self.settings, self.theme_manager,
+                lambda page_id: self.shell.navigate(page_id),
+            ),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
         }
         for page_id, content in legacy_widgets.items():

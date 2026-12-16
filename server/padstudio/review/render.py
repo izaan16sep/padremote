@@ -50,7 +50,9 @@ def _rendered_images(widget) -> tuple[Image.Image, QImage]:
 
 def render_review(
     output: Path, scales: list[float], only: str | None = None,
+    widths: list[int] | None = None,
 ) -> dict:
+    widths = widths or [1100]
     total_started = time.perf_counter()
     startup_started = time.perf_counter()
     if QApplication.instance() is None:
@@ -59,7 +61,8 @@ def render_review(
         app = QApplication.instance()
     app.setQuitOnLastWindowClosed(False)
     report: dict = {
-        "checks": {}, "scales": scales, "images": [], "looks": {},
+        "checks": {}, "scales": scales, "widths": widths,
+        "images": [], "looks": {},
     }
     phase_seconds: defaultdict[str, float] = defaultdict(float)
     phase_seconds["startup"] = time.perf_counter() - startup_started
@@ -98,7 +101,9 @@ def render_review(
                 original_font = app.font()
                 studio = None
                 island = None
-                if only in {None, "studio", "looks", "island"}:
+                if only in {
+                    None, "studio", "looks", "island", "island_page",
+                }:
                     started = time.perf_counter()
                     studio = StudioWindow()
                     phase_seconds["window_construction"] += (
@@ -155,6 +160,18 @@ def render_review(
                     else studio.shell.router.page_ids if studio is not None
                     else ()
                 )
+                if only == "island_page":
+                    studio_page_ids = ("island",)
+                    look_ids = [
+                        look_id for look_id in (
+                            "amber-glass", "aurora", "midnight", "paper",
+                        )
+                        if (library.builtin_dir / f"{look_id}.json").exists()
+                    ]
+                    report["looks"] = {
+                        look_id: {"rejected": False, "issues": []}
+                        for look_id in look_ids
+                    }
                 for look_id in look_ids:
                     if studio is not None:
                         started = time.perf_counter()
@@ -210,6 +227,8 @@ def render_review(
                                 pages = ()
                             elif only == "looks":
                                 pages = ("looks",)
+                            elif only == "island_page":
+                                pages = ("island",)
                             elif only == "studio":
                                 pages = (
                                     studio_page_ids
@@ -225,7 +244,15 @@ def render_review(
                                     if look_id in {"midnight", "paper"}
                                     else ("looks",)
                                 )
-                            for page_id in pages:
+                            page_cases = [
+                                (page_id, width)
+                                for width in widths
+                                for page_id in pages
+                            ]
+                            for page_id, width in page_cases:
+                                studio.setMinimumWidth(width)
+                                studio.resize(width, max(600, studio.height()))
+                                app.processEvents()
                                 started = time.perf_counter()
                                 studio.shell.navigate(page_id)
                                 studio.repaint()
@@ -242,18 +269,29 @@ def render_review(
                                 label = (
                                     f"{page_id} · {look_id} · "
                                     f"{'large text' if large_text else 'normal'} "
-                                    f"· scale {scale:g}"
+                                    f"· scale {scale:g} · {width}px"
                                 )
                                 studio_cells.append((label, image))
                                 key = (
                                     f"studio-{scale:g}-{page_id}-{look_id}-"
                                     f"{'large' if large_text else 'normal'}"
+                                    f"{f'-w{width}' if len(widths) > 1 or width != 1100 else ''}"
                                 )
                                 started = time.perf_counter()
-                                report["checks"][key] = _check_window(
+                                check = _check_window(
                                     studio, qt_image, elapsed_ms, 28,
                                     include_shape=False, accent=accent,
                                 )
+                                if page_id == "island":
+                                    check["checks"].update(
+                                        _check_island_page_contract(
+                                            studio.shell.router.page("island"),
+                                        )
+                                    )
+                                    check["passed"] = all(
+                                        check["checks"].values()
+                                    )
+                                report["checks"][key] = check
                                 phase_seconds["checks"] += (
                                     time.perf_counter() - started
                                 )
@@ -538,4 +576,46 @@ def _check_window(
         "focus_ring_and_tab_order": focus,
         "low_contrast": contrast_failures,
         "fast_timers_ms": fast_timers,
+    }
+
+
+def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
+    if page is None or not hasattr(page, "preview_stage"):
+        return {
+            "C30_live_preview_matches_settings": False,
+            "C33_legacy_settings_remain_reachable": False,
+        }
+    stage = page.preview_stage
+    settings = page.settings
+    synced = getattr(stage, "last_synced_settings", {})
+    preview = stage.island_view.preview
+    media = stage.island_view.modules["now"].media
+    preview_matches = (
+        synced.get("island_scale") == settings.get("island_scale")
+        and synced.get("island_horizontal_offset_dp")
+        == settings.get("island_horizontal_offset_dp")
+        and synced.get("island_idle_style")
+        == settings.get("island_idle_style")
+        and synced.get("preview_mode") == stage.mode
+        and synced.get("active_module") == stage.active_module
+        and preview._title == "Golden Hour"
+        and preview._artist == "PadRemote demo"
+        and media.volume == 62
+        and stage.demo_brightness == 80
+    )
+    legacy_controls = (
+        hasattr(page, "visible_toggle")
+        and hasattr(page, "position_label")
+        and hasattr(page, "horizontal")
+        and hasattr(page, "scale")
+        and hasattr(page, "idle")
+        and hasattr(page, "open_on")
+        and hasattr(page, "hover")
+        and hasattr(page, "reduce_motion")
+        and hasattr(page, "hide_fullscreen_row")
+        and set(page.module_cards) == {"phone", "now", "system"}
+    )
+    return {
+        "C30_live_preview_matches_settings": preview_matches,
+        "C33_legacy_settings_remain_reachable": legacy_controls,
     }

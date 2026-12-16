@@ -24,6 +24,7 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `island_enabled` | `true` | Start/show Island |
 | `island_position` | `top_center` | Island placement |
 | `island_offset_dp` | `8` | Placement offset |
+| `island_tab_icons` | `"icons"` | Island tab display: `"icons"` or `"labels"` |
 | `island_open_on` | `click` | Click or hover open mode |
 | `island_close_delay_ms` | `600` | Close delay |
 | `island_peek_s` | `3` | Track-change peek duration |
@@ -46,6 +47,29 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `udp_port` | `48651` | Pointer UDP port |
 
 `tests/test_studio.py::StudioCoreTests.test_settings_round_trip` covers persistence; all defaults and the strict allowed-key set are defined in `padstudio/core/settings.py`.
+
+## M33.1 Island control mapping
+
+The M33.1 page replaces the Part 1 Island settings layout without removing its controls or changing the persisted behavior.
+
+| Part 1 control | Persisted setting | M33.1 location |
+| --- | --- | --- |
+| Show the Island | `island_enabled` | PageHeader master switch |
+| Position | `island_position` | Position card, read-only “Top centre”; the existing `top_center` value is retained |
+| Shift along edge | `island_horizontal_offset_dp` | Position card slider and Reset button |
+| Size | `island_scale` | Appearance card size slider |
+| Reduce motion | `ui_reduce_motion` | Appearance card System/On/Off control |
+| When idle | `island_idle_style` | Behaviour card |
+| Open with | `island_open_on` | Behaviour card; Hover delay is shown only when Hover is selected |
+| Hover delay | `island_hover_delay_ms` | Behaviour card, conditional on Hover |
+| Hide in full-screen apps | `island_hide_fullscreen` | Behaviour card |
+| Module enablement and order | `island_modules` | Modules cards; switches, drag reorder and Alt+Up/Alt+Down |
+
+`island_offset_dp` remains the existing runtime edge inset and is not repurposed as the horizontal shift. The M33.1 page does not alter it or the existing close-delay and peek-duration behavior.
+
+## M33.2 Island tab style
+
+The Appearance card's Tab style control persists `island_tab_icons`. `"icons"` shows icon-only inactive tabs and the icon plus label for the active tab; `"labels"` restores text tabs without icons. Only currently implemented Island modules are shown.
 
 ## Loopback IPC
 

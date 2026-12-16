@@ -221,7 +221,7 @@ class ThemeSettingsTests(unittest.TestCase):
         once = migrate_settings(old)
         twice = migrate_settings(once)
         self.assertEqual(once, twice)
-        self.assertEqual(twice["settings_version"], 2)
+        self.assertEqual(twice["settings_version"], 3)
         self.assertEqual(twice["look_id"], "midnight")
 
     def test_corrupt_settings_fall_back_to_defaults(self):
@@ -230,5 +230,5 @@ class ThemeSettingsTests(unittest.TestCase):
             path.write_text("{", encoding="utf-8")
             store = SettingsStore(path)
             self.assertEqual(store.get("look_id"), "midnight")
-            self.assertEqual(store.get("settings_version"), 2)
+            self.assertEqual(store.get("settings_version"), 3)
             self.assertEqual(store.load(), migrate_settings(store.load()))

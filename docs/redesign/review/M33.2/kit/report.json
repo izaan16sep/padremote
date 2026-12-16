@@ -1,0 +1,668 @@
+{
+  "checks": {
+    "kit:amber-glass": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 624,
+          "Phone": 280,
+          "Now": 508,
+          "System": 280,
+          "Accent #f0c264": 1032,
+          "Accent #7fb8f5": 1028,
+          "Accent #6fd6a8": 1032,
+          "Accent #f19ab5": 1028,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3688,
+          "Home": 3688,
+          "Undo": 1884
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:aurora": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 632,
+          "Phone": 280,
+          "Now": 520,
+          "System": 280,
+          "Accent #f0c264": 1032,
+          "Accent #7fb8f5": 1028,
+          "Accent #6fd6a8": 1032,
+          "Accent #f19ab5": 1028,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3688,
+          "Home": 3688,
+          "Undo": 1884
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:contrast": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 628,
+          "Phone": 264,
+          "Now": 504,
+          "System": 264,
+          "Accent #f0c264": 1016,
+          "Accent #7fb8f5": 1012,
+          "Accent #6fd6a8": 1016,
+          "Accent #f19ab5": 1012,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3672,
+          "Home": 3672,
+          "Undo": 1868
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:frost": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 624,
+          "Phone": 278,
+          "Now": 508,
+          "System": 278,
+          "Accent #f0c264": 1032,
+          "Accent #7fb8f5": 1028,
+          "Accent #6fd6a8": 1032,
+          "Accent #f19ab5": 1028,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3688,
+          "Home": 3688,
+          "Undo": 1884
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:midnight": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 624,
+          "Phone": 280,
+          "Now": 512,
+          "System": 280,
+          "Accent #f0c264": 1032,
+          "Accent #7fb8f5": 1028,
+          "Accent #6fd6a8": 1032,
+          "Accent #f19ab5": 1028,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3688,
+          "Home": 3688,
+          "Undo": 1884
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:mocha": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 640,
+          "Phone": 280,
+          "Now": 532,
+          "System": 280,
+          "Accent #f0c264": 1032,
+          "Accent #7fb8f5": 1028,
+          "Accent #6fd6a8": 1032,
+          "Accent #f19ab5": 1028,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3688,
+          "Home": 3688,
+          "Undo": 1884
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:paper": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 635,
+          "Phone": 280,
+          "Now": 512,
+          "System": 280,
+          "Accent #f0c264": 1028,
+          "Accent #7fb8f5": 1024,
+          "Accent #6fd6a8": 1028,
+          "Accent #f19ab5": 1024,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3684,
+          "Home": 3684,
+          "Undo": 1880
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    },
+    "kit:terminal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C29_island_icons": true
+      },
+      "build_paint_ms": 0,
+      "size": [
+        900,
+        680
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "visual_order": [
+          "Solid",
+          "Phone",
+          "Now",
+          "System",
+          "Accent #f0c264",
+          "Accent #7fb8f5",
+          "Accent #6fd6a8",
+          "Accent #f19ab5",
+          "Slider",
+          "Reduced motion",
+          "Primary",
+          "Home",
+          "Undo"
+        ],
+        "focus_ring_pixels": {
+          "Solid": 633,
+          "Phone": 280,
+          "Now": 508,
+          "System": 280,
+          "Accent #f0c264": 1012,
+          "Accent #7fb8f5": 1008,
+          "Accent #6fd6a8": 1012,
+          "Accent #f19ab5": 1008,
+          "Slider": 1130,
+          "Reduced motion": 968,
+          "Primary": 3668,
+          "Home": 3668,
+          "Undo": 1864
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": []
+    }
+  },
+  "images": [
+    "docs\\redesign\\review\\M33.2\\kit\\kit_amber-glass.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_aurora.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_contrast.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_frost.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_midnight.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_mocha.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_paper.png",
+    "docs\\redesign\\review\\M33.2\\kit\\kit_terminal.png"
+  ],
+  "looks": {
+    "amber-glass": {
+      "rejected": false,
+      "issues": []
+    },
+    "aurora": {
+      "rejected": false,
+      "issues": []
+    },
+    "contrast": {
+      "rejected": false,
+      "issues": [
+        {
+          "role": "accent",
+          "rule": "V13",
+          "before": "#edca1c",
+          "after": "#e7c622"
+        }
+      ]
+    },
+    "frost": {
+      "rejected": false,
+      "issues": []
+    },
+    "midnight": {
+      "rejected": false,
+      "issues": []
+    },
+    "mocha": {
+      "rejected": false,
+      "issues": []
+    },
+    "paper": {
+      "rejected": false,
+      "issues": []
+    },
+    "terminal": {
+      "rejected": false,
+      "issues": []
+    }
+  },
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "widths": [
+    1100
+  ],
+  "selftest": "passed",
+  "timings_seconds": {
+    "selftest": 0.001,
+    "total": 4.128
+  }
+}
