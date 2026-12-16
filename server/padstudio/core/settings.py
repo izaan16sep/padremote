@@ -33,7 +33,7 @@ DEFAULTS = {
     "log_level": "INFO",
     "tcp_port": 48650,
     "udp_port": 48651,
-    "settings_version": 2,
+    "settings_version": 3,
     "look_id": "midnight",
     "look_accent": None,
     "look_material": None,
@@ -44,6 +44,7 @@ DEFAULTS = {
     "island_scale": 100,
     "island_style": "float",
     "island_idle_style": "compact",
+    "island_tab_icons": "icons",
     "island_hover_delay_ms": 150,
     "island_modules": ["phone", "now", "system"],
 }
@@ -52,7 +53,7 @@ DEFAULTS = {
 def migrate_settings(values: dict) -> dict:
     migrated = deepcopy(DEFAULTS)
     migrated.update(deepcopy(values))
-    migrated["settings_version"] = 2
+    migrated["settings_version"] = 3
     if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
         migrated["ui_reduce_motion"] = "system"
     if not isinstance(migrated.get("island_modules"), list):
@@ -74,6 +75,8 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_hover_delay_ms"] = max(0, min(1000, hover))
     if migrated.get("island_idle_style") not in {"compact", "minimal"}:
         migrated["island_idle_style"] = "compact"
+    if migrated.get("island_tab_icons") not in {"icons", "labels"}:
+        migrated["island_tab_icons"] = "icons"
     if migrated.get("island_style") != "float":
         migrated["island_style"] = "float"
     horizontal = migrated.get("island_horizontal_offset_dp")

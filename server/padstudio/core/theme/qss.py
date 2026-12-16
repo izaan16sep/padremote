@@ -1,6 +1,12 @@
 from __future__ import annotations
 
-from ...ui.metrics import PILL_DOT_SIZE, PILL_HEIGHT
+from ...ui.metrics import (
+    ISLAND_HIT,
+    ISLAND_ICON_CHIP_PADDING,
+    ISLAND_ICON_CHIP_FOCUS_BORDER,
+    PILL_DOT_SIZE,
+    PILL_HEIGHT,
+)
 
 
 def build_qss(theme, scale: float = 1.0) -> str:
@@ -107,6 +113,30 @@ def build_qss(theme, scale: float = 1.0) -> str:
         "}",
         "QPushButton[role=\"segment\"]:hover {",
         f'  background: {colors["raised"]};',
+        "}",
+        "QPushButton[role=\"icon-chip\"] {",
+        f'  background: {colors["raised"]};',
+        f'  color: {colors["muted"]};',
+        f'  border: 1px solid {colors["line"]};',
+        f'  border-radius: {ISLAND_HIT // 2}px;',
+        f'  min-width: {ISLAND_HIT}px;',
+        f'  min-height: {ISLAND_HIT}px;',
+        f'  max-height: {ISLAND_HIT}px;',
+        f'  padding: 0 {ISLAND_ICON_CHIP_PADDING}px;',
+        "}",
+        "QPushButton[role=\"icon-chip\"]:hover {",
+        f'  background: {colors["surface"]};',
+        "}",
+        "QPushButton[role=\"icon-chip\"]:checked {",
+        f'  background: {colors["accent"]};',
+        f'  color: {colors["on_accent"]};',
+        f'  border: 1px solid {colors["accent"]};',
+        "}",
+        "QPushButton[role=\"icon-chip\"]:focus {",
+        f'  border: {ISLAND_ICON_CHIP_FOCUS_BORDER}px solid {colors["accent"]};',
+        "}",
+        "QPushButton[role=\"icon-chip\"]:focus:checked {",
+        f'  border: {ISLAND_ICON_CHIP_FOCUS_BORDER}px solid {colors["on_accent"]};',
         "}",
         "QPushButton[role=\"style-tile\"] {",
         f'  background: {colors["surface"]};',

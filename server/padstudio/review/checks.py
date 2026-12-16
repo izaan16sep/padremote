@@ -227,10 +227,15 @@ def focus_ring_and_tab_order(
                 unfocused = control.grab().toImage()
                 control.setFocus(Qt.FocusReason.TabFocusReason)
                 app.processEvents()
+                if not control.hasFocus():
+                    target_window.activateWindow()
+                    target_window.raise_()
+                    control.setFocus(Qt.FocusReason.TabFocusReason)
+                    app.processEvents()
                 focused = control.grab().toImage()
                 ring_color = (
                     control.palette().color(QPalette.ColorRole.HighlightedText)
-                    if control.property("role") == "segment"
+                    if control.property("role") in {"segment", "icon-chip"}
                     and control.isChecked()
                     else accent
                 )
@@ -248,6 +253,10 @@ def focus_ring_and_tab_order(
                 and original_focus.isEnabled()
             ):
                 original_focus.setFocus(Qt.FocusReason.OtherFocusReason)
+            else:
+                current_focus = app.focusWidget()
+                if current_focus is not None:
+                    current_focus.clearFocus()
             if (
                 original_active_window is not None
                 and original_active_window.isVisible()
