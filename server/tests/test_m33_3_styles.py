@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,6 +17,10 @@ from padstudio.core.settings import DEFAULTS, SettingsStore, migrate_settings
 from padstudio.core.theme.library import LookLibrary
 from padstudio.ui.theme_manager import ThemeManager
 from padstudio.ui.island.bars import NativeVolumeSource, VolumeSample
+from padstudio.winapi.audio_volume import (
+    AudioVolumeWatcher,
+    normalize_volume_notification,
+)
 from padstudio.ui.island.geometry import island_size
 from padstudio.ui.island.state import (
     IslandState,
@@ -43,6 +49,52 @@ class _FakeVolumeSource:
     def read(self):
         self.reads += 1
         return self.sample
+
+
+class _ListenerVolumeSource(_FakeVolumeSource):
+    def __init__(self, volume: int = 62, muted: bool = False) -> None:
+        super().__init__(volume, muted)
+        self.listener = None
+        self.started = 0
+        self.stopped = 0
+
+    def start_listener(self, on_change) -> bool:
+        self.started += 1
+        self.listener = on_change
+        return True
+
+    def stop_listener(self) -> None:
+        self.stopped += 1
+        self.listener = None
+
+
+class _FakeEndpoint:
+    def __init__(self, fail_register: bool = False) -> None:
+        self.callback = None
+        self.registered = 0
+        self.unregistered = 0
+        self.fail_register = fail_register
+
+    def RegisterControlChangeNotify(self, callback) -> None:
+        if self.fail_register:
+            raise OSError("no audio endpoint")
+        self.callback = callback
+        self.registered += 1
+
+    def UnregisterControlChangeNotify(self, callback) -> None:
+        self.unregistered += 1
+        self.callback = None
+
+
+class _FakeEndpointCallback:
+    def __init__(self, handler) -> None:
+        self.handler = handler
+
+    def on_notify(
+        self, new_volume, new_mute, event_context=None, channels=2,
+        channel_volumes=(),
+    ) -> None:
+        self.handler(new_volume, new_mute)
 
 
 class _FakeSettings:
@@ -546,6 +598,146 @@ class M333BarTests(unittest.TestCase):
             lambda: read_brightness(ok, platform="win32"),
         ))
         self.assertFalse(brightness_available(lambda: None))
+
+    def test_volume_listener_event_shows_bar_immediately(self):
+        source = _ListenerVolumeSource(62, False)
+        window = self._window(source)
+        self.assertEqual(source.started, 1)
+        self.assertIsNotNone(source.listener)
+        # Core Audio raises the callback on its own thread; the window must
+        # marshal it to the UI thread rather than touching widgets there.
+        emitter = threading.Thread(
+            target=lambda: source.listener(57, True), daemon=True,
+        )
+        emitter.start()
+        emitter.join(2.0)
+        self.assertFalse(emitter.is_alive())
+        self.assertIs(window.machine.state, IslandState.COMPACT)
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            if (
+                window.machine.state is IslandState.PEEK
+                and window.machine.bar_value == 57
+            ):
+                break
+            time.sleep(0.01)
+        self.assertIs(window.machine.state, IslandState.PEEK)
+        self.assertEqual(window.machine.peek_kind, "bar")
+        self.assertEqual(window.machine.bar_kind, "volume")
+        self.assertEqual(window.machine.bar_value, 57)
+        self.assertTrue(window.machine.bar_muted)
+        # A repeated callback at the same value does not restart the bar.
+        self.now += 1.0
+        source.listener(57, True)
+        window.controller._advance()
+        self.assertIs(window.machine.state, IslandState.PEEK)
+        self.app.processEvents()
+        self.now += 0.6
+        window.controller._advance()
+        self.assertIs(window.machine.state, IslandState.COMPACT)
+        window.close()
+        self.assertEqual(source.stopped, 1)
+
+
+class M333VolumeWatcherTests(unittest.TestCase):
+    def _watcher(self, endpoint, events):
+        return AudioVolumeWatcher(
+            lambda volume, muted: events.append((volume, muted)),
+            endpoint_factory=lambda: endpoint,
+            callback_factory=lambda handler: _FakeEndpointCallback(handler),
+            com_setup=lambda: None,
+            platform="win32",
+        )
+
+    def test_volume_watcher_registers_notifies_and_unregisters(self):
+        endpoint = _FakeEndpoint()
+        events = []
+        watcher = self._watcher(endpoint, events)
+        self.assertTrue(watcher.start())
+        self.assertTrue(watcher.wait_ready(2.0))
+        self.assertEqual(endpoint.registered, 1)
+        self.assertIsNotNone(endpoint.callback)
+        endpoint.callback.on_notify(0.62, 1)
+        self.assertEqual(events, [(62, True)])
+        endpoint.callback.on_notify(0.0, 0)
+        endpoint.callback.on_notify(1.0, 1)
+        self.assertEqual(events[-2:], [(0, False), (100, True)])
+        watcher.stop()
+        self.assertEqual(endpoint.unregistered, 1)
+        self.assertIsNone(endpoint.callback)
+        watcher.stop()
+        self.assertEqual(endpoint.unregistered, 1)
+
+    def test_volume_notification_normalisation_and_failures_are_silent(self):
+        self.assertIsNone(normalize_volume_notification(True, False))
+        self.assertIsNone(normalize_volume_notification("0.5", False))
+        self.assertIsNone(normalize_volume_notification(float("nan"), False))
+        self.assertEqual(normalize_volume_notification(-1.0, 1), (0, True))
+        self.assertEqual(normalize_volume_notification(2.0, 0), (100, False))
+        events = []
+        watcher = self._watcher(_FakeEndpoint(), events)
+        watcher._notify(0.626, 0)
+        watcher._notify(True, True)
+        self.assertEqual(events, [(63, False)])
+        endpoint = _FakeEndpoint(fail_register=True)
+        failing = self._watcher(endpoint, events)
+        self.assertTrue(failing.start())
+        self.assertFalse(failing.wait_ready(2.0))
+        failing.stop()
+        missing = AudioVolumeWatcher(
+            lambda *_args: None,
+            endpoint_factory=lambda: (_ for _ in ()).throw(OSError("boom")),
+            com_setup=lambda: None,
+            platform="win32",
+        )
+        self.assertTrue(missing.start())
+        self.assertFalse(missing.wait_ready(2.0))
+        missing.stop()
+        offline = AudioVolumeWatcher(
+            lambda *_args: None, platform="linux",
+        )
+        self.assertTrue(offline.start())
+        self.assertFalse(offline.wait_ready(2.0))
+        offline.stop()
+
+    def test_native_volume_source_binds_and_stops_event_listener(self):
+        created = []
+
+        class FakeWatcher:
+            def __init__(self, handler):
+                self.handler = handler
+                self.started = False
+                self.stopped = False
+                self.waited = []
+                created.append(self)
+
+            def start(self):
+                self.started = True
+                return True
+
+            def wait_ready(self, timeout=2.0):
+                self.waited.append(timeout)
+                return True
+
+            def stop(self):
+                self.stopped = True
+
+        source = NativeVolumeSource(
+            _FakeBackend(), watcher_factory=FakeWatcher,
+        )
+        received = []
+        self.assertTrue(source.start_listener(
+            lambda volume, muted: received.append((volume, muted)),
+        ))
+        self.assertEqual(len(created), 1)
+        self.assertTrue(created[0].started)
+        self.assertEqual(created[0].waited, [2.0])
+        created[0].handler(58, True)
+        self.assertEqual(received, [(58, True)])
+        source.stop_listener()
+        self.assertTrue(created[0].stopped)
+        self.assertIsNone(source._listener)
 
 
 class M333PickerTests(unittest.TestCase):

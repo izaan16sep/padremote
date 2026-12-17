@@ -82,6 +82,21 @@ class Hub(QObject):
                 self._pending.append(kind)
             self.worker.request({"t": kind})
 
+    def accept_volume_event(self, volume: int, muted: bool) -> None:
+        """Apply an event-driven Core Audio sample on the UI thread."""
+        sample = parse_volume({"volume": volume, "muted": bool(muted)})
+        self._apply_volume(sample)
+
+    def _apply_volume(self, sample: tuple[int, bool] | None) -> None:
+        self.volume = sample
+        if sample is None:
+            self._last_volume = None
+            return
+        previous = self._last_volume
+        self._last_volume = sample
+        if previous is not None and sample != previous:
+            self.volume_changed.emit(sample[0], sample[1])
+
     def _handle(self, response: object) -> None:
         if not isinstance(response, dict):
             return
@@ -102,15 +117,7 @@ class Hub(QObject):
             return
         if kind == "volume":
             value = response.get("value") if response.get("ok") else None
-            sample = parse_volume(value)
-            self.volume = sample
-            if sample is None:
-                self._last_volume = None
-            else:
-                previous = self._last_volume
-                self._last_volume = sample
-                if previous is not None and sample != previous:
-                    self.volume_changed.emit(sample[0], sample[1])
+            self._apply_volume(parse_volume(value))
             return
         if kind == "status":
             now = time.monotonic()

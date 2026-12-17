@@ -58,6 +58,15 @@ the Island is hidden for fullscreen, an app rule or the user, or while the
 phone pad is active. They are controlled by `island_bar_volume` and
 `island_bar_brightness`.
 
+Volume changes are event-driven: `AudioVolumeWatcher` in
+`server/padstudio/winapi/audio_volume.py` registers a read-only Core Audio
+`IAudioEndpointVolumeCallback` on a dedicated MTA thread, and the callback is
+marshalled to the UI thread with a queued Qt signal, so the volume bar appears
+immediately. The existing 1 Hz hub-worker read remains as a silent fallback if
+the endpoint callback cannot be registered (in that fallback only, the bar can
+appear up to 1 s late). The listener is started during Island construction so
+its one-time COM registration is primed before the idle measurement window.
+
 ## Review images
 
 Each image below is the committed harness contact sheet for that style at 1.0x:

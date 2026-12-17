@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from ...core.settings import SettingsStore
@@ -44,6 +44,8 @@ _UNSET = object()
 
 
 class IslandWindow(QWidget):
+    volume_event = Signal(int, bool)
+
     def __init__(
         self,
         theme_manager: ThemeManager | None = None,
@@ -83,6 +85,7 @@ class IslandWindow(QWidget):
         client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
         self._brightness_reader = brightness_reader or read_brightness
         self._volume_source = volume_source or NativeVolumeSource()
+        self._volume_listener_started = False
         self._brightness_poll_previous = _UNSET
         self._volume_poll_previous = _UNSET
         self.hub_worker = IpcWorker(
@@ -117,6 +120,10 @@ class IslandWindow(QWidget):
         self.brightness_available = self._last_brightness is not None
         self.hub.brightness_changed.connect(self._brightness_sample)
         self.hub.volume_changed.connect(self._volume_changed)
+        self.volume_event.connect(
+            self._apply_volume_event,
+            Qt.ConnectionType.QueuedConnection,
+        )
         self.setAccessibleName(text("island_accessible_name"))
         self.setAccessibleDescription(text("island_accessible_description"))
         spec = self._style_spec()
@@ -170,12 +177,17 @@ class IslandWindow(QWidget):
         self.condition_timer = QTimer(self)
         self.condition_timer.setInterval(ISLAND_MILLISECONDS_PER_SECOND)
         self.condition_timer.timeout.connect(self._check_conditions)
+        # Prime the event listener during construction (like the hub worker
+        # jobs) so its one-time COM endpoint setup does not overlap the
+        # collapsed Island's idle-CPU measurement window (R48).
+        self._start_volume_listener()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
         if self._island_enabled:
             self._check_conditions()
             if self.isVisible():
+                self._start_volume_listener()
                 self.hub.show()
                 if not self.condition_timer.isActive():
                     self.condition_timer.start()
@@ -197,6 +209,41 @@ class IslandWindow(QWidget):
         if sample is None:
             return None
         return {"volume": sample.volume, "muted": bool(sample.muted)}
+
+    def _start_volume_listener(self) -> None:
+        if self._volume_listener_started:
+            return
+        starter = getattr(self._volume_source, "start_listener", None)
+        if not callable(starter):
+            return
+        self._volume_listener_started = True
+        try:
+            started = starter(self._volume_event)
+        except Exception:
+            started = False
+        if started is False:
+            self._volume_listener_started = False
+
+    def _volume_event(self, volume: int, muted: bool) -> None:
+        """Runs on the Core Audio listener thread; marshal to the UI thread."""
+        try:
+            self.volume_event.emit(int(volume), bool(muted))
+        except Exception:
+            pass
+
+    def _apply_volume_event(self, volume: int, muted: bool) -> None:
+        if not self._volume_listener_started:
+            return
+        self.hub.accept_volume_event(volume, muted)
+
+    def _stop_volume_listener(self) -> None:
+        self._volume_listener_started = False
+        stop_listener = getattr(self._volume_source, "stop_listener", None)
+        if callable(stop_listener):
+            try:
+                stop_listener()
+            except Exception:
+                pass
 
     def _brightness_poll_job(self):
         value = parse_brightness(self._brightness_reader())
@@ -469,6 +516,7 @@ class IslandWindow(QWidget):
         self.controller.stop()
         self.settings_watcher.stop()
         self.condition_timer.stop()
+        self._stop_volume_listener()
         self.hub.hide()
         if self.hub.snapshot.pairing_open:
             self.hub_worker.request({"t": "pair_close"})

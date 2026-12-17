@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from threading import Lock
+
+from ...winapi.audio_volume import AudioVolumeWatcher
 
 
 @dataclass(frozen=True)
@@ -12,14 +15,17 @@ class VolumeSample:
 class NativeVolumeSource:
     """Read-only adapter around the existing native Windows audio backend.
 
-    ``padserver.media.WindowsMediaBackend`` exposes the endpoint volume and
-    mute state but no change callback, so the hub polls this adapter once a
-    second (R48). The hub executes it on its worker thread, never the UI
-    thread, and nothing here changes media or endpoint state.
+    ``padserver.media`` still has no change callback in the backend API, so
+    this adapter polls it once a second as the fallback and can additionally
+    subscribe to Core Audio endpoint notifications through
+    :class:`AudioVolumeWatcher` for an immediate volume bar.
     """
 
-    def __init__(self, backend=None) -> None:
+    def __init__(self, backend=None, *, watcher_factory=None) -> None:
         self._backend = backend
+        self._watcher_factory = watcher_factory
+        self._listener = None
+        self._listener_lock = Lock()
 
     def _get_backend(self):
         if self._backend is None:
@@ -54,3 +60,34 @@ class NativeVolumeSource:
             volume=max(0, min(100, int(round(volume)))),
             muted=muted,
         )
+
+    def start_listener(self, on_change) -> bool:
+        """Start event-driven notifications; idempotent across construction/show."""
+        with self._listener_lock:
+            if self._listener is not None:
+                return True
+            factory = self._watcher_factory or AudioVolumeWatcher
+            try:
+                watcher = factory(on_change)
+                started = bool(watcher.start())
+            except Exception:
+                return False
+            if started:
+                wait_ready = getattr(watcher, "wait_ready", None)
+                if callable(wait_ready):
+                    try:
+                        wait_ready(2.0)
+                    except Exception:
+                        pass
+                self._listener = watcher
+            return started
+
+    def stop_listener(self) -> None:
+        with self._listener_lock:
+            watcher = self._listener
+            self._listener = None
+        if watcher is not None:
+            try:
+                watcher.stop()
+            except Exception:
+                pass
