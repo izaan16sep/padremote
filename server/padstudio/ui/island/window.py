@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -17,23 +18,29 @@ from ...ui.metrics import (
     ISLAND_HORIZONTAL_OFFSET_DP,
     ISLAND_PERCENT_SCALE,
 )
-from ...ui.services.hub import Hub
-from ...ui.services.ipc_worker import IpcWorker
+from ...ui.services.hub import Hub, parse_brightness
+from ...ui.services.ipc_worker import IpcWorker, NO_CHANGE
 from ...ui.strings import text
 from ...ui.theme_manager import ThemeManager
 from ...winapi.animations import show_animations_enabled
+from ...winapi.brightness import read_brightness
 from ...winapi.fullscreen import is_fullscreen
 from ...winapi.windowstyle import apply_island_window_style
 from padserver import config as server_config
 
+from .bars import NativeVolumeSource
 from .controller import IslandController
 from .geometry import island_size
 from .launcher import LaunchWorker
 from .modules import NowModule, PhoneModule, SystemModule
 from .settings_watcher import SettingsWatcher
 from .state import IslandState, IslandStateMachine
+from .styles import style_for, style_radius
 from .surface import IslandSurface
 from .view import IslandView
+
+
+_UNSET = object()
 
 
 class IslandWindow(QWidget):
@@ -43,6 +50,10 @@ class IslandWindow(QWidget):
         settings: SettingsStore | None = None,
         style_applier: Callable[[QWidget], bool] | None = None,
         parent=None,
+        *,
+        volume_source=None,
+        brightness_reader: Callable[[], int | None] | None = None,
+        clock: Callable[[], float] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -57,6 +68,7 @@ class IslandWindow(QWidget):
             close_delay_ms=self.settings.get("island_close_delay_ms"),
         )
         self.surface = IslandSurface(self.theme_manager, self)
+        self.surface.set_style(self._style_spec().id)
         self.surface.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, False,
         )
@@ -69,9 +81,20 @@ class IslandWindow(QWidget):
         surface_layout.setSpacing(0)
 
         client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
-        self.hub_worker = IpcWorker(client)
+        self._brightness_reader = brightness_reader or read_brightness
+        self._volume_source = volume_source or NativeVolumeSource()
+        self._brightness_poll_previous = _UNSET
+        self._volume_poll_previous = _UNSET
+        self.hub_worker = IpcWorker(
+            client,
+            jobs={
+                "brightness": self._brightness_poll_job,
+                "volume": self._volume_poll_job,
+            },
+        )
+        primed = self.hub_worker.prime(("brightness", "volume"))
         self.action_worker = IpcWorker(client)
-        self.hub = Hub(self.hub_worker)
+        self.hub = Hub(self.hub_worker, initial_volume=primed.get("volume"))
         self.phone_module = PhoneModule()
         self.now_module = NowModule(self.action_worker)
         self.system_module = SystemModule()
@@ -88,11 +111,19 @@ class IslandWindow(QWidget):
         self.phone_module.open_phone_page.connect(self._open_phone_page)
         self.launch_worker.failed.connect(self._show_launch_error)
         self.hub.snapshot_changed.connect(self._update_snapshot)
+        self._last_brightness: int | None = parse_brightness(
+            primed.get("brightness")
+        )
+        self.brightness_available = self._last_brightness is not None
+        self.hub.brightness_changed.connect(self._brightness_sample)
+        self.hub.volume_changed.connect(self._volume_changed)
         self.setAccessibleName(text("island_accessible_name"))
         self.setAccessibleDescription(text("island_accessible_description"))
+        spec = self._style_spec()
         size = island_size(
             self.machine.state,
             scale=self.settings.get("island_scale"),
+            style_id=spec.id,
         )
         self.resize(size.width, size.height)
         window_layout.activate()
@@ -112,14 +143,21 @@ class IslandWindow(QWidget):
                 if reduce_motion == "system"
                 else True
             ),
+            now=clock or time.monotonic,
         )
         self._last_snapshot = self.hub.snapshot
-        self.theme_manager.theme_changed.connect(self.controller.refresh)
+        self.theme_manager.theme_changed.connect(self._theme_changed)
+        self.view.set_style(spec.id)
         self.view.set_state(
             self.machine.state,
             active_module=self.machine.active_module,
             peek_module=self.machine.peek_module,
             enabled_modules=self.machine.modules,
+            peek_kind=self.machine.peek_kind,
+            bar_kind=self.machine.bar_kind,
+            bar_value=self.machine.bar_value,
+            bar_muted=self.machine.bar_muted,
+            style_id=spec.id,
         )
         self.view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
@@ -147,6 +185,79 @@ class IslandWindow(QWidget):
         if not self.machine.fullscreen:
             self.condition_timer.stop()
         super().hideEvent(event)
+
+    def _style_spec(self):
+        return style_for(self.settings.get("island_style"))
+
+    def _theme_changed(self, _theme) -> None:
+        self.controller.refresh()
+
+    def _volume_job(self):
+        sample = self._volume_source.read() if self._volume_source is not None else None
+        if sample is None:
+            return None
+        return {"volume": sample.volume, "muted": bool(sample.muted)}
+
+    def _brightness_poll_job(self):
+        value = parse_brightness(self._brightness_reader())
+        if (
+            self._brightness_poll_previous is not _UNSET
+            and value == self._brightness_poll_previous
+        ):
+            return NO_CHANGE
+        self._brightness_poll_previous = value
+        return value
+
+    def _volume_poll_job(self):
+        value = self._volume_job()
+        if (
+            self._volume_poll_previous is not _UNSET
+            and value == self._volume_poll_previous
+        ):
+            return NO_CHANGE
+        self._volume_poll_previous = value
+        return value
+
+    def _bars_allowed(self) -> bool:
+        return bool(
+            self._island_enabled
+            and self.isVisible()
+            and not self.machine.bar_suppressed
+            and not self.machine.fullscreen
+            and not self.machine.pad_active
+        )
+
+    def _volume_changed(self, value: int, muted: bool) -> None:
+        self._show_bar("volume", value, muted)
+
+    def _brightness_sample(self, value) -> None:
+        if value is None:
+            self.brightness_available = False
+            self._last_brightness = None
+            return
+        self.brightness_available = True
+        previous = self._last_brightness
+        self._last_brightness = int(value)
+        if previous is None or previous == int(value):
+            return
+        if (
+            self.settings.get("island_bar_brightness") is True
+            and self._bars_allowed()
+        ):
+            self._show_bar("brightness", int(value), False)
+
+    def _show_bar(self, kind: str, value: int, muted: bool = False) -> None:
+        if not self._bars_allowed():
+            return
+        if kind == "volume" and self.settings.get("island_bar_volume") is not True:
+            return
+        if kind == "brightness":
+            if (
+                not self.brightness_available
+                or self.settings.get("island_bar_brightness") is not True
+            ):
+                return
+        self.controller.request_bar_peek(kind, value, muted=muted)
 
     def _update_snapshot(self, snapshot) -> None:
         previous = self._last_snapshot
@@ -177,6 +288,7 @@ class IslandWindow(QWidget):
                 if self.settings.get("island_hide_fullscreen") is True
                 else False
             ),
+            hidden_by_rule=False,
         )
 
     def _settings_changed(self, values: object) -> None:
@@ -185,6 +297,8 @@ class IslandWindow(QWidget):
         previous_state = self.machine.state
         previous_scale = self.settings.get("island_scale")
         previous_look = self._look_signature()
+        previous_style = self._style_spec().id
+        previous_shape = self.settings.get("island_shape")
         self.settings.data = dict(values)
         self._island_enabled = self.settings.get("island_enabled") is True
         self.machine.configure(
@@ -212,11 +326,20 @@ class IslandWindow(QWidget):
             reduce_motion,
             show_animations_enabled() if reduce_motion == "system" else True,
         )
+        spec = self._style_spec()
+        if spec.id != previous_style or self.settings.get("island_shape") != previous_shape:
+            self.surface.set_style(spec.id)
+            self.view.set_style(spec.id)
         self.view.set_state(
             self.machine.state,
             active_module=self.machine.active_module,
             peek_module=self.machine.peek_module,
             enabled_modules=self.machine.modules,
+            peek_kind=self.machine.peek_kind,
+            bar_kind=self.machine.bar_kind,
+            bar_value=self.machine.bar_value,
+            bar_muted=self.machine.bar_muted,
+            style_id=spec.id,
         )
         self.view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
@@ -233,7 +356,11 @@ class IslandWindow(QWidget):
                 self.condition_timer.start()
         elif not self.isVisible():
             self.show()
-        if previous_scale != self.settings.get("island_scale"):
+        if (
+            previous_scale != self.settings.get("island_scale")
+            or spec.id != previous_style
+            or self.settings.get("island_shape") != previous_shape
+        ):
             self.controller.refresh()
         elif previous_state is not self.machine.state:
             self.controller.apply_transition(previous_state)
@@ -248,9 +375,18 @@ class IslandWindow(QWidget):
         )
 
     def _corner_radius(self, state: IslandState) -> float:
-        if state in {IslandState.MINIMAL, IslandState.COMPACT}:
-            return min(self.height() / 2, self.width() / 2)
-        return self.theme_manager.theme.shape.island
+        spec = self._style_spec()
+        theme = self.theme_manager.theme
+        return style_radius(
+            spec,
+            state.value,
+            self.width(),
+            self.height(),
+            scale=self.settings.get("island_scale"),
+            theme_island_radius=theme.shape.island,
+            theme_large_radius=theme.shape.large,
+            shape_override=self.settings.get("island_shape") if isinstance(self.settings.get("island_shape"), str) else "auto",
+        )
 
     def _sync_position(self) -> None:
         screen = QApplication.primaryScreen()
@@ -261,6 +397,8 @@ class IslandWindow(QWidget):
         offset_dp = self.settings.get("island_offset_dp")
         if isinstance(offset_dp, bool) or not isinstance(offset_dp, int):
             offset_dp = ISLAND_OFFSET_DP
+        if self._style_spec().joined_edge:
+            offset_dp = 0
         offset = round(
             max(0, offset_dp) * scale / ISLAND_PERCENT_SCALE
         )
@@ -271,10 +409,13 @@ class IslandWindow(QWidget):
         horizontal = round(
             horizontal_offset_dp * scale / ISLAND_PERCENT_SCALE
         )
-        self.move(
-            bounds.center().x() - self.width() // 2 + horizontal,
-            bounds.top() + offset,
+        x = bounds.center().x() - self.width() // 2 + horizontal
+        x = max(bounds.left(), min(x, bounds.right() - self.width() + 1))
+        y = max(
+            bounds.top(),
+            min(bounds.top() + offset, bounds.bottom() - self.height() + 1),
         )
+        self.move(x, y)
 
     def _open_phone_page(self) -> None:
         argv = (

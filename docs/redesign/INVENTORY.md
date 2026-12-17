@@ -71,6 +71,20 @@ The M33.1 page replaces the Part 1 Island settings layout without removing its c
 
 The Appearance card's Tab style control persists `island_tab_icons`. `"icons"` shows icon-only inactive tabs and the icon plus label for the active tab; `"labels"` restores text tabs without icons. Only currently implemented Island modules are shown.
 
+## M33.3 Island styles and notification bars
+
+The Style block lists all ten styles as tiles and persists `island_style` (`notch`, `float`, `twin`, `cards`, `fluent`, `neon`, `paper`, `pastel`, `terminal`, `line`; default and unknown-value fallback `float`). Picking a tile applies the style at once with the shared Undo toast. **Match colours** applies only the selected style's `suggested_look` to `look_id` (it never changes `island_style`). The pre-existing `look_id` and every other persisted setting keep their behavior.
+
+| Control | Persisted setting | Notes |
+| --- | --- | --- |
+| Style tiles (10) | `island_style` | K14 `IslandStyleSpec` table in `ui/island/styles.py`; unknown values fall back to `float` |
+| Match colours | `look_id` | Applies the selected style's suggested look; Undo restores the previous style only when a style changed |
+| Volume bar | `island_bar_volume` | Default `true`; 1.6 s Peek bar on volume/mute changes |
+| Brightness bar | `island_bar_brightness` | Default `true`; 1.6 s Peek bar on brightness changes; absent source shows "Brightness is not available on this display" |
+| Shape override hook | `island_shape` | Default `"auto"`; a future non-auto value overrides only the style shape (M34) |
+
+`settings_version` 3 migration adds `island_style = "float"`, `island_shape = "auto"`, and boolean bar switches defaulting to `true`, coercing malformed values. Notification bars reuse the Peek state, return to the prior state after 1.6 s, extend on repeated changes, and are suppressed for fullscreen, app rule, user hide and `pad_active`. Volume is read from `WindowsMediaBackend(read-only)` once per second because the backend has no change callback; brightness is read from `WmiMonitorBrightness` through COM WMI on the hub worker thread (every 3 s) with a PowerShell fallback. The preview state switcher adds Volume and Brightness, and Play demo cycles Resting, Volume, Brightness and Open. Review evidence: `tests/test_m33_3_styles.py`, `tests/test_ui_smoke.py`, and `docs/redesign/review/M33.3/`.
+
 ## Loopback IPC
 
 `LocalIpc` listens only on `127.0.0.1`, requires its local token, reads one bounded JSON-lines request, and returns a JSON object.

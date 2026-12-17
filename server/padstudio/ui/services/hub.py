@@ -8,13 +8,38 @@ from ...core.island_state import PointerActivity
 from .models import MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot
 
 
+def parse_brightness(value) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return max(0, min(100, round(value)))
+
+
+def parse_volume(value) -> tuple[int, bool] | None:
+    if isinstance(value, dict):
+        volume = value.get("volume")
+        muted = value.get("muted") is True
+    elif isinstance(value, (tuple, list)) and len(value) == 2:
+        volume, muted = value
+        muted = muted is True
+    else:
+        return None
+    if isinstance(volume, bool) or not isinstance(volume, (int, float)):
+        return None
+    return (max(0, min(100, round(volume))), muted)
+
+
 class Hub(QObject):
     snapshot_changed = Signal(object)
+    brightness_changed = Signal(object)
+    volume_changed = Signal(int, bool)
 
-    def __init__(self, worker) -> None:
+    def __init__(self, worker, *, initial_volume=None) -> None:
         super().__init__()
         self.worker = worker
         self.visible = False
+        self.brightness = None
+        self.volume = parse_volume(initial_volume)
+        self._last_volume = self.volume
         self.snapshot = Snapshot(
             PhoneSnapshot(), MediaSnapshot(), SystemSnapshot()
         )
@@ -23,6 +48,7 @@ class Hub(QObject):
         self.timer.timeout.connect(self._poll)
         self.worker.result.connect(self._handle)
         self._pending: list[str] = []
+        self._poll_ticks = 0
 
     def show(self) -> None:
         if self.visible:
@@ -38,18 +64,54 @@ class Hub(QObject):
     def _poll(self) -> None:
         if not self.visible or self._pending:
             return
-        for kind in ("status", "now", "widgets"):
-            self._pending.append(kind)
+        self._poll_ticks += 1
+        kinds = ["status", "now", "widgets"]
+        has_job = getattr(self.worker, "has_job", lambda _kind: False)
+        # Brightness needs a WMI query per sample; every 3 s keeps the
+        # collapsed Island well under the R48 idle CPU target on Windows.
+        if (
+            has_job("brightness")
+            and self._poll_ticks > 1
+            and (self._poll_ticks - 1) % 3 == 0
+        ):
+            kinds.append("brightness")
+        if has_job("volume"):
+            kinds.append("volume")
+        for kind in kinds:
+            if kind not in ("brightness", "volume"):
+                self._pending.append(kind)
             self.worker.request({"t": kind})
 
     def _handle(self, response: object) -> None:
         if not isinstance(response, dict):
             return
-        kind = self._pending.pop(0) if self._pending else ""
+        response_kind = response.get("t")
+        if response_kind in ("brightness", "volume"):
+            kind = response_kind
+        else:
+            kind = self._pending.pop(0) if self._pending else ""
         phone = self.snapshot.phone
         media = self.snapshot.media
         system = self.snapshot.system
         pad_active = self.snapshot.pad_active
+        if kind == "brightness":
+            value = response.get("value") if response.get("ok") else None
+            value = parse_brightness(value)
+            self.brightness = value
+            self.brightness_changed.emit(value)
+            return
+        if kind == "volume":
+            value = response.get("value") if response.get("ok") else None
+            sample = parse_volume(value)
+            self.volume = sample
+            if sample is None:
+                self._last_volume = None
+            else:
+                previous = self._last_volume
+                self._last_volume = sample
+                if previous is not None and sample != previous:
+                    self.volume_changed.emit(sample[0], sample[1])
+            return
         if kind == "status":
             now = time.monotonic()
             self.pointer_activity.observe(response.get("move_packets"), now)

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 from ...core.theme.model import Theme
 from ..island.modules import NowModule, PhoneModule, SystemModule
 from ..island.state import IslandState
+from ..island.styles import STYLES, style_for, style_radius
 from ..island.surface import IslandSurface
 from ..island.view import IslandView
 from ..services.models import (
@@ -127,7 +128,9 @@ class _IslandPreviewStage(QFrame):
         self.setFixedHeight(176)
         self.mode = "resting"
         self.active_module = "now"
+        self.demo_volume = 62
         self.demo_brightness = 80
+        self.brightness_available = True
         self._page_visible = False
 
         self.phone_module = PhoneModule(self)
@@ -152,18 +155,24 @@ class _IslandPreviewStage(QFrame):
         controls_layout = QHBoxLayout(controls)
         controls_layout.setContentsMargins(0, 0, 0, 0)
         controls_layout.setSpacing(8)
+        self._mode_order = ("resting", "volume", "brightness", "open")
         self.state_control = SegmentedControl(
-            [text("island_preview_resting"), text("island_preview_open")],
+            [
+                text("island_preview_resting"),
+                text("island_preview_volume"),
+                text("island_preview_brightness"),
+                text("island_preview_open"),
+            ],
             controls,
         )
         self.state_control.setAccessibleName("Island preview state")
         self.state_control.buttons[0].setChecked(True)
-        self.state_control.buttons[0].clicked.connect(
-            lambda: self.set_mode("resting")
-        )
-        self.state_control.buttons[1].clicked.connect(
-            lambda: self.set_mode("open")
-        )
+        for button, mode in zip(
+            self.state_control.buttons, self._mode_order,
+        ):
+            button.clicked.connect(
+                lambda _checked=False, target=mode: self.set_mode(target)
+            )
         controls_layout.addWidget(self.state_control)
         controls_layout.addStretch(1)
         self.play_button = QPushButton(text("island_preview_play"))
@@ -171,9 +180,17 @@ class _IslandPreviewStage(QFrame):
         self.play_button.clicked.connect(self._toggle_demo)
         controls_layout.addWidget(self.play_button)
 
+        self.brightness_label = QLabel(text("island_brightness_unavailable"))
+        self.brightness_label.setAccessibleName(
+            text("island_brightness_unavailable")
+        )
+        self.brightness_label.setProperty("role", "muted")
+        self.brightness_label.setVisible(False)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 0, 12, 10)
         layout.addStretch(1)
+        layout.addWidget(self.brightness_label)
         layout.addWidget(controls)
 
         self.demo_timer = QTimer(self)
@@ -207,11 +224,17 @@ class _IslandPreviewStage(QFrame):
         self._fade_animation = animation
         animation.start()
 
+    def set_brightness_available(self, available: bool) -> None:
+        self.brightness_available = bool(available)
+        self.brightness_label.setVisible(not self.brightness_available)
+        self.update()
+
     def set_mode(self, mode: str) -> None:
-        if mode not in {"resting", "open"}:
+        if mode not in self._mode_order:
             raise ValueError(f"Unknown Island preview mode: {mode}")
         self.mode = mode
-        button = self.state_control.buttons[0 if mode == "resting" else 1]
+        index = self._mode_order.index(mode)
+        button = self.state_control.buttons[index]
         if not button.isChecked():
             button.setChecked(True)
         self._sync_state()
@@ -270,33 +293,58 @@ class _IslandPreviewStage(QFrame):
         enabled = enabled or ("phone",)
         if self.active_module not in enabled:
             self.active_module = enabled[0]
+        spec = style_for(self.settings.get("island_style"))
         self.last_synced_settings = {
             "island_scale": scale,
             "island_horizontal_offset_dp": horizontal,
             "island_idle_style": self.settings.get("island_idle_style"),
             "island_modules": enabled,
             "island_tab_icons": self.settings.get("island_tab_icons"),
+            "island_style": spec.id,
             "preview_mode": self.mode,
             "active_module": self.active_module,
         }
+        self.island_surface.set_style(spec.id)
         self.island_view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
         )
-        state = (
-            IslandState.EXPANDED if self.mode == "open"
-            else IslandState.MINIMAL
-            if self.settings.get("island_idle_style") == "minimal"
-            else IslandState.COMPACT
-        )
+        if self.mode == "open":
+            state = IslandState.EXPANDED
+            peek_kind = None
+            bar_kind = None
+            bar_value = 0
+        elif self.mode in {"volume", "brightness"}:
+            state = IslandState.PEEK
+            peek_kind = "bar"
+            bar_kind = self.mode
+            bar_value = (
+                self.demo_brightness if bar_kind == "brightness"
+                else self.demo_volume
+            )
+        else:
+            peek_kind = None
+            bar_kind = None
+            bar_value = 0
+            state = (
+                IslandState.MINIMAL
+                if self.settings.get("island_idle_style") == "minimal"
+                else IslandState.COMPACT
+            )
         self.island_view.set_state(
             state,
             active_module=self.active_module,
             peek_module=None,
             enabled_modules=enabled,
+            peek_kind=peek_kind,
+            bar_kind=bar_kind,
+            bar_value=bar_value,
+            bar_muted=False,
+            style_id=spec.id,
         )
         from ..island.geometry import island_size
         size = island_size(
             state, scale=scale, module=self.active_module,
+            style_id=spec.id, peek_kind=peek_kind,
         )
         available_height = max(40, self.height() - 54)
         display_scale = min(
@@ -314,11 +362,19 @@ class _IslandPreviewStage(QFrame):
         left = max(8, min(self.width() - width - 8, center - width // 2 + offset))
         top = 14
         self.island_surface.move(left, top)
-        self.island_surface.set_corner_radius(
-            min(height / 2, width / 2)
-            if state in {IslandState.MINIMAL, IslandState.COMPACT}
-            else self.theme_manager.theme.shape.island
-        )
+        shape_override = self.settings.get("island_shape")
+        if not isinstance(shape_override, str):
+            shape_override = "auto"
+        self.island_surface.set_corner_radius(style_radius(
+            spec,
+            state.value,
+            width,
+            height,
+            scale=scale,
+            theme_island_radius=self.theme_manager.theme.shape.island,
+            theme_large_radius=self.theme_manager.theme.shape.large,
+            shape_override=shape_override,
+        ))
         self.island_surface.raise_()
         self.island_view.update()
 
@@ -336,17 +392,19 @@ class _IslandPreviewStage(QFrame):
             self.demo_timer.stop()
 
     def _advance_demo(self) -> None:
-        self.set_mode("open" if self.mode == "resting" else "resting")
+        index = self._mode_order.index(self.mode)
+        self.set_mode(self._mode_order[(index + 1) % len(self._mode_order)])
 
 
 class _StyleTile(QPushButton):
     def __init__(
         self, name: str, description: str, theme_manager, selected: bool,
-        parent=None,
+        parent=None, *, style_id: str | None = None,
     ) -> None:
         super().__init__(parent)
         self.name = name
         self.description = description
+        self.style_id = style_for(style_id).id if style_id is not None else "float"
         self.setCheckable(True)
         self.setChecked(selected)
         self.setProperty("role", "style-tile")
@@ -363,7 +421,7 @@ class _StyleTile(QPushButton):
         layout.setContentsMargins(10, 8, 10, 10)
         layout.setSpacing(6)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.mini_stage = MiniIslandStage(theme_manager, self)
+        self.mini_stage = MiniIslandStage(theme_manager, self.style_id, self)
         layout.addWidget(self.mini_stage)
         title_row = QWidget(self)
         title_layout = QHBoxLayout(title_row)
@@ -531,7 +589,8 @@ class _ModuleCard(QFrame):
 
 class IslandPage(Page):
     def __init__(
-        self, settings, theme_manager, navigate=None, parent=None,
+        self, settings, theme_manager, navigate=None, parent=None, *,
+        brightness_reader=None,
     ) -> None:
         super().__init__("island", parent)
         self.settings = settings
@@ -581,17 +640,50 @@ class IslandPage(Page):
         self.style_grid.setVerticalSpacing(12)
         self.style_group = QButtonGroup(self)
         self.style_group.setExclusive(True)
-        self.float_tile = _StyleTile(
-            text("island_style_float"),
-            text("island_style_float_description"),
-            theme_manager,
-            True,
-            self.style_grid_widget,
-        )
-        self.float_tile.clicked.connect(self._select_float)
-        self.style_group.addButton(self.float_tile)
-        self.style_grid.addWidget(self.float_tile, 0, 0)
+        current_style = style_for(self.settings.get("island_style")).id
+        self.style_tiles: dict[str, _StyleTile] = {}
+        self.style_buttons: list[_StyleTile] = []
+        for spec in STYLES:
+            tile = _StyleTile(
+                text(spec.name_key),
+                text(spec.summary_key),
+                theme_manager,
+                spec.id == current_style,
+                self.style_grid_widget,
+                style_id=spec.id,
+            )
+            tile.clicked.connect(
+                lambda checked=False, selected=spec.id:
+                self._select_style(selected)
+            )
+            tile.toggled.connect(
+                lambda checked, selected=spec.id:
+                self._style_tile_toggled(selected, checked)
+            )
+            self.style_group.addButton(tile)
+            self.style_tiles[spec.id] = tile
+            self.style_buttons.append(tile)
+        self.float_tile = self.style_tiles["float"]
         self.style_section.add_content(self.style_grid_widget)
+        self.match_colours_row = QWidget(self.style_section)
+        match_layout = QHBoxLayout(self.match_colours_row)
+        match_layout.setContentsMargins(16, 0, 16, 10)
+        match_layout.setSpacing(8)
+        self.selected_style_label = QLabel("", self.match_colours_row)
+        self.selected_style_label.setProperty("role", "muted")
+        match_layout.addWidget(self.selected_style_label, 1)
+        self.match_colours_button = QPushButton(
+            text("island_match_colours"), self.match_colours_row,
+        )
+        self.match_colours_button.setAccessibleName(
+            text("island_match_colours")
+        )
+        self.match_colours_button.setToolTip(
+            text("island_match_colours_description")
+        )
+        self.match_colours_button.clicked.connect(self._match_colours)
+        match_layout.addWidget(self.match_colours_button)
+        self.style_section.add_content(self.match_colours_row)
         content_layout.addWidget(self.style_section)
 
         self.appearance = _SectionCard(
@@ -683,6 +775,20 @@ class IslandPage(Page):
             "island_hide_fullscreen",
         )
         self.behaviour.add_row(self.hide_fullscreen_row)
+        self.volume_bar_row = self._toggle_row(
+            "island_bar_volume",
+            "island_bar_volume_description",
+            "island_bar_volume",
+        )
+        self.volume_bar_toggle = self.volume_bar_row.toggle
+        self.behaviour.add_row(self.volume_bar_row)
+        self.brightness_bar_row = self._toggle_row(
+            "island_bar_brightness",
+            "island_bar_brightness_description",
+            "island_bar_brightness",
+        )
+        self.brightness_bar_toggle = self.brightness_bar_row.toggle
+        self.behaviour.add_row(self.brightness_bar_row)
         content_layout.addWidget(self.behaviour)
 
         self.modules_section = _SectionCard(
@@ -739,6 +845,13 @@ class IslandPage(Page):
         self._sync_theme(self.theme_manager.theme)
         self._sync_values()
         self._layout_style_tiles()
+        self._sync_style_selection()
+        if brightness_reader is not None:
+            try:
+                available = brightness_reader() is not None
+            except Exception:
+                available = False
+            self.set_brightness_available(available)
         self._schedule_visual_tab_order()
 
     @property
@@ -795,10 +908,17 @@ class IslandPage(Page):
             return
         width = max(1, self.style_grid_widget.width() - 32)
         columns = max(2, min(5, (width + 12) // (168 + 12)))
-        self.style_grid.removeWidget(self.float_tile)
-        self.style_grid.addWidget(self.float_tile, 0, 0, 1, 1)
+        for tile in self.style_buttons:
+            self.style_grid.removeWidget(tile)
+        for index, tile in enumerate(self.style_buttons):
+            self.style_grid.addWidget(
+                tile, index // columns, index % columns, 1, 1,
+            )
+            tile.show()
         for column in range(5):
-            self.style_grid.setColumnStretch(column, 1 if column < columns else 0)
+            self.style_grid.setColumnStretch(
+                column, 1 if column < columns else 0,
+            )
 
     def _slider_row(
         self, title_key, description_key, setting_key, minimum, maximum,
@@ -912,31 +1032,85 @@ class IslandPage(Page):
             f"border: 1px solid {theme.colors['line']};"
             f"border-radius: {theme.shape.small}px;"
         )
-        self.float_tile.mini_stage.update()
+        for tile in self.style_buttons:
+            tile.mini_stage.update()
+            tile.update()
+        self.preview_stage.update()
 
-    def _select_float(self) -> None:
+    def set_brightness_available(self, available: bool) -> None:
+        self.brightness_available = bool(available)
+        if hasattr(self, "preview_stage"):
+            self.preview_stage.set_brightness_available(available)
+
+    def _selected_style_id(self) -> str:
+        return style_for(self.settings.get("island_style")).id
+
+    def _sync_style_selection(self) -> None:
+        selected = self.settings.get("island_style")
+        valid = isinstance(selected, str) and selected in self.style_tiles
+        self.style_group.setExclusive(False)
+        for style_id, tile in self.style_tiles.items():
+            tile.setChecked(valid and style_id == selected)
+            tile._sync_selected()
+        self.style_group.setExclusive(True)
+        spec = style_for(selected)
+        self.selected_style_label.setText(text(spec.summary_key))
+        self.selected_style_label.setAccessibleName(
+            text(spec.name_key) + ". " + text(spec.summary_key)
+        )
+
+    def _style_tile_toggled(self, style_id: str, checked: bool) -> None:
+        tile = self.style_tiles.get(style_id)
+        if tile is not None:
+            tile._sync_selected(checked)
+
+    def _select_style(self, style_id: str) -> None:
+        spec = style_for(style_id)
         previous_style = self.settings.get("island_style")
-        if previous_style == "float":
+        tile = self.style_tiles[spec.id]
+        if previous_style == spec.id:
+            if not tile.isChecked():
+                self._sync_style_selection()
             return
-        self._save("island_style", "float")
+        self._save("island_style", spec.id)
+        self._sync_style_selection()
         self.preview_stage.crossfade()
         self.toast = Toast(text("island_style_changed"), self, show_undo=True)
         self.toast.undo_requested.connect(
-            lambda: self._undo_float_style(previous_style),
+            lambda: self._undo_style(previous_style),
         )
         self.style_section.layout().addWidget(self.toast)
         self.toast.show()
         QTimer.singleShot(8000, self.toast.hide)
 
-    def _undo_float_style(self, previous_style) -> None:
+    def _select_float(self) -> None:
+        self._select_style("float")
+
+    def _undo_style(self, previous_style) -> None:
         self._save("island_style", previous_style)
-        if previous_style == "float":
-            self.float_tile.setChecked(True)
-        else:
-            self.style_group.setExclusive(False)
-            self.float_tile.setChecked(False)
-            self.style_group.setExclusive(True)
+        self._sync_style_selection()
         self.preview_stage.crossfade()
+
+    def _undo_float_style(self, previous_style) -> None:
+        self._undo_style(previous_style)
+
+    def _match_colours(self) -> None:
+        spec = style_for(self.settings.get("island_style"))
+        from ...core.theme.model import Overrides as _Overrides
+        result = self.theme_manager.apply(spec.suggested_look, _Overrides())
+        if result.rejected:
+            return
+        self.settings.set("look_id", spec.suggested_look)
+        self.settings.set("look_accent", None)
+        self.settings.set("look_material", None)
+        self.settings.set("look_roundness", None)
+        self.settings.save()
+        self._sync_theme(self.theme_manager.theme)
+        self.match_colours_button.setAccessibleDescription(
+            text("island_match_colours_changed").format(
+                name=self.theme_manager.theme.name,
+            )
+        )
 
     def _open_looks(self) -> None:
         if self.navigate is not None:

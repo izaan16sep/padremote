@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 import base64
 import io
@@ -50,6 +51,7 @@ from ..ui.metrics import (
 from ..ui.theme_manager import ThemeManager
 from ..ui.strings import text
 from ..winapi.windowstyle import apply_dark_title_bar
+from ..winapi.brightness import read_brightness
 from padserver.apps import AppCatalog
 from padserver import config as server_config
 from ..winapi import launcher as launcher_api, window_layouts
@@ -434,6 +436,11 @@ class StudioWindow(QMainWindow):
             "island": lambda: IslandPage(
                 self.settings, self.theme_manager,
                 lambda page_id: self.shell.navigate(page_id),
+                brightness_reader=(
+                    None
+                    if os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+                    else read_brightness
+                ),
             ),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
         }

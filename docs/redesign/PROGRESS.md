@@ -2,9 +2,9 @@
 
 ## Status
 
-M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1, M33.2 and M33.3 under the owner-supplied updated Part 2 plan. M33.1 is isolated on `izaanyaqoob57-hub-redesign-m33-1` from `main`. M33.2 is stacked on that branch; PR #12 remains unmerged. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
+M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1, M33.2 and M33.3 under the owner-supplied updated Part 2 plan. M33.1 remains on `izaanyaqoob57-hub-redesign-m33-1` (PR #12 unmerged to main); M33.2 was merged into that stack through PR #13 (merge commit `4d7ea8a`). M33.3 is isolated on `izaanyaqoob57-hub-redesign-m33-3` from that merged stack; its draft PR is pending. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-57 (M33.3).**
+**Next free change number: C-58.**
 
 ### R36 line-count plan
 
@@ -27,13 +27,14 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33 Part 1 | Merged to main | The `redesign-m33` settings-page changes were included in the stack merged by PR #10. M33 Part 2 is a separate redesign sequence and does not change the merge's manual/device acceptance status. |
 | M33.1 | Draft PR #12; CI green | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. Both required PR checks pass. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Owner acceptance remains pending. |
 | M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
-| M33.3 | Not started | Starts only after the M33.2 gate; adds the planned styles and bars. |
+| M33.3 | Draft PR pending; CI pending | Adds the ten K14 Island styles, style-driven Island/preview painting, the 1.6 s volume and brightness bars, persisted style/bar settings and the M33.1-compatible style picker (tiles, Match colours, Undo). The 421-test server suite (148 subtests) passes, the styles harness has 966 entries with 0 failures (including 6 `float` baseline matches at 1.0x/1.25x/1.5x), and review artifacts total 2,556,038 bytes in `docs/redesign/review/M33.3/`. Owner acceptance remains pending. |
 
 ## Design references
 
 - `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.
 - `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` is present as the exact supplied document.
-- The owner-supplied `PadRemote Island settings page.html` was used as the M33.1 layout reference. The separately named `docs/redesign/island-styles-preview.html` was not present; no substitute preview file was invented. The supplied prototype contains later-milestone elements that remain excluded from M33.1.
+- The owner-supplied `PadRemote Island settings page.html` was used as the M33.1 layout reference. The separately named `docs/redesign/island-styles-preview.html` was not present during M33.1; no substitute preview file was invented. The supplied prototype contains later-milestone elements that remain excluded from M33.1.
+- For M33.3 the owner supplied `PadRemote Island settings page.html` as the style reference; it is committed verbatim as `docs/redesign/island-styles-preview.html` (SHA-256 `A4919E0D35BDB1940A44C5055303F4DA1CF6AB019C04855CBC289C801B24AA2A`).
 - M33.2 uses the owner-supplied Lucide icon pack and its included license; only the required SVGs and license were added.
 
 ## Decisions and open questions
@@ -44,7 +45,9 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 - A-4: Yes to the harness CI step and artifact.
 - A-5: Yes to the documented Island options.
 - No other stop condition is active.
-- M33.1 open question: provide or confirm the planned `island-styles-preview.html` reference if it is still required in addition to the supplied page HTML.
+- M33.3 volume source choice: the existing native audio backend (`padserver/media.py`, `WindowsMediaBackend`) exposes the endpoint volume and mute state but no change callback. `NativeVolumeSource` is therefore read on the hub worker thread once per second (≤1 Hz, R48); a volume bar may appear up to 1 s late. The backend's read path is cached and mutates nothing; muted swaps to the `volume-x.svg` glyph and keeps the value (C22).
+- M33.3 brightness source choice: read-only `WmiMonitorBrightness` through the COM WMI scripting interface on the hub worker thread every 3 s (A-20; R42 row in `docs/redesign/WINDOWS-SUPPORT.md`), with a PowerShell `Get-CimInstance` fallback. The worker primes initial brightness and volume jobs during `IslandWindow` construction and seeds the baseline values so the collapsed Island stays under the R48 1% idle CPU target. No source means no bar and the Island page shows "Brightness is not available on this display".
+- M33.3 style list: all ten specs pass C31/C32 in all eight looks at 1.0x, 1.25x and 1.5x, and `float` matches the committed pre-M33.3 baseline captures pixel for pixel (R35, R56).
 
 ## Acceptance status
 
@@ -65,3 +68,13 @@ All real-PC, real-phone, Windows visual, and manual acceptance steps remain pend
 2. Confirm the active tab shows both its icon and name.
 3. Switch Tab style to Labels and back to Icons.
 4. Confirm Studio sidebar icons are visible in light and dark looks.
+
+### M33.3 owner checklist (pending)
+
+1. Click each of the ten styles on the Island page: the real Island changes at once and the preview matches it.
+2. Undo returns the previous style.
+3. Press the volume keys: the volume bar appears in the chosen style and goes away after about 2 seconds.
+4. On a laptop, change brightness: the bar shows; on a desktop monitor the page says it is not available.
+5. Every style stays readable in a dark and a light look.
+6. The default (`float`) looks the same as before the update.
+7. Jitter check (R49).

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import base64
 import hashlib
 import logging
@@ -78,7 +77,7 @@ def compress_album_art(source: bytes, image_module=None) -> bytes | None:
 class WindowsMediaBackend:
     """All WinRT and pycaw access is invoked by ControlServer's media worker."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, load_media_controls: bool = True) -> None:
         self._control = None
         self._audio_utilities = None
         self._comtypes = None
@@ -86,13 +85,15 @@ class WindowsMediaBackend:
         self._session = None
         self._missing: list[str] = []
         self._logged_errors: set[str] = set()
+        self._poll_endpoint = None
 
-        try:
-            from winrt.windows.media import control
+        if load_media_controls:
+            try:
+                from winrt.windows.media import control
 
-            self._control = control
-        except ImportError:
-            self._missing.append("Windows media controls are unavailable (install winrt-Windows.Media.Control).")
+                self._control = control
+            except ImportError:
+                self._missing.append("Windows media controls are unavailable (install winrt-Windows.Media.Control).")
         try:
             from pycaw.pycaw import AudioUtilities
             import comtypes
@@ -101,12 +102,13 @@ class WindowsMediaBackend:
             self._comtypes = comtypes
         except ImportError:
             self._missing.append("PC volume controls are unavailable (install pycaw and comtypes).")
-        try:
-            from PIL import Image
+        if load_media_controls:
+            try:
+                from PIL import Image
 
-            self._image = Image
-        except ImportError:
-            self._missing.append("Album art is unavailable (install pillow).")
+                self._image = Image
+            except ImportError:
+                self._missing.append("Album art is unavailable (install pillow).")
 
     def describe_support(self) -> list[str]:
         return list(self._missing)
@@ -115,6 +117,8 @@ class WindowsMediaBackend:
         if self._control is None:
             return self._nothing_playing()
         try:
+            import asyncio
+
             return asyncio.run(self._read_snapshot())
         except Exception as exc:
             self._log_once("read", "Could not read the Windows media session: %s", exc)
@@ -178,6 +182,8 @@ class WindowsMediaBackend:
         if self._control is None or self._image is None:
             return None
         try:
+            import asyncio
+
             return asyncio.run(self._read_art())
         except Exception as exc:
             self._log_once("art", "Could not read the current player's album art: %s", exc)
@@ -191,6 +197,8 @@ class WindowsMediaBackend:
         if self._control is None:
             return False
         try:
+            import asyncio
+
             return asyncio.run(self._perform_session(action, value))
         except Exception as exc:
             self._log_once("control", "Could not control the current media player: %s", exc)
@@ -402,6 +410,30 @@ class WindowsMediaBackend:
         except Exception as exc:
             self._log_once("audio_output", "Could not change the audio output: %s", exc)
             return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
+    def read_volume_sample(self) -> tuple[int, bool] | None:
+        """Read endpoint volume and mute, reusing the endpoint for 1 Hz polls."""
+        if self._audio_utilities is None or self._comtypes is None:
+            return None
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._poll_endpoint
+            if endpoint is None:
+                endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+                self._poll_endpoint = endpoint
+            volume = min(
+                100, max(0, round(endpoint.GetMasterVolumeLevelScalar() * 100)),
+            )
+            return volume, bool(endpoint.GetMute())
+        except Exception as exc:
+            self._poll_endpoint = None
+            self._log_once("volume", "Could not read PC volume: %s", exc)
+            return None
         finally:
             if initialized:
                 self._comtypes.CoUninitialize()

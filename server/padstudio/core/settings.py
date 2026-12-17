@@ -43,6 +43,9 @@ DEFAULTS = {
     "studio_last_page": "home",
     "island_scale": 100,
     "island_style": "float",
+    "island_shape": "auto",
+    "island_bar_volume": True,
+    "island_bar_brightness": True,
     "island_idle_style": "compact",
     "island_tab_icons": "icons",
     "island_hover_delay_ms": 150,
@@ -77,8 +80,14 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_idle_style"] = "compact"
     if migrated.get("island_tab_icons") not in {"icons", "labels"}:
         migrated["island_tab_icons"] = "icons"
-    if migrated.get("island_style") != "float":
+    from ..ui.island.styles import STYLE_IDS
+    if migrated.get("island_style") not in STYLE_IDS:
         migrated["island_style"] = "float"
+    if migrated.get("island_shape") not in {"auto", "pill", "rounded", "notch"}:
+        migrated["island_shape"] = "auto"
+    for key in ("island_bar_volume", "island_bar_brightness"):
+        if not isinstance(migrated.get(key), bool):
+            migrated[key] = True
     horizontal = migrated.get("island_horizontal_offset_dp")
     if isinstance(horizontal, bool) or not isinstance(horizontal, int):
         migrated["island_horizontal_offset_dp"] = 0

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..metrics import (
+    ISLAND_BAR_PEEK_SIZE,
     ISLAND_COMPACT_SIZE,
     ISLAND_COMPACT_WIDTH,
     ISLAND_EXPANDED_MARGINS,
@@ -15,6 +16,7 @@ from ..metrics import (
     ISLAND_TAB_HEIGHT,
 )
 from .state import IslandState
+from .styles import style_for
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,8 @@ def island_size(
     scale: int = 100,
     module: str = "phone",
     compact_width: int | None = None,
+    style_id: str = "float",
+    peek_kind: str | None = None,
 ) -> IslandSize:
     if state is IslandState.HIDDEN:
         return IslandSize(0, 0)
@@ -56,6 +60,13 @@ def island_size(
         )
         return IslandSize(
             _scaled(ISLAND_EXPANDED_WIDTH, scale),
+            _scaled(height, scale),
+        )
+    if state is IslandState.PEEK and peek_kind == "bar":
+        spec = style_for(style_id)
+        height = max(ISLAND_BAR_PEEK_SIZE[1], spec.bar_height_dp + 32)
+        return IslandSize(
+            _scaled(ISLAND_BAR_PEEK_SIZE[0], scale),
             _scaled(height, scale),
         )
     size = SIZE_TABLE[state]

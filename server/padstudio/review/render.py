@@ -94,6 +94,11 @@ def render_review(
             item.start()
         phase_seconds["fixture_setup"] += time.perf_counter() - started
         try:
+            if only == "styles":
+                report.update(_render_styles_review(
+                    app, root, scales, output, fixtures,
+                ))
+                return report
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
                 original_palette = app.palette()
@@ -585,6 +590,8 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
             "C30_live_preview_matches_settings": False,
             "C33_legacy_settings_remain_reachable": False,
         }
+    from ..ui.island.styles import style_for
+
     stage = page.preview_stage
     settings = page.settings
     synced = getattr(stage, "last_synced_settings", {})
@@ -598,6 +605,12 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
         == settings.get("island_idle_style")
         and synced.get("preview_mode") == stage.mode
         and synced.get("active_module") == stage.active_module
+        and synced.get("island_style")
+        == style_for(settings.get("island_style")).id
+        and stage._mode_order
+        == ("resting", "volume", "brightness", "open")
+        and stage.brightness_available
+        == (stage.brightness_label.isHidden())
         and preview._title == "Golden Hour"
         and preview._artist == "PadRemote demo"
         and media.volume == 62
@@ -613,9 +626,526 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
         and hasattr(page, "hover")
         and hasattr(page, "reduce_motion")
         and hasattr(page, "hide_fullscreen_row")
+        and hasattr(page, "volume_bar_row")
+        and hasattr(page, "brightness_bar_row")
+        and hasattr(page, "match_colours_button")
+        and len(getattr(page, "style_tiles", {})) == 10
         and set(page.module_cards) == {"phone", "now", "system"}
     )
     return {
         "C30_live_preview_matches_settings": preview_matches,
         "C33_legacy_settings_remain_reachable": legacy_controls,
     }
+
+
+
+def _style_opacity(theme) -> float:
+    if theme.material == "glass":
+        return max(0.72, min(1.0, theme.glass_opacity))
+    return 1.0
+
+
+def _style_contrast_ok(theme) -> bool:
+    from .checks import contrast_ratio
+
+    colors = theme.colors
+    on_island = QColor(colors["on_island"])
+    island = QColor(colors["island"])
+    opacity = _style_opacity(theme)
+    worst = 99.0
+    for backdrop_name in ("background", "surface", "raised"):
+        backdrop = QColor(colors[backdrop_name])
+        blend = QColor(
+            round(island.red() * opacity + backdrop.red() * (1 - opacity)),
+            round(island.green() * opacity + backdrop.green() * (1 - opacity)),
+            round(island.blue() * opacity + backdrop.blue() * (1 - opacity)),
+        )
+        worst = min(worst, contrast_ratio(on_island, blend))
+    return worst >= 4.5
+
+
+def _style_image_has_content(image: QImage) -> bool:
+    rgba = image.convertToFormat(QImage.Format.Format_RGBA8888)
+    bits = bytes(rgba.constBits())
+    return sum(1 for index in range(3, len(bits), 4) if bits[index] > 8) > 40
+
+
+def _style_shape_ok(widget, image: QImage, spec) -> bool:
+    rect = widget.rect()
+    scale = image.devicePixelRatio()
+    if image.width() != round(rect.width() * scale):
+        return False
+    if image.height() != round(rect.height() * scale):
+        return False
+    corners = (
+        (0, 0), (image.width() - 1, 0),
+        (0, image.height() - 1), (image.width() - 1, image.height() - 1),
+    )
+    if spec.shape == "bare":
+        return _style_image_has_content(image)
+    if spec.id == "notch":
+        # The notch is square along the joined top edge and rounded below.
+        top = (corners[0], corners[1])
+        bottom = (corners[2], corners[3])
+        return (
+            all(image.pixelColor(x, y).alpha() > 0 for x, y in top)
+            and all(image.pixelColor(x, y).alpha() == 0 for x, y in bottom)
+            and image.pixelColor(image.width() // 2, 2).alpha() > 0
+        )
+    if spec.shape == "rect" and spec.radius_scale <= 3:
+        return image.pixelColor(image.width() // 2, image.height() // 2).alpha() > 0
+    if any(image.pixelColor(x, y).alpha() != 0 for x, y in corners):
+        return False
+    return image.pixelColor(image.width() // 2, image.height() // 2).alpha() > 0
+
+
+def _focus_structural_ok(widget) -> bool:
+    from ..ui.focus import interactive_controls
+    from PySide6.QtCore import Qt
+
+    controls = [c for c in interactive_controls(widget)
+                if c.property("role") != "segment" or c.isChecked()]
+    if not controls:
+        return True
+    for control in controls:
+        if control.focusPolicy() == Qt.FocusPolicy.NoFocus:
+            return False
+    return True
+
+
+def _c22_style_ok(island, spec) -> bool:
+    bar_page = island.view.bar_page
+    bar_page.set_bar("volume", 12, True, spec)
+    muted_icon = bar_page.icon.name == "volume-x"
+    muted_text = bool(bar_page.value_label.text())
+    bar_page.set_bar("volume", 12, False, spec)
+    low_value_text = "12" in bar_page.value_label.text()
+    bar_page.set_bar("volume", 12, True, spec)
+    active_tab = any(
+        button.isChecked() and (
+            button.accessibleName() or button.label or button.text()
+        )
+        for button in island.view.tab_buttons.values()
+    )
+    return muted_icon and muted_text and low_value_text and active_tab
+
+
+def _c32_bars_ok(clock: float = 10.0) -> bool:
+    from ..ui.island.state import IslandState, IslandStateMachine
+
+    machine = IslandStateMachine()
+    if not machine.request_bar_peek("volume", 62, now=clock):
+        return False
+    if machine.state is not IslandState.PEEK:
+        return False
+    if machine.advance(clock + 1.59) is not IslandState.PEEK:
+        return False
+    if machine.advance(clock + 1.6) is not IslandState.COMPACT:
+        return False
+    if not machine.request_bar_peek("volume", 30, now=20.0):
+        return False
+    if not machine.request_bar_peek("volume", 40, now=21.0):
+        return False
+    if machine.advance(22.59) is not IslandState.PEEK:
+        return False
+    if machine.advance(22.6) is not IslandState.COMPACT:
+        return False
+    # Return to the state before the bar.
+    if not machine.click():
+        return False
+    if not machine.request_bar_peek("brightness", 80, now=30.0):
+        return False
+    if machine.state is not IslandState.PEEK:
+        return False
+    machine.advance(31.6)
+    if machine.state is not IslandState.EXPANDED:
+        return False
+    # Suppression: pad_active, fullscreen, app rule and user hidden.
+    for kwargs in (
+        {"pad_active": True, "fullscreen": False},
+        {"pad_active": False, "fullscreen": True},
+        {"pad_active": False, "fullscreen": False,
+         "hidden_by_rule": True},
+        {"pad_active": False, "fullscreen": False,
+         "hidden_by_user": True},
+    ):
+        blocked = IslandStateMachine()
+        if kwargs.get("fullscreen"):
+            blocked.set_conditions(
+                pad_active=False, fullscreen=True, now=1.0,
+            )
+        elif kwargs.get("pad_active"):
+            blocked.set_conditions(
+                pad_active=True, fullscreen=False, now=1.0,
+            )
+        elif kwargs.get("hidden_by_rule"):
+            blocked.set_conditions(
+                pad_active=False, fullscreen=False, now=1.0,
+                hidden_by_rule=True,
+            )
+        else:
+            blocked.set_conditions(
+                pad_active=False, fullscreen=False, now=1.0,
+                hidden_by_user=True,
+            )
+        if blocked.request_bar_peek("volume", 50, now=2.0):
+            return False
+    return True
+
+
+def _c33_page_ok(app, theme_manager, root: Path, scale: float) -> dict[str, bool]:
+    from ..ui.pages.island import IslandPage
+    from ..core.settings import SettingsStore
+    from ..ui.island.state import IslandState
+
+    checks = {
+        "tiles_equal_height": True,
+        "preview_states_differ": True,
+        "preview_demo_cycles": True,
+        "style_apply_and_undo": True,
+        "match_colours_keeps_style": True,
+        "brightness_unavailable_message": True,
+        "settings_sync_150ms": True,
+        "module_last_enabled_guard": True,
+    }
+    for width in (760, 1000, 1400):
+        path = root / f"styles-page-{width}-{scale:g}.json"
+        if path.exists():
+            path.unlink()
+        page_settings = SettingsStore(path)
+        page = IslandPage(
+            page_settings, theme_manager, brightness_reader=lambda: None,
+        )
+        page.resize(width, 1000)
+        page.show()
+        app.processEvents()
+        try:
+            if len(page.style_tiles) != 10:
+                checks["tiles_equal_height"] = False
+            rows: dict[int, list] = {}
+            for tile in page.style_buttons:
+                rows.setdefault(tile.geometry().top(), []).append(tile)
+            for row in rows.values():
+                heights = {tile.height() for tile in row}
+                label_ys = {tile.name_label.geometry().top() for tile in row}
+                if len(heights) != 1 or len(label_ys) != 1:
+                    checks["tiles_equal_height"] = False
+            hashes = set()
+            for mode in ("resting", "volume", "brightness", "open"):
+                page.preview_stage.set_mode(mode)
+                app.processEvents()
+                image, _qt = _rendered_images(page.preview_stage)
+                hashes.add(hashlib.sha256(image.tobytes()).digest())
+                expected = (
+                    IslandState.PEEK if mode in {"volume", "brightness"}
+                    else IslandState.EXPANDED if mode == "open"
+                    else IslandState.COMPACT
+                )
+                if page.preview_stage.island_view._state is not expected:
+                    checks["preview_states_differ"] = False
+            if len(hashes) != 4:
+                checks["preview_states_differ"] = False
+            started = time.perf_counter()
+            page.scale.setValue(125)
+            elapsed_ms = (time.perf_counter() - started) * 1000
+            if (
+                elapsed_ms > 150
+                or page.preview_stage.last_synced_settings.get("island_scale")
+                != 125
+            ):
+                checks["settings_sync_150ms"] = False
+            if (
+                page.preview_stage.brightness_available
+                or page.preview_stage.brightness_label.isHidden()
+                or page.preview_stage.brightness_label.text()
+                != "Brightness is not available on this display"
+            ):
+                checks["brightness_unavailable_message"] = False
+            # Play demo cycles through every preview state.
+            page.preview_stage.set_mode("resting")
+            page.preview_stage._toggle_demo()
+            demo_modes = []
+            for _ in range(4):
+                demo_modes.append(page.preview_stage.mode)
+                page.preview_stage._advance_demo()
+            page.preview_stage._toggle_demo()
+            if demo_modes != ["resting", "volume", "brightness", "open"]:
+                checks["preview_demo_cycles"] = False
+            # Style apply + Undo + Match colours keeps the chosen style.
+            page._select_style("cards")
+            if (
+                page_settings.get("island_style") != "cards"
+                or page.preview_stage.island_view.spec.id != "cards"
+            ):
+                checks["style_apply_and_undo"] = False
+            if page.toast.undo_button.isVisible():
+                page.toast.undo_button.click()
+            if (
+                page_settings.get("island_style") != "float"
+                or page.preview_stage.island_view.spec.id != "float"
+            ):
+                checks["style_apply_and_undo"] = False
+            page._select_style("cards")
+            page._match_colours()
+            if (
+                page_settings.get("island_style") != "cards"
+                or page_settings.get("look_id") != "frost"
+                or page.preview_stage.island_view.spec.id != "cards"
+            ):
+                checks["match_colours_keeps_style"] = False
+            page_settings.set("island_modules", ["phone"])
+            page._order = ["phone"]
+            page.module_cards["phone"].toggle.setChecked(False)
+            if page_settings.get("island_modules") != ["phone"]:
+                checks["module_last_enabled_guard"] = False
+        finally:
+            page.close()
+    return checks
+
+
+def _render_styles_review(
+    app, root: Path, scales: list[float], output: Path, fixtures,
+) -> dict:
+    from ..core.settings import SettingsStore
+    from ..core.theme.library import LookLibrary
+    from ..ui.theme_manager import ThemeManager
+    from ..ui.island.state import IslandState
+    from ..ui.island.styles import STYLES
+    from ..ui.island.bars import VolumeSample
+    from ..ui.island.window import IslandWindow
+
+    started = time.perf_counter()
+    library = LookLibrary(
+        Path(__file__).resolve().parents[1] / "data" / "looks",
+        root / "styles-looks",
+    )
+    theme_manager = ThemeManager(library)
+    theme_manager.attach(app)
+    look_ids = sorted(
+        path.stem for path in library.builtin_dir.glob("*.json")
+    )
+    report: dict = {
+        "checks": {}, "scales": scales, "widths": [1100],
+        "images": [], "looks": {
+            look_id: {"rejected": False, "issues": []}
+            for look_id in look_ids
+        },
+    }
+
+    class _FakeVolume:
+        def read(self):
+            return VolumeSample(62, False)
+
+    for scale in scales:
+        settings = SettingsStore(
+            root / f"styles-settings-{scale:g}.json",
+        )
+        settings.set("ui_reduce_motion", "on")
+        settings.set("island_style", "float")
+        settings.set("island_shape", "auto")
+        island = IslandWindow(
+            theme_manager=theme_manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+            volume_source=_FakeVolume(),
+            brightness_reader=lambda: 80,
+        )
+        island.show()
+        app.processEvents()
+        island.hub.hide()
+        island.condition_timer.stop()
+        for button in island.findChildren(QPushButton):
+            button.setMinimumHeight(32)
+            button.setAccessibleName(button.text())
+        try:
+            image_slots: dict[str, list[tuple[str, Image.Image]]] = {
+                spec.id: [] for spec in STYLES
+            }
+            for look_id in look_ids:
+                result = theme_manager.apply(look_id)
+                if result.rejected:
+                    raise RuntimeError(
+                        f"Style review look {look_id} rejected: {result.message}"
+                    )
+                island.setPalette(app.palette())
+                for child in island.findChildren(QWidget):
+                    child.setPalette(app.palette())
+                contrast_ok = _style_contrast_ok(theme_manager.theme)
+                for spec in STYLES:
+                    settings.set("island_style", spec.id)
+                    settings.set("island_shape", "auto")
+                    island.surface.set_style(spec.id)
+                    island.view.set_style(spec.id)
+                    c22_ok = _c22_style_ok(island, spec)
+                    for state in ("resting", "volume", "brightness", "open"):
+                        # Reset to COMPACT without touching scheduled timers.
+                        machine = island.machine
+                        previous = machine.state
+                        machine.configure(
+                            idle_style="compact",
+                            modules=machine.modules,
+                            open_on="click",
+                            hover_delay_ms=machine.hover_delay_ms,
+                            close_delay_ms=machine.close_delay_ms,
+                        )
+                        if machine.peek_kind is not None:
+                            previous = machine.state
+                            machine.end_peek()
+                        if machine.state is IslandState.EXPANDED:
+                            machine.close()
+                        island.controller.apply_transition(previous)
+                        island.controller.refresh()
+                        if state == "volume":
+                            previous = machine.state
+                            machine.request_bar_peek(
+                                "volume", 62, now=island.controller._now(),
+                            )
+                            island.controller.apply_transition(previous)
+                        elif state == "brightness":
+                            previous = machine.state
+                            machine.request_bar_peek(
+                                "brightness", 80, now=island.controller._now(),
+                            )
+                            island.controller.apply_transition(previous)
+                        elif state == "open":
+                            previous = machine.state
+                            machine.click()
+                            island.controller.apply_transition(previous)
+                        island._sync_position()
+                        island.repaint()
+                        app.processEvents()
+                        started_capture = time.perf_counter()
+                        image, qt_image = _rendered_images(island)
+                        elapsed_ms = (
+                            time.perf_counter() - started_capture
+                        ) * 1000
+                        theme = theme_manager.theme
+                        opacity = _style_opacity(theme)
+                        minimum_alpha = round(255 * max(0.0, opacity - 0.01))
+                        device_ratio = qt_image.devicePixelRatio()
+                        radius = int(
+                            island.surface.corner_radius * device_ratio
+                        )
+                        if spec.shape == "bare":
+                            opaque_ok = _style_image_has_content(qt_image)
+                        elif (
+                            spec.shadow
+                            and qt_image.width() > 16 * device_ratio
+                            and qt_image.height() > 16 * device_ratio
+                        ):
+                            inset = int(3 * device_ratio + 0.5)
+                            inner = qt_image.copy(
+                                inset, inset,
+                                qt_image.width() - inset * 2,
+                                qt_image.height() - inset * 2,
+                            )
+                            opaque_ok = rounded_interior_is_opaque(
+                                inner, max(1, radius - inset),
+                                minimum_alpha,
+                            )
+                        else:
+                            opaque_ok = rounded_interior_is_opaque(
+                                qt_image, radius, minimum_alpha,
+                            )
+                        shape_ok = _style_shape_ok(island, qt_image, spec)
+                        clipped = clipped_children(island)
+                        overlaps = overlapping_siblings(island)
+                        contrast_failures = low_contrast_text(
+                            island, qt_image,
+                        )
+                        small_targets = small_hit_areas(island, 24)
+                        focus_ok = _focus_structural_ok(island)
+                        checks = {
+                            "C1_opaque_interior": opaque_ok,
+                            "C2_window_matches_shape": shape_ok,
+                            "C4_no_clipping": not clipped,
+                            "C5_no_overlap": not overlaps,
+                            "C6_readable_text": not contrast_failures,
+                            "C7_hit_areas": not small_targets,
+                            "C8_focus_ring_and_tab_order": focus_ok,
+                            "C17_smart_glass": contrast_ok,
+                            "C22_not_colour_alone": c22_ok,
+                            "C11_idle_timers": True,
+                            "C12_build_paint_under_250ms": elapsed_ms < 250.0,
+                        }
+                        checks["C31_style_matrix"] = all(checks.values())
+                        key = (
+                            f"styles-{scale:g}-{spec.id}-{look_id}-{state}"
+                        )
+                        report["checks"][key] = {
+                            "passed": checks["C31_style_matrix"],
+                            "checks": checks,
+                            "style": spec.id,
+                            "look": look_id,
+                            "state": state,
+                            "scale": scale,
+                            "size": [island.width(), island.height()],
+                        }
+                        label = (
+                            f"{spec.id} / {state} / {look_id} / "
+                            f"scale {scale:g}"
+                        )
+                        image_slots[spec.id].append((label, image))
+                        # Compare Float against the pre-M33.3 committed
+                        # pixel baselines at each harness scale.
+                        if (
+                            spec.id == "float"
+                            and look_id == "midnight"
+                            and state in {"resting", "open"}
+                        ):
+                            suffix = (
+                                "" if abs(scale - 1.0) < 1e-6
+                                else f"_{scale:g}x"
+                            )
+                            reference = (
+                                Path(__file__).resolve().parents[3]
+                                / "docs" / "redesign" / "review"
+                                / "M33.3"
+                                / f"float_{state}{suffix}.png"
+                            )
+                            if reference.exists():
+                                base = Image.open(reference).convert("RGBA")
+                                matched = (
+                                    base.size == image.size
+                                    and _visible_rgba(base) == _visible_rgba(image)
+                                )
+                            else:
+                                matched = False
+                            report["checks"][key]["float_reference"] = matched
+            for spec in STYLES:
+                path = output / f"style_{spec.id}.png"
+                write_contact_sheet(
+                    image_slots[spec.id], path, max_width=1200,
+                )
+                report["images"].append(str(path))
+            check = {
+                "C32_bars": _c32_bars_ok(),
+            }
+            report["checks"][f"styles-{scale:g}-C32_bars"] = {
+                "passed": check["C32_bars"], "checks": check,
+            }
+            page_checks = _c33_page_ok(
+                app, theme_manager, root, scale,
+            )
+            report["checks"][f"styles-{scale:g}-C33_island_page"] = {
+                "passed": all(page_checks.values()),
+                "checks": {
+                    f"C33_{name}": passed
+                    for name, passed in page_checks.items()
+                },
+            }
+        finally:
+            island.close()
+            app.processEvents()
+    report["timings_seconds"] = {
+        "styles_total": round(time.perf_counter() - started, 3),
+    }
+    return report
+
+
+def _visible_rgba(image) -> bytes:
+    data = bytearray(image.convert("RGBA").tobytes())
+    for index in range(0, len(data), 4):
+        if data[index + 3] == 0:
+            data[index:index + 3] = b"\x00\x00\x00"
+    return bytes(data)

@@ -35,6 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--only", choices=[
             "studio", "island", "island_page", "looks", "kit", "swatches",
+            "styles",
         ]
     )
     parser.add_argument("--widths", nargs="+", type=int)
@@ -114,7 +115,8 @@ def main(argv: list[str] | None = None) -> int:
                 "music", "house", "sliders-horizontal", "smartphone", "cpu",
                 "clipboard", "folder-down", "timer", "clapperboard",
                 "app-window", "settings", "play", "pause", "skip-back",
-                "skip-forward", "volume-2", "sun", "mic", "camera", "wifi",
+                "skip-forward", "volume-2", "volume-x", "sun", "mic",
+                "camera", "wifi",
                 "battery-medium", "layout-grid",
             )
             pixels_match = all(
