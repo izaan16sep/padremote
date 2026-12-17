@@ -18,6 +18,25 @@ jobs:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
 
+  review-fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install review font packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core fonts-noto-core
+      - name: Install review dependencies
+        run: python -m pip install PySide6==6.10.1 Pillow==12.3.0 psutil==7.2.2 qrcode==8.2
+      - name: Run font-checked UI review
+        working-directory: server
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tools/ui_review.py --ci --out ${{ runner.temp }}/ui-review
+
   windows-server:
     runs-on: windows-latest
     steps:

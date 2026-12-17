@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import hashlib
+import sys
 import tempfile
 import time
 from collections import defaultdict
@@ -25,6 +26,7 @@ from .checks import (
 )
 from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
+from .fonts import configure_review_font
 from .swatches import make_backdrops
 from ..core.theme.library import LookLibrary
 from ..ui.services.models import (
@@ -59,10 +61,16 @@ def render_review(
         app = QApplication([])
     else:
         app = QApplication.instance()
+    review_font = configure_review_font(app)
     app.setQuitOnLastWindowClosed(False)
     report: dict = {
         "checks": {}, "scales": scales, "widths": widths,
-        "images": [], "looks": {},
+        "images": [], "looks": {}, "font_family": review_font,
+    }
+    report["checks"]["C34_harness_font"] = {
+        "passed": True,
+        "checks": {"sample_glyphs_rendered": True},
+        "font_family": review_font,
     }
     phase_seconds: defaultdict[str, float] = defaultdict(float)
     phase_seconds["startup"] = time.perf_counter() - startup_started
@@ -98,9 +106,20 @@ def render_review(
                 report.update(_render_styles_review(
                     app, root, scales, output, fixtures,
                 ))
+                report["font_family"] = review_font
+                report["checks"]["C34_harness_font"] = {
+                    "passed": True,
+                    "checks": {"sample_glyphs_rendered": True},
+                    "font_family": review_font,
+                }
                 return report
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
+                print(
+                    f"UI review: rendering {scale:g}x",
+                    file=sys.stderr,
+                    flush=True,
+                )
                 original_palette = app.palette()
                 original_stylesheet = app.styleSheet()
                 original_font = app.font()
@@ -300,6 +319,13 @@ def render_review(
                                 phase_seconds["checks"] += (
                                     time.perf_counter() - started
                                 )
+                                print(
+                                    f"UI review: {scale:g}x {look_id} "
+                                    f"{page_id} "
+                                    f"{'large text' if large_text else 'normal'}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
 
                     if island is not None:
                         island.theme_manager.apply(look_id)
@@ -433,6 +459,12 @@ def render_review(
                                     include_shape=True, accent=accent,
                                 )
                                 report["checks"][key]["fixture"] = scenario
+                                print(
+                                    f"UI review: {scale:g}x {look_id} "
+                                    f"{scenario} {state}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
                                 started = time.perf_counter()
                                 background_names = (
                                     ("white", "black", "checkerboard", "busy", "amber")
@@ -1081,6 +1113,12 @@ def _render_styles_review(
                             "scale": scale,
                             "size": [island.width(), island.height()],
                         }
+                        print(
+                            f"UI review: {scale:g}x {look_id} "
+                            f"{spec.id} {state}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
                         label = (
                             f"{spec.id} / {state} / {look_id} / "
                             f"scale {scale:g}"

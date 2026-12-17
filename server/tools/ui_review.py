@@ -17,6 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from padstudio.review.render import _check_window, render_review
+from padstudio.review.fonts import configure_review_font
 from padstudio.review.selftest import run_selftest
 from padstudio.review.swatches import make_swatches
 from PySide6.QtWidgets import (
@@ -60,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         report = {"checks": {}, "images": [str(args.out / "swatches.png")]}
     elif args.only == "kit":
         app = QApplication.instance() or QApplication([])
+        review_font = configure_review_font(app)
         from PySide6.QtCore import QSize
         from PySide6.QtGui import QIcon
         from padstudio.core.theme.colors import contrast_ratio
@@ -84,6 +86,12 @@ def main(argv: list[str] | None = None) -> int:
             "looks": {},
             "scales": args.scales,
             "widths": args.widths,
+            "font_family": review_font,
+        }
+        report["checks"]["C34_harness_font"] = {
+            "passed": True,
+            "checks": {"sample_glyphs_rendered": True},
+            "font_family": review_font,
         }
         for look_id in look_ids:
             result = theme_manager.apply(look_id)
@@ -241,8 +249,15 @@ def _render_scales(args: argparse.Namespace) -> dict:
                 command.extend(["--only", args.only])
             command.extend(["--widths", *map(str, args.widths)])
             worker_started = time.perf_counter()
+            print(
+                f"UI review: starting {scale:g}x worker",
+                file=sys.stderr,
+                flush=True,
+            )
             completed = subprocess.run(
-                command, capture_output=True, text=True, env=environment,
+                command,
+                env=environment,
+                stdout=subprocess.DEVNULL,
                 check=False,
             )
             worker_wall = time.perf_counter() - worker_started
@@ -251,11 +266,12 @@ def _render_scales(args: argparse.Namespace) -> dict:
             if not worker_report_path.exists():
                 raise RuntimeError(
                     f"UI review worker failed at scale {scale:g}: "
-                    f"{completed.stderr or completed.stdout}"
+                    f"exit code {completed.returncode}"
                 )
             worker_report = json.loads(
                 worker_report_path.read_text(encoding="utf-8")
             )
+            report["font_family"] = worker_report.get("font_family")
             process_seconds += worker_report.get(
                 "timings_seconds", {}
             ).get("total", worker_wall)

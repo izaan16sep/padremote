@@ -29,6 +29,53 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
 | M33.3 | Draft PR #14 to main; CI green | Adds the ten K14 Island styles, style-driven Island/preview painting, the 1.6 s volume and brightness bars, persisted style/bar settings and the M33.1-compatible style picker (tiles, Match colours, Undo). Volume changes arrive immediately through Core Audio endpoint notifications, with the 1 Hz worker read kept as fallback. The 425-test server suite (148 subtests) passes, the styles harness has 966 entries with 0 failures (including 6 `float` baseline matches at 1.0x/1.25x/1.5x), and review artifacts total 2,556,038 bytes in `docs/redesign/review/M33.3/`. Both required PR checks pass. Owner acceptance remains pending. |
 
+### M33.4a font refresh (milestone still in progress)
+
+C34 now selects and verifies a readable review font before rendering. The historical M33.1 and M33.2 review images were regenerated from their respective milestone revisions; M33.3 style review images were regenerated from the M33.3 branch state. All three per-scale historical runs passed without failed checks. Review images changed:
+
+- `docs/redesign/review/M33.1/studio/island_1x.png`
+- `docs/redesign/review/M33.1/studio/island_1.25x.png`
+- `docs/redesign/review/M33.1/studio/island_1.5x.png`
+- `docs/redesign/review/M33.1/studio/studio_1x.png`
+- `docs/redesign/review/M33.1/studio/studio_1.25x.png`
+- `docs/redesign/review/M33.1/studio/studio_1.5x.png`
+- `docs/redesign/review/M33.2/island_1x.png`
+- `docs/redesign/review/M33.2/island_1.25x.png`
+- `docs/redesign/review/M33.2/island_1.5x.png`
+- `docs/redesign/review/M33.2/studio_1x.png`
+- `docs/redesign/review/M33.2/studio_1.25x.png`
+- `docs/redesign/review/M33.2/studio_1.5x.png`
+- `docs/redesign/review/M33.3/style_cards_1x.png`
+- `docs/redesign/review/M33.3/style_cards_1.25x.png`
+- `docs/redesign/review/M33.3/style_cards_1.5x.png`
+- `docs/redesign/review/M33.3/style_float_1x.png`
+- `docs/redesign/review/M33.3/style_float_1.25x.png`
+- `docs/redesign/review/M33.3/style_float_1.5x.png`
+- `docs/redesign/review/M33.3/style_fluent_1x.png`
+- `docs/redesign/review/M33.3/style_fluent_1.25x.png`
+- `docs/redesign/review/M33.3/style_fluent_1.5x.png`
+- `docs/redesign/review/M33.3/style_line_1x.png`
+- `docs/redesign/review/M33.3/style_line_1.25x.png`
+- `docs/redesign/review/M33.3/style_line_1.5x.png`
+- `docs/redesign/review/M33.3/style_neon_1x.png`
+- `docs/redesign/review/M33.3/style_neon_1.25x.png`
+- `docs/redesign/review/M33.3/style_neon_1.5x.png`
+- `docs/redesign/review/M33.3/style_notch_1x.png`
+- `docs/redesign/review/M33.3/style_notch_1.25x.png`
+- `docs/redesign/review/M33.3/style_notch_1.5x.png`
+- `docs/redesign/review/M33.3/style_paper_1x.png`
+- `docs/redesign/review/M33.3/style_paper_1.25x.png`
+- `docs/redesign/review/M33.3/style_paper_1.5x.png`
+- `docs/redesign/review/M33.3/style_pastel_1x.png`
+- `docs/redesign/review/M33.3/style_pastel_1.25x.png`
+- `docs/redesign/review/M33.3/style_pastel_1.5x.png`
+- `docs/redesign/review/M33.3/style_terminal_1x.png`
+- `docs/redesign/review/M33.3/style_terminal_1.25x.png`
+- `docs/redesign/review/M33.3/style_terminal_1.5x.png`
+- `docs/redesign/review/M33.3/style_twin_1x.png`
+- `docs/redesign/review/M33.3/style_twin_1.25x.png`
+- `docs/redesign/review/M33.3/style_twin_1.5x.png`
+
 ## Design references
 
 - `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.

@@ -101,6 +101,18 @@ class ReviewHarnessGeometryTests(unittest.TestCase):
         ))
         window.close()
 
+    def test_review_font_covers_sample_and_rejects_missing_glyph(self):
+        from PySide6.QtGui import QFont
+        from padstudio.review.fonts import (
+            FONT_PREFERENCE, SAMPLE_TEXT, configure_review_font,
+            font_covers_text,
+        )
+
+        family = configure_review_font(self.app)
+        self.assertIn(family, FONT_PREFERENCE)
+        self.assertTrue(font_covers_text(QFont(family), SAMPLE_TEXT))
+        self.assertFalse(font_covers_text(QFont(family), "\U0010ffff"))
+
     def test_focus_check_requires_accent_ring_on_every_tab_stop(self):
         from padstudio.review.checks import focus_ring_and_tab_order
 
