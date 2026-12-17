@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Mapping
 
 from ..metrics import (
+    ISLAND_BAR_PEEK_DURATION_MS,
     ISLAND_CLOSE_DELAY_MS,
     ISLAND_HOVER_DELAY_MS,
     ISLAND_MILLISECONDS_PER_SECOND,
@@ -14,6 +15,7 @@ from ..metrics import (
 
 
 MODULES = ("phone", "now", "system")
+BAR_KINDS = ("volume", "brightness")
 
 
 @dataclass(frozen=True)
@@ -63,10 +65,17 @@ class IslandStateMachine:
         self.state = self._collapsed_state()
         self.pad_active = False
         self.fullscreen = False
+        self.app_rule_hidden = False
+        self.user_hidden = False
         self._state_before_fullscreen: IslandState | None = None
+        self._peek_kind: str | None = None
         self._peek_module: str | None = None
         self._peek_priority = 0
         self._peek_deadline: float | None = None
+        self._bar_kind: str | None = None
+        self._bar_value = 0
+        self._bar_muted = False
+        self._bar_previous_state: IslandState | None = None
         self._hover_deadline: float | None = None
         self._close_deadline: float | None = None
 
@@ -77,6 +86,36 @@ class IslandStateMachine:
     @property
     def peek_module(self) -> str | None:
         return self._peek_module
+
+    @property
+    def peek_kind(self) -> str | None:
+        return self._peek_kind
+
+    @property
+    def bar_kind(self) -> str | None:
+        return self._bar_kind
+
+    @property
+    def bar_value(self) -> int:
+        return self._bar_value
+
+    @property
+    def bar_muted(self) -> bool:
+        return self._bar_muted
+
+    @property
+    def bar_suppressed(self) -> bool:
+        return bool(
+            self.pad_active
+            or self.fullscreen
+            or self.app_rule_hidden
+            or self.user_hidden
+            or self.state is IslandState.HIDDEN
+        )
+
+    @property
+    def bar_deadline(self) -> float | None:
+        return self._peek_deadline
 
     def _collapsed_state(self) -> IslandState:
         return (
@@ -105,16 +144,37 @@ class IslandStateMachine:
         if self.active_module not in self.modules:
             self.active_module = self.modules[0]
         if self._peek_module not in self.modules:
-            self._clear_peek()
+            if self._peek_kind == "bar":
+                pass
+            else:
+                self._clear_peek()
         if self.state in {IslandState.MINIMAL, IslandState.COMPACT}:
             self.state = self._collapsed_state()
 
-    def _clear_peek(self) -> None:
+    def _clear_peek(self, *, restore_bar: bool = True) -> None:
+        was_bar = self._peek_kind == "bar"
+        previous_bar_state = self._bar_previous_state
+        self._peek_kind = None
         self._peek_module = None
         self._peek_priority = 0
         self._peek_deadline = None
+        self._bar_kind = None
+        self._bar_value = 0
+        self._bar_muted = False
+        self._bar_previous_state = None
         if self.state is IslandState.PEEK:
-            self.state = self._collapsed_state()
+            if (
+                was_bar
+                and restore_bar
+                and previous_bar_state in {
+                    IslandState.MINIMAL,
+                    IslandState.COMPACT,
+                    IslandState.EXPANDED,
+                }
+            ):
+                self.state = previous_bar_state
+            else:
+                self.state = self._collapsed_state()
         if self._state_before_fullscreen is IslandState.PEEK:
             self._state_before_fullscreen = self._collapsed_state()
 
@@ -131,10 +191,12 @@ class IslandStateMachine:
             or self.pad_active
             or self.fullscreen
             or self.state is IslandState.EXPANDED
+            or (self._peek_kind == "bar")
             or (self._peek_module is not None and priority < self._peek_priority)
         ):
             return False
         self.active_module = module
+        self._peek_kind = "module"
         self._peek_module = module
         self._peek_priority = priority
         self._peek_deadline = (
@@ -146,7 +208,59 @@ class IslandStateMachine:
         self._hover_deadline = None
         return True
 
+    def request_bar_peek(
+        self,
+        kind: str,
+        value: int,
+        *,
+        muted: bool = False,
+        now: float = 0.0,
+        duration_ms: int | None = None,
+    ) -> bool:
+        """D29 notification bar Peek. Returns False while suppressed."""
+        self.advance(now)
+        if kind not in BAR_KINDS or self.bar_suppressed:
+            return False
+        clamped = max(0, min(100, int(value)))
+        if self._peek_kind == "bar":
+            self._bar_kind = kind
+            self._bar_value = clamped
+            self._bar_muted = bool(muted) if kind == "volume" else False
+            self._peek_deadline = (
+                now + (
+                    ISLAND_BAR_PEEK_DURATION_MS
+                    if duration_ms is None
+                    else max(0, duration_ms)
+                ) / ISLAND_MILLISECONDS_PER_SECOND
+            )
+            return True
+        if self.state is IslandState.PEEK and self._peek_kind == "module":
+            self._bar_previous_state = self._collapsed_state()
+        else:
+            self._bar_previous_state = self.state
+        self._peek_kind = "bar"
+        self._peek_module = None
+        self._peek_priority = 0
+        self._bar_kind = kind
+        self._bar_value = clamped
+        self._bar_muted = bool(muted) if kind == "volume" else False
+        self._peek_deadline = (
+            now + (
+                ISLAND_BAR_PEEK_DURATION_MS
+                if duration_ms is None
+                else max(0, duration_ms)
+            ) / ISLAND_MILLISECONDS_PER_SECOND
+        )
+        self.state = IslandState.PEEK
+        self._hover_deadline = None
+        return True
+
     def end_peek(self, module: str | None = None) -> bool:
+        if self._peek_kind == "bar":
+            if module not in {None, "bar"}:
+                return False
+            self._clear_peek()
+            return True
         if self._peek_module is None:
             return False
         if module is not None and module != self._peek_module:
@@ -155,15 +269,29 @@ class IslandStateMachine:
         return True
 
     def set_conditions(
-        self, *, pad_active: bool, fullscreen: bool, now: float,
+        self,
+        *,
+        pad_active: bool,
+        fullscreen: bool,
+        now: float,
+        hidden_by_rule: bool | None = None,
+        hidden_by_user: bool | None = None,
     ) -> None:
         self.advance(now)
         self.pad_active = bool(pad_active)
+        if hidden_by_rule is not None:
+            self.app_rule_hidden = bool(hidden_by_rule)
+        if hidden_by_user is not None:
+            self.user_hidden = bool(hidden_by_user)
         was_fullscreen = self.fullscreen
         self.fullscreen = bool(fullscreen)
         if self.fullscreen:
             if not was_fullscreen:
-                self._state_before_fullscreen = self.state
+                if self._peek_kind == "bar":
+                    self._clear_peek()
+                    self._state_before_fullscreen = self.state
+                else:
+                    self._state_before_fullscreen = self.state
             self.state = IslandState.HIDDEN
             self._hover_deadline = None
             return
@@ -172,13 +300,19 @@ class IslandStateMachine:
                 self._state_before_fullscreen or self._collapsed_state()
             )
             self._state_before_fullscreen = None
-        if self.pad_active:
-            self._clear_peek()
-            self._hover_deadline = None
+        if self.pad_active or self.app_rule_hidden or self.user_hidden:
+            if self._peek_kind == "bar":
+                self._clear_peek()
+            elif self.pad_active:
+                self._clear_peek()
+            if self.pad_active:
+                self._hover_deadline = None
 
     def open(self) -> bool:
         if self.fullscreen:
             return False
+        if self._peek_kind == "bar":
+            self._clear_peek(restore_bar=False)
         if self.state is IslandState.PEEK and self._peek_module is not None:
             self.active_module = self._peek_module
         else:
@@ -234,7 +368,7 @@ class IslandStateMachine:
 
     def advance(self, now: float) -> IslandState:
         if (
-            self._peek_module is not None
+            self._peek_kind is not None
             and self._peek_deadline is not None
             and now >= self._peek_deadline
         ):
@@ -248,6 +382,8 @@ class IslandStateMachine:
 
 
 def peek_duration_ms(module: str, *, pairing: bool = False) -> int | None:
+    if module == "bar":
+        return ISLAND_BAR_PEEK_DURATION_MS
     if module == "phone":
         return None if pairing else ISLAND_PHONE_PEEK_DURATION_MS
     if module == "now":

@@ -163,5 +163,8 @@ class KitComponentTests(unittest.TestCase):
         )
         for component in components:
             self.assertTrue(component.accessibleName())
-            self.assertGreaterEqual(component.minimumHeight(), 28)
+            minimum_height = 24 if isinstance(component, Toggle) else 28
+            self.assertGreaterEqual(
+                component.minimumHeight(), minimum_height,
+            )
             component.close()

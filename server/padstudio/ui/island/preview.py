@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import (
+    QColor, QFont, QPainter, QPainterPath, QPen, QPixmap,
+)
 from PySide6.QtWidgets import QWidget
 
 from ..metrics import (
@@ -34,12 +36,23 @@ from ..metrics import (
     ISLAND_PEEK_SIZE,
 )
 from ..strings import text
+from .paint import paint_island_shell, shell_rect
+from .styles import (
+    bar_blocks_text,
+    bar_fill_blocks,
+    bar_fill_segments,
+    style_font_family,
+    style_for,
+    style_label,
+    style_radius,
+)
 
 
 class IslandPreview(QWidget):
     def __init__(self, theme_manager, parent=None) -> None:
         super().__init__(parent)
         self.theme_manager = theme_manager
+        self.spec = style_for("float")
         self.setAccessibleName(text("looks_demo_track"))
         self.setAccessibleDescription(text("looks_demo_artist"))
         self.setMinimumSize(0, 0)
@@ -51,6 +64,10 @@ class IslandPreview(QWidget):
         self._position = ISLAND_PREVIEW_DEMO_POSITION
         self._duration = ISLAND_PREVIEW_DEMO_DURATION
         self.theme_manager.theme_changed.connect(self.update)
+
+    def set_style(self, style_id: object) -> None:
+        self.spec = style_for(style_id)
+        self.update()
 
     def set_content(
         self,
@@ -67,6 +84,13 @@ class IslandPreview(QWidget):
         self._duration = max(0, duration)
         self.update()
 
+    def _font(self, role: str, strong: bool = False) -> QFont:
+        font = self.theme_manager.font(role, strong=strong)
+        family = style_font_family(self.spec)
+        if family:
+            font.setFamily(family)
+        return font
+
     def paintEvent(self, event) -> None:
         del event
         theme = self.theme_manager.theme
@@ -74,28 +98,43 @@ class IslandPreview(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        radius = theme.shape.large
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(colors["island"]))
-        painter.drawRoundedRect(rect, radius, radius)
-        border = QColor(colors["on_island"])
-        border.setAlpha(
-            round(
-                255 * ISLAND_PREVIEW_BORDER_ALPHA / ISLAND_PERCENT_SCALE
+        if self.spec.id == "float":
+            radius = theme.shape.large
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(colors["island"]))
+            painter.drawRoundedRect(rect, radius, radius)
+            border = QColor(colors["on_island"])
+            border.setAlpha(
+                round(
+                    255 * ISLAND_PREVIEW_BORDER_ALPHA / ISLAND_PERCENT_SCALE
+                )
             )
-        )
-        painter.setPen(QColor(border))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(
-            rect.adjusted(
-                ISLAND_BORDER_WIDTH / 2,
-                ISLAND_BORDER_WIDTH / 2,
-                -ISLAND_BORDER_WIDTH / 2,
-                -ISLAND_BORDER_WIDTH / 2,
-            ),
-            radius,
-            radius,
-        )
+            painter.setPen(QColor(border))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(
+                rect.adjusted(
+                    ISLAND_BORDER_WIDTH / 2,
+                    ISLAND_BORDER_WIDTH / 2,
+                    -ISLAND_BORDER_WIDTH / 2,
+                    -ISLAND_BORDER_WIDTH / 2,
+                ),
+                radius,
+                radius,
+            )
+        else:
+            shell = shell_rect(rect, self.spec)
+            radius = style_radius(
+                self.spec, "peek", self.width(), self.height(),
+                theme_island_radius=theme.shape.large,
+                theme_large_radius=theme.shape.large,
+            )
+            if self.spec.shadow:
+                radius = max(0.0, radius - 3.0)
+            paint_island_shell(
+                painter, shell, theme, self.spec, radius,
+                opacity=1.0,
+                border_alpha=ISLAND_PREVIEW_BORDER_ALPHA,
+            )
 
         art = QRectF(
             ISLAND_PREVIEW_ART_X,
@@ -114,7 +153,7 @@ class IslandPreview(QWidget):
             painter.drawPixmap(art.toRect(), self._art)
             painter.restore()
 
-        title_font = self.theme_manager.font("body", strong=True)
+        title_font = self._font("body", strong=True)
         painter.setFont(title_font)
         painter.setPen(QColor(colors["on_island"]))
         painter.drawText(
@@ -125,9 +164,9 @@ class IslandPreview(QWidget):
                 ISLAND_PREVIEW_TITLE_HEIGHT,
             ),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self._title,
+            style_label(self._title, self.spec),
         )
-        painter.setFont(self.theme_manager.font("caption"))
+        painter.setFont(self._font("caption"))
         painter.setPen(QColor(colors["island_muted"]))
         painter.drawText(
             QRectF(
@@ -137,7 +176,7 @@ class IslandPreview(QWidget):
                 ISLAND_PREVIEW_ARTIST_HEIGHT,
             ),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self._artist,
+            style_label(self._artist, self.spec),
         )
 
         progress = QRectF(
@@ -146,19 +185,22 @@ class IslandPreview(QWidget):
             max(1, self.width() - ISLAND_PREVIEW_TEXT_RIGHT_RESERVE),
             ISLAND_PREVIEW_PROGRESS_HEIGHT,
         )
-        painter.setBrush(QColor(colors["on_island"]))
-        painter.setOpacity(0.24)
-        painter.drawRoundedRect(progress, 2, 2)
-        painter.setOpacity(1)
-        active = QRectF(progress)
         fraction = (
             min(1.0, self._position / self._duration)
             if self._duration
             else 0.0
         )
-        active.setWidth(progress.width() * fraction)
-        painter.setBrush(QColor(colors["accent"]))
-        painter.drawRoundedRect(active, 2, 2)
+        if self.spec.id == "float":
+            painter.setBrush(QColor(colors["on_island"]))
+            painter.setOpacity(0.24)
+            painter.drawRoundedRect(progress, 2, 2)
+            painter.setOpacity(1)
+            active = QRectF(progress)
+            active.setWidth(progress.width() * fraction)
+            painter.setBrush(QColor(colors["accent"]))
+            painter.drawRoundedRect(active, 2, 2)
+        else:
+            self._paint_style_progress(painter, progress, theme, fraction)
 
         play = QRectF(
             self.width() - ISLAND_PREVIEW_CONTROL_X,
@@ -166,6 +208,8 @@ class IslandPreview(QWidget):
             ISLAND_PREVIEW_CONTROL_SIZE,
             ISLAND_PREVIEW_CONTROL_SIZE,
         )
+        painter.setOpacity(1)
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(colors["accent"]))
         painter.drawEllipse(play)
         triangle = QPainterPath()
@@ -184,6 +228,65 @@ class IslandPreview(QWidget):
         triangle.closeSubpath()
         painter.setBrush(QColor(colors["on_accent"]))
         painter.drawPath(triangle)
+
+    def _paint_style_progress(
+        self, painter: QPainter, progress: QRectF, theme, fraction: float,
+    ) -> None:
+        colors = theme.colors
+        spec = self.spec
+        accent = QColor(colors.get("glow", colors["accent"]))
+        on_island = QColor(colors["on_island"])
+        value = round(fraction * 100)
+        progress = QRectF(
+            progress.left(), progress.center().y() - 3,
+            progress.width(), max(4, min(10, spec.bar_height_dp)),
+        )
+        if spec.bar == "blocks":
+            painter.setFont(QFont("Consolas", 9))
+            painter.setPen(on_island)
+            painter.drawText(
+                progress,
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                bar_blocks_text(value),
+            )
+            return
+        if spec.bar == "segments":
+            gap = 3.0
+            count = 10
+            width = (progress.width() - gap * (count - 1)) / count
+            filled = bar_fill_segments(value)
+            painter.setPen(Qt.PenStyle.NoPen)
+            for index in range(count):
+                seg = QRectF(
+                    progress.left() + index * (width + gap),
+                    progress.top(), width, progress.height(),
+                )
+                color = QColor(accent if index < filled else on_island)
+                if index >= filled:
+                    color.setAlpha(55)
+                painter.setBrush(color)
+                painter.drawRoundedRect(seg, 2, 2)
+            return
+        radius = progress.height() / 2
+        track = QColor(on_island)
+        track.setAlpha(60)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(track)
+        painter.drawRoundedRect(progress, radius, radius)
+        fill = QRectF(
+            progress.left(), progress.top(),
+            progress.width() * fraction, progress.height(),
+        )
+        if spec.bar == "glow":
+            glow = QColor(accent)
+            glow.setAlpha(70)
+            painter.setPen(QPen(glow, 4))
+            if fill.width() > 0:
+                painter.drawRoundedRect(fill, radius, radius)
+            painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(accent)
+        if fill.width() > 0:
+            painter.drawRoundedRect(fill, radius, radius)
 
     @staticmethod
     def decode_art(encoded: str) -> QPixmap | None:

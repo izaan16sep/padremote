@@ -1,278 +1,1160 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import (
+    QEvent, QMimeData, QPoint, QRectF, Qt, QTimer, QPropertyAnimation,
+)
+from PySide6.QtGui import (
+    QColor, QDrag, QKeySequence, QLinearGradient, QPainter, QPen, QShortcut,
+)
 from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QScrollArea,
-    QVBoxLayout,
-    QWidget,
+    QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
+    QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from ...core.theme.model import Theme
-from ..island.preview import IslandPreview
+from ..island.modules import NowModule, PhoneModule, SystemModule
+from ..island.state import IslandState
+from ..island.styles import STYLES, style_for, style_radius
+from ..island.surface import IslandSurface
+from ..island.view import IslandView
+from ..services.models import (
+    MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot,
+)
+from ..focus import set_visual_tab_order
+from ..strings import text
+from ..kit.icon import Icon
+from ..kit.pill import Pill
 from ..kit.segmented import SegmentedControl
 from ..kit.settings_row import SettingsRow
 from ..kit.slider import Slider
+from ..kit.toast import Toast
 from ..kit.toggle import Toggle
-from ..metrics import ISLAND_PEEK_SIZE
-from ..strings import text
 from ..shell.pages import Page
+from ._island_preview import MiniIslandStage
+
+
+_MODULES = {
+    "phone": ("Phone", "Connection and pairing status", "smartphone"),
+    "now": ("Now", "Track and playback controls", "music"),
+    "system": ("System", "CPU, memory and GPU status", "cpu"),
+}
+_DEMO_SNAPSHOT = Snapshot(
+    phone=PhoneSnapshot(connected=True, name="PadRemote demo", available=True),
+    media=MediaSnapshot(
+        title="Golden Hour",
+        artist="PadRemote demo",
+        status="playing",
+        position_ms=42_000,
+        duration_ms=100_000,
+        volume=62,
+        available=True,
+    ),
+    system=SystemSnapshot(cpu=27, ram=48, gpu=12),
+)
+
+
+class _SectionCard(QFrame):
+    def __init__(self, title: str, parent=None) -> None:
+        super().__init__(parent)
+        self.setProperty("role", "section-card")
+        self.setAccessibleName(title)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 8)
+        self._layout.setSpacing(0)
+        heading = QLabel(title)
+        heading.setAccessibleName(title)
+        heading.setProperty("role", "section-heading")
+        heading.setContentsMargins(16, 12, 16, 8)
+        self._layout.addWidget(heading)
+        self._separators: dict[QWidget, QFrame] = {}
+        self._has_content = False
+
+    def add_row(self, row: QWidget) -> QFrame | None:
+        divider = self._add_divider() if self._has_content else None
+        self._layout.addWidget(row)
+        if divider is not None:
+            self._separators[row] = divider
+        self._has_content = True
+        return divider
+
+    def add_content(self, widget: QWidget) -> None:
+        if self._has_content:
+            self._add_divider()
+        self._layout.addWidget(widget)
+        self._has_content = True
+
+    def set_row_visible(self, row: QWidget, visible: bool) -> None:
+        row.setVisible(visible)
+        divider = self._separators.get(row)
+        if divider is not None:
+            divider.setVisible(visible)
+
+    def _add_divider(self) -> QFrame:
+        divider = QFrame(self)
+        divider.setFixedHeight(1)
+        divider.setProperty("role", "divider")
+        self._layout.addWidget(divider)
+        return divider
+
+
+class _PreviewController:
+    def __init__(self, stage: "_IslandPreviewStage") -> None:
+        self.stage = stage
+
+    def click(self) -> None:
+        pass
+
+    def pointer_enter(self) -> None:
+        pass
+
+    def pointer_leave(self) -> None:
+        pass
+
+    def select_tab(self, module: str) -> None:
+        self.stage.set_active_module(module)
+
+
+class _IslandPreviewStage(QFrame):
+    def __init__(self, theme_manager, settings, parent=None) -> None:
+        super().__init__(parent)
+        self.theme_manager = theme_manager
+        self.settings = settings
+        self.setProperty("role", "preview-stage")
+        self.setAccessibleName("Live Island preview")
+        self.setAccessibleDescription(
+            "Demo data: Golden Hour by PadRemote demo, volume 62 percent, "
+            "brightness 80 percent."
+        )
+        self.setFixedHeight(176)
+        self.mode = "resting"
+        self.active_module = "now"
+        self.demo_volume = 62
+        self.demo_brightness = 80
+        self.brightness_available = True
+        self._page_visible = False
+
+        self.phone_module = PhoneModule(self)
+        self.now_module = NowModule(parent=self)
+        self.system_module = SystemModule(self)
+        self.island_view = IslandView(
+            theme_manager,
+            self.phone_module,
+            self.now_module,
+            self.system_module,
+        )
+        self.island_view.set_controller(_PreviewController(self))
+        self.island_view.update_snapshot(_DEMO_SNAPSHOT)
+        self.island_surface = IslandSurface(theme_manager, self)
+        self.island_view.setParent(self.island_surface)
+        surface_layout = QVBoxLayout(self.island_surface)
+        surface_layout.setContentsMargins(0, 0, 0, 0)
+        surface_layout.setSpacing(0)
+        surface_layout.addWidget(self.island_view)
+
+        controls = QWidget(self)
+        controls_layout = QHBoxLayout(controls)
+        controls_layout.setContentsMargins(0, 0, 0, 0)
+        controls_layout.setSpacing(8)
+        self._mode_order = ("resting", "volume", "brightness", "open")
+        self.state_control = SegmentedControl(
+            [
+                text("island_preview_resting"),
+                text("island_preview_volume"),
+                text("island_preview_brightness"),
+                text("island_preview_open"),
+            ],
+            controls,
+        )
+        self.state_control.setAccessibleName("Island preview state")
+        self.state_control.buttons[0].setChecked(True)
+        for button, mode in zip(
+            self.state_control.buttons, self._mode_order,
+        ):
+            button.clicked.connect(
+                lambda _checked=False, target=mode: self.set_mode(target)
+            )
+        controls_layout.addWidget(self.state_control)
+        controls_layout.addStretch(1)
+        self.play_button = QPushButton(text("island_preview_play"))
+        self.play_button.setAccessibleName(text("island_preview_play"))
+        self.play_button.clicked.connect(self._toggle_demo)
+        controls_layout.addWidget(self.play_button)
+
+        self.brightness_label = QLabel(text("island_brightness_unavailable"))
+        self.brightness_label.setAccessibleName(
+            text("island_brightness_unavailable")
+        )
+        self.brightness_label.setProperty("role", "muted")
+        self.brightness_label.setVisible(False)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 0, 12, 10)
+        layout.addStretch(1)
+        layout.addWidget(self.brightness_label)
+        layout.addWidget(controls)
+
+        self.demo_timer = QTimer(self)
+        self.demo_timer.setInterval(2000)
+        self.demo_timer.timeout.connect(self._advance_demo)
+        self._demo_running = False
+        self._fade_animation = None
+        self.theme_manager.theme_changed.connect(self._theme_changed)
+        self._sync_state()
+
+    def set_page_visible(self, visible: bool) -> None:
+        self._page_visible = visible
+        if visible and self._demo_running:
+            self.demo_timer.start()
+        else:
+            self.demo_timer.stop()
+
+    def sync_settings(self) -> None:
+        self._sync_state()
+
+    def crossfade(self) -> None:
+        effect = QGraphicsOpacityEffect(self.island_surface)
+        self.island_surface.setGraphicsEffect(effect)
+        animation = QPropertyAnimation(effect, b"opacity", self)
+        animation.setDuration(150)
+        animation.setStartValue(0.35)
+        animation.setEndValue(1.0)
+        animation.finished.connect(
+            lambda: self.island_surface.setGraphicsEffect(None)
+        )
+        self._fade_animation = animation
+        animation.start()
+
+    def set_brightness_available(self, available: bool) -> None:
+        self.brightness_available = bool(available)
+        self.brightness_label.setVisible(not self.brightness_available)
+        self.update()
+
+    def set_mode(self, mode: str) -> None:
+        if mode not in self._mode_order:
+            raise ValueError(f"Unknown Island preview mode: {mode}")
+        self.mode = mode
+        index = self._mode_order.index(mode)
+        button = self.state_control.buttons[index]
+        if not button.isChecked():
+            button.setChecked(True)
+        self._sync_state()
+
+    def set_active_module(self, module: str) -> None:
+        if module not in self.island_view.modules:
+            return
+        self.active_module = module
+        self._sync_state()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_state()
+
+    def paintEvent(self, event) -> None:
+        del event
+        theme = self.theme_manager.theme
+        first, second = theme.thumb.backdrop
+        gradient = QLinearGradient(0, 0, self.width(), self.height())
+        gradient.setColorAt(0, QColor(first))
+        gradient.setColorAt(1, QColor(second))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), gradient)
+        screen = QRectF(8, 8, max(1, self.width() - 16), self.height() - 16)
+        painter.setBrush(QColor(theme.colors["surface"]))
+        painter.setPen(QPen(QColor(theme.colors["line"]), 1))
+        painter.drawRoundedRect(screen, theme.shape.medium, theme.shape.medium)
+        edge = QColor(theme.colors["accent"])
+        edge.setAlpha(160)
+        painter.setPen(QPen(edge, 2))
+        painter.drawLine(
+            QPoint(round(screen.left() + 14), round(screen.top() + 2)),
+            QPoint(round(screen.right() - 14), round(screen.top() + 2)),
+        )
+
+    def _theme_changed(self, _theme: Theme) -> None:
+        self.update()
+        self._sync_state()
+
+    def _sync_state(self) -> None:
+        if not hasattr(self, "island_view"):
+            return
+        scale = self.settings.get("island_scale")
+        if isinstance(scale, bool) or not isinstance(scale, int):
+            scale = 100
+        horizontal = self.settings.get("island_horizontal_offset_dp")
+        if isinstance(horizontal, bool) or not isinstance(horizontal, int):
+            horizontal = 0
+        horizontal = max(-400, min(400, horizontal))
+        modules = self.settings.get("island_modules")
+        enabled = tuple(
+            module for module in modules
+            if module in _MODULES
+        ) if isinstance(modules, list) else tuple(_MODULES)
+        enabled = enabled or ("phone",)
+        if self.active_module not in enabled:
+            self.active_module = enabled[0]
+        spec = style_for(self.settings.get("island_style"))
+        self.last_synced_settings = {
+            "island_scale": scale,
+            "island_horizontal_offset_dp": horizontal,
+            "island_idle_style": self.settings.get("island_idle_style"),
+            "island_modules": enabled,
+            "island_tab_icons": self.settings.get("island_tab_icons"),
+            "island_style": spec.id,
+            "preview_mode": self.mode,
+            "active_module": self.active_module,
+        }
+        self.island_surface.set_style(spec.id)
+        self.island_view.set_tab_icons(
+            self.settings.get("island_tab_icons") == "icons",
+        )
+        if self.mode == "open":
+            state = IslandState.EXPANDED
+            peek_kind = None
+            bar_kind = None
+            bar_value = 0
+        elif self.mode in {"volume", "brightness"}:
+            state = IslandState.PEEK
+            peek_kind = "bar"
+            bar_kind = self.mode
+            bar_value = (
+                self.demo_brightness if bar_kind == "brightness"
+                else self.demo_volume
+            )
+        else:
+            peek_kind = None
+            bar_kind = None
+            bar_value = 0
+            state = (
+                IslandState.MINIMAL
+                if self.settings.get("island_idle_style") == "minimal"
+                else IslandState.COMPACT
+            )
+        self.island_view.set_state(
+            state,
+            active_module=self.active_module,
+            peek_module=None,
+            enabled_modules=enabled,
+            peek_kind=peek_kind,
+            bar_kind=bar_kind,
+            bar_value=bar_value,
+            bar_muted=False,
+            style_id=spec.id,
+        )
+        from ..island.geometry import island_size
+        size = island_size(
+            state, scale=scale, module=self.active_module,
+            style_id=spec.id, peek_kind=peek_kind,
+        )
+        available_height = max(40, self.height() - 54)
+        display_scale = min(
+            1.0,
+            available_height / max(1, size.height),
+            max(1, self.width() - 32) / max(1, size.width),
+        )
+        width = max(1, round(size.width * display_scale))
+        height = max(1, round(size.height * display_scale))
+        self.island_surface.setFixedSize(width, height)
+        self.island_view.setFixedSize(width, height)
+        self.island_view.stack.setFixedSize(width, height)
+        center = self.width() // 2
+        offset = round(horizontal * scale / 100)
+        left = max(8, min(self.width() - width - 8, center - width // 2 + offset))
+        top = 14
+        self.island_surface.move(left, top)
+        shape_override = self.settings.get("island_shape")
+        if not isinstance(shape_override, str):
+            shape_override = "auto"
+        self.island_surface.set_corner_radius(style_radius(
+            spec,
+            state.value,
+            width,
+            height,
+            scale=scale,
+            theme_island_radius=self.theme_manager.theme.shape.island,
+            theme_large_radius=self.theme_manager.theme.shape.large,
+            shape_override=shape_override,
+        ))
+        self.island_surface.raise_()
+        self.island_view.update()
+
+    def _toggle_demo(self) -> None:
+        self._demo_running = not self._demo_running
+        label = (
+            text("island_preview_pause") if self._demo_running
+            else text("island_preview_play")
+        )
+        self.play_button.setText(label)
+        self.play_button.setAccessibleName(label)
+        if self._demo_running and self._page_visible:
+            self.demo_timer.start()
+        else:
+            self.demo_timer.stop()
+
+    def _advance_demo(self) -> None:
+        index = self._mode_order.index(self.mode)
+        self.set_mode(self._mode_order[(index + 1) % len(self._mode_order)])
+
+
+class _StyleTile(QPushButton):
+    def __init__(
+        self, name: str, description: str, theme_manager, selected: bool,
+        parent=None, *, style_id: str | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.name = name
+        self.description = description
+        self.style_id = style_for(style_id).id if style_id is not None else "float"
+        self.setCheckable(True)
+        self.setChecked(selected)
+        self.setProperty("role", "style-tile")
+        self.setAccessibleName(f"{name}. {description}")
+        self.setAccessibleDescription(description)
+        self.setToolTip(description)
+        self.setMinimumWidth(168)
+        self.setFixedHeight(160)
+        self.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Fixed,
+        )
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 8, 10, 10)
+        layout.setSpacing(6)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.mini_stage = MiniIslandStage(theme_manager, self.style_id, self)
+        layout.addWidget(self.mini_stage)
+        title_row = QWidget(self)
+        title_layout = QHBoxLayout(title_row)
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.setSpacing(6)
+        self.name_label = QLabel(name, title_row)
+        self.name_label.setAccessibleName(name)
+        title_layout.addWidget(self.name_label)
+        self.default_badge = QLabel(text("island_style_default"), title_row)
+        self.default_badge.setProperty("role", "muted")
+        title_layout.addWidget(self.default_badge)
+        title_layout.addStretch(1)
+        self.check_label = QLabel("✓", title_row)
+        self.check_label.setAccessibleName(text("island_style_selected"))
+        title_layout.addWidget(self.check_label)
+        layout.addWidget(title_row)
+        self.description_label = QLabel(description, self)
+        self.description_label.setWordWrap(True)
+        self.description_label.setMaximumHeight(40)
+        self.description_label.setProperty("role", "muted")
+        self.description_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+        layout.addWidget(self.description_label)
+        self.name_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+        self.default_badge.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+        self.check_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+        self.mini_stage.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+        self.toggled.connect(self._sync_selected)
+        self._sync_selected()
+
+    def _sync_selected(self, selected: bool | None = None) -> None:
+        selected = self.isChecked() if selected is None else selected
+        self.check_label.setVisible(selected)
+        self.setProperty("selected", selected)
+        self.style().unpolish(self)
+        self.style().polish(self)
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right):
+            self.click()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
+class _DragHandle(QLabel):
+    def __init__(self, module: str, parent=None) -> None:
+        super().__init__("::", parent)
+        self.module = module
+        self.setAccessibleName(f"Reorder {_MODULES[module][0]}")
+        self.setAccessibleDescription("Drag to change module order")
+        self.setToolTip(self.accessibleDescription())
+        self._start_position: QPoint | None = None
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._start_position = event.position().toPoint()
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        if (
+            self._start_position is None
+            or not event.buttons() & Qt.MouseButton.LeftButton
+            or (event.position().toPoint() - self._start_position).manhattanLength()
+            < self.startDragDistance()
+        ):
+            event.accept()
+            return
+        drag = QDrag(self)
+        mime = QMimeData()
+        mime.setText(self.module)
+        drag.setMimeData(mime)
+        drag.exec(Qt.DropAction.MoveAction)
+        self._start_position = None
+        event.accept()
+
+
+class _ModuleCard(QFrame):
+    def __init__(self, module: str, page: "IslandPage", parent=None) -> None:
+        super().__init__(parent)
+        self.module = module
+        self.page = page
+        self.setAcceptDrops(True)
+        self.setProperty("role", "module-card")
+        self.setAccessibleName(_MODULES[module][0])
+        self.setMinimumHeight(72)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(12)
+        self.icon = Icon(
+            _MODULES[module][2],
+            20,
+            "muted",
+            self,
+            page.theme_manager,
+        )
+        layout.addWidget(self.icon)
+        labels = QWidget(self)
+        labels_layout = QVBoxLayout(labels)
+        labels_layout.setContentsMargins(0, 0, 0, 0)
+        labels_layout.setSpacing(2)
+        self.name_label = QLabel(_MODULES[module][0], labels)
+        self.name_label.setAccessibleName(_MODULES[module][0])
+        self.description_label = QLabel(_MODULES[module][1], labels)
+        self.description_label.setAccessibleName(_MODULES[module][1])
+        self.description_label.setProperty("role", "muted")
+        self.description_label.setWordWrap(False)
+        labels_layout.addWidget(self.name_label)
+        labels_layout.addWidget(self.description_label)
+        layout.addWidget(labels, 1)
+        self.position_label = QLabel("", self)
+        self.position_label.setAccessibleName("Module position")
+        layout.addWidget(self.position_label)
+        self.toggle = Toggle(parent=self)
+        self.toggle.setAccessibleName(f"Enable {_MODULES[module][0]} module")
+        self.toggle.setAccessibleDescription("On or off")
+        self.toggle.setToolTip("On or off")
+        self.toggle.setChecked(module in page._order)
+        self.toggle.toggled.connect(
+            lambda checked, selected=module:
+            page._module_toggled(selected, checked)
+        )
+        layout.addWidget(self.toggle)
+        self.drag_handle = _DragHandle(module, self)
+        layout.addWidget(self.drag_handle)
+        for key, delta in (("Alt+Up", -1), ("Alt+Down", 1)):
+            shortcut = QShortcut(QKeySequence(key), self)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(
+                lambda selected=module, step=delta:
+                page._move_module(selected, step)
+            )
+        self._shortcuts = self.findChildren(QShortcut)
+
+    def set_position(self, position: int | None) -> None:
+        label = str(position) if position is not None else "Off"
+        self.position_label.setText(label)
+        self.position_label.setAccessibleName(f"Position {label}")
+
+    def dragEnterEvent(self, event) -> None:
+        if event.mimeData().text() in self.page.module_cards:
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event) -> None:
+        source = event.mimeData().text()
+        if source in self.page.module_cards:
+            self.page._reorder_module(source, self.module)
+            event.acceptProposedAction()
+        else:
+            event.ignore()
 
 
 class IslandPage(Page):
-    def __init__(self, settings, theme_manager, parent=None) -> None:
+    def __init__(
+        self, settings, theme_manager, navigate=None, parent=None, *,
+        brightness_reader=None,
+    ) -> None:
         super().__init__("island", parent)
         self.settings = settings
         self.theme_manager = theme_manager
+        self.navigate = navigate
+        self._order = self._enabled_modules()
         self._syncing = False
+
+        self.status_pill = Pill()
+        self.status_pill.setAccessibleDescription("Island visibility status")
+        self.visible_toggle = Toggle(text("island_show_title"), self)
+        self.visible_toggle.setAccessibleName(text("island_show_title"))
+        self.visible_toggle.setChecked(
+            self.settings.get("island_enabled") is True
+        )
+        self.visible_toggle.toggled.connect(self._visibility_changed)
+
+        root = self.layout()
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        self.preview_stage = _IslandPreviewStage(
+            theme_manager, settings, self,
+        )
+        root.addWidget(self.preview_stage)
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setAccessibleName(text("island_title"))
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+        )
         content = QWidget()
         content.setProperty("role", "background")
         content_layout = QVBoxLayout(content)
-        content_layout.setContentsMargins(0, 0, 0, 0)
-        content_layout.setSpacing(8)
+        content_layout.setContentsMargins(0, 0, 0, 24)
+        content_layout.setSpacing(12)
         scroll.setWidget(content)
-        self.layout().addWidget(scroll)
+        root.addWidget(scroll, 1)
+        self.scroll = scroll
 
-        preview_row = QWidget(content)
-        preview_layout = QVBoxLayout(preview_row)
-        preview_layout.setContentsMargins(16, 12, 16, 12)
-        self.preview = IslandPreview(theme_manager, preview_row)
-        self.preview.setFixedSize(*ISLAND_PEEK_SIZE)
-        preview_layout.addWidget(
-            self.preview, 0, Qt.AlignmentFlag.AlignHCenter,
+        self.style_section = _SectionCard(text("island_style_heading"), content)
+        self.style_grid_widget = QWidget(self.style_section)
+        self.style_grid = QGridLayout(self.style_grid_widget)
+        self.style_grid.setContentsMargins(16, 0, 16, 12)
+        self.style_grid.setHorizontalSpacing(12)
+        self.style_grid.setVerticalSpacing(12)
+        self.style_group = QButtonGroup(self)
+        self.style_group.setExclusive(True)
+        current_style = style_for(self.settings.get("island_style")).id
+        self.style_tiles: dict[str, _StyleTile] = {}
+        self.style_buttons: list[_StyleTile] = []
+        for spec in STYLES:
+            tile = _StyleTile(
+                text(spec.name_key),
+                text(spec.summary_key),
+                theme_manager,
+                spec.id == current_style,
+                self.style_grid_widget,
+                style_id=spec.id,
+            )
+            tile.clicked.connect(
+                lambda checked=False, selected=spec.id:
+                self._select_style(selected)
+            )
+            tile.toggled.connect(
+                lambda checked, selected=spec.id:
+                self._style_tile_toggled(selected, checked)
+            )
+            self.style_group.addButton(tile)
+            self.style_tiles[spec.id] = tile
+            self.style_buttons.append(tile)
+        self.float_tile = self.style_tiles["float"]
+        self.style_section.add_content(self.style_grid_widget)
+        self.match_colours_row = QWidget(self.style_section)
+        match_layout = QHBoxLayout(self.match_colours_row)
+        match_layout.setContentsMargins(16, 0, 16, 10)
+        match_layout.setSpacing(8)
+        self.selected_style_label = QLabel("", self.match_colours_row)
+        self.selected_style_label.setProperty("role", "muted")
+        match_layout.addWidget(self.selected_style_label, 1)
+        self.match_colours_button = QPushButton(
+            text("island_match_colours"), self.match_colours_row,
         )
-        content_layout.addWidget(preview_row)
+        self.match_colours_button.setAccessibleName(
+            text("island_match_colours")
+        )
+        self.match_colours_button.setToolTip(
+            text("island_match_colours_description")
+        )
+        self.match_colours_button.clicked.connect(self._match_colours)
+        match_layout.addWidget(self.match_colours_button)
+        self.style_section.add_content(self.match_colours_row)
+        content_layout.addWidget(self.style_section)
 
-        self.visible_toggle = self._toggle_row(
-            content_layout,
-            "island_show_title",
-            "island_show_description",
-            "island_enabled",
+        self.appearance = _SectionCard(
+            text("island_appearance_heading"), content,
         )
-        self.position = self._label_row(
-            content_layout,
-            "island_position",
-            "island_position_description",
-            "Top centre",
+        self.look_row = SettingsRow(
+            text("island_look"), text("island_look_description"), content,
         )
-        self.horizontal = self._slider_row(
-            content_layout,
-            "island_horizontal_offset",
-            "island_horizontal_offset_description",
-            "island_horizontal_offset_dp",
-            -400,
-            400,
+        look_content = QWidget(self.look_row)
+        look_layout = QHBoxLayout(look_content)
+        look_layout.setContentsMargins(0, 0, 0, 0)
+        look_layout.setSpacing(8)
+        self.look_swatch = QFrame(look_content)
+        self.look_swatch.setFixedSize(20, 20)
+        look_layout.addWidget(self.look_swatch)
+        self.look_name = QLabel("", look_content)
+        self.look_name.setAccessibleName(text("island_look"))
+        look_layout.addWidget(self.look_name)
+        self.change_look = QPushButton(text("island_change_look"))
+        self.change_look.setAccessibleName(text("island_change_look"))
+        self.change_look.clicked.connect(self._open_looks)
+        look_layout.addWidget(self.change_look)
+        self.look_row.layout().addWidget(look_content)
+        self.appearance.add_row(self.look_row)
+
+        self.tab_style_row, self.tab_style = self._segmented_row(
+            "island_tab_style",
+            "island_tab_style_description",
+            ("island_tab_icons", "island_tab_labels"),
+            ("icons", "labels"),
+            self.settings.get("island_tab_icons"),
+            "island_tab_icons",
         )
-        self.scale = self._slider_row(
-            content_layout,
-            "island_size",
-            "island_size_description",
-            "island_scale",
-            75,
-            150,
+        self.tab_style_control = self.tab_style
+        self.appearance.add_row(self.tab_style_row)
+
+        self.size_row, self.scale, self.scale_value = self._slider_row(
+            "island_size", "island_size_description",
+            "island_scale", 75, 150, 5, "%",
         )
-        self.idle = self._segmented_row(
-            content_layout,
-            "island_idle_style",
-            "island_idle_style_description",
-            ("island_compact", "island_minimal"),
-            ("compact", "minimal"),
-            self.settings.get("island_idle_style"),
-        )
-        self.open_on = self._segmented_row(
-            content_layout,
-            "island_open_with",
-            "island_open_with_description",
-            ("island_click", "island_hover"),
-            ("click", "hover"),
-            self.settings.get("island_open_on"),
-        )
-        self.hover = self._slider_row(
-            content_layout,
-            "island_hover_delay",
-            "island_hover_delay_description",
-            "island_hover_delay_ms",
-            0,
-            500,
-        )
-        self.hover_row.setVisible(
-            self.settings.get("island_open_on") == "hover"
-        )
-        self.open_on.group.buttonClicked.connect(self._open_on_changed)
-        self.hover.valueChanged.connect(
-            lambda value: self._save("island_hover_delay_ms", value)
-        )
-        self.reduce_motion = self._segmented_row(
-            content_layout,
+        self.appearance.add_row(self.size_row)
+        self.reduce_motion_row, self.reduce_motion = self._segmented_row(
             "island_reduce_motion",
             "island_reduce_motion_description",
             ("island_motion_system", "island_motion_on", "island_motion_off"),
             ("system", "on", "off"),
             self.settings.get("ui_reduce_motion"),
+            "ui_reduce_motion",
         )
-        self._build_modules(content_layout)
-        self.theme_manager.theme_changed.connect(self._sync_preview)
-        self._sync_preview(self.theme_manager.theme)
+        self.reduce_motion_control = self.reduce_motion
+        self.appearance.add_row(self.reduce_motion_row)
+        content_layout.addWidget(self.appearance)
 
-    def _toggle_row(self, layout, title_key, description_key, setting_key):
+        self.behaviour = _SectionCard(
+            text("island_behaviour_heading"), content,
+        )
+        self.idle_row, self.idle = self._segmented_row(
+            "island_idle_style",
+            "island_idle_style_description",
+            ("island_compact", "island_minimal"),
+            ("compact", "minimal"),
+            self.settings.get("island_idle_style"),
+            "island_idle_style",
+        )
+        self.idle_control = self.idle
+        self.behaviour.add_row(self.idle_row)
+        self.open_on_row, self.open_on = self._segmented_row(
+            "island_open_with",
+            "island_open_with_description",
+            ("island_click", "island_hover"),
+            ("click", "hover"),
+            self.settings.get("island_open_on"),
+            "island_open_on",
+        )
+        self.open_on_control = self.open_on
+        self.behaviour.add_row(self.open_on_row)
+        self.hover_row, self.hover, self.hover_value = self._slider_row(
+            "island_hover_delay", "island_hover_delay_description",
+            "island_hover_delay_ms", 0, 1000, 50, " ms",
+        )
+        self.behaviour.add_row(self.hover_row)
+        self.hover_separator = self.behaviour._separators.get(self.hover_row)
+        self.behaviour.set_row_visible(
+            self.hover_row, self.settings.get("island_open_on") == "hover",
+        )
+        self.hide_fullscreen_row = self._toggle_row(
+            "island_hide_fullscreen",
+            "island_hide_fullscreen_description",
+            "island_hide_fullscreen",
+        )
+        self.behaviour.add_row(self.hide_fullscreen_row)
+        self.volume_bar_row = self._toggle_row(
+            "island_bar_volume",
+            "island_bar_volume_description",
+            "island_bar_volume",
+        )
+        self.volume_bar_toggle = self.volume_bar_row.toggle
+        self.behaviour.add_row(self.volume_bar_row)
+        self.brightness_bar_row = self._toggle_row(
+            "island_bar_brightness",
+            "island_bar_brightness_description",
+            "island_bar_brightness",
+        )
+        self.brightness_bar_toggle = self.brightness_bar_row.toggle
+        self.behaviour.add_row(self.brightness_bar_row)
+        content_layout.addWidget(self.behaviour)
+
+        self.modules_section = _SectionCard(
+            text("island_modules"), content,
+        )
+        self.module_list = QWidget(self.modules_section)
+        self.module_layout = QVBoxLayout(self.module_list)
+        self.module_layout.setContentsMargins(8, 0, 8, 8)
+        self.module_layout.setSpacing(8)
+        self.module_cards: dict[str, _ModuleCard] = {
+            module: _ModuleCard(module, self, self.module_list)
+            for module in _MODULES
+        }
+        self._module_controls = {
+            module: (card.toggle,)
+            for module, card in self.module_cards.items()
+        }
+        self.modules_section.add_content(self.module_list)
+        content_layout.addWidget(self.modules_section)
+        self._render_modules()
+
+        self.position_section = _SectionCard(
+            text("island_position_heading"), content,
+        )
+        self.position_row = SettingsRow(
+            text("island_position"), text("island_position_description"), content,
+        )
+        self.position_label = QLabel(text("island_position_top_center"))
+        self.position_label.setAccessibleName(text("island_position_top_center"))
+        self.position_row.layout().addWidget(self.position_label)
+        self.position_section.add_row(self.position_row)
+        self.horizontal_row, self.horizontal, self.horizontal_value = (
+            self._slider_row(
+                "island_horizontal_offset",
+                "island_horizontal_offset_description",
+                "island_horizontal_offset_dp",
+                -400,
+                400,
+                1,
+                " dp",
+            )
+        )
+        self.position_section.add_row(self.horizontal_row)
+        self.reset_position = QPushButton(text("island_position_reset"))
+        self.reset_position.setAccessibleName(text("island_position_reset"))
+        self.reset_position.clicked.connect(lambda: self.horizontal.setValue(0))
+        self.horizontal_row.control_group.layout().addWidget(
+            self.reset_position,
+        )
+        content_layout.addWidget(self.position_section)
+        content_layout.addStretch(1)
+
+        self.theme_manager.theme_changed.connect(self._sync_theme)
+        self._sync_theme(self.theme_manager.theme)
+        self._sync_values()
+        self._layout_style_tiles()
+        self._sync_style_selection()
+        if brightness_reader is not None:
+            try:
+                available = brightness_reader() is not None
+            except Exception:
+                available = False
+            self.set_brightness_available(available)
+        self._schedule_visual_tab_order()
+
+    @property
+    def preview(self):
+        return self.preview_stage.island_view.preview
+
+    def on_show(self) -> None:
+        self.preview_stage.set_page_visible(True)
+
+    def on_hide(self) -> None:
+        self.preview_stage.set_page_visible(False)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._layout_style_tiles()
+        self._schedule_visual_tab_order()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._schedule_visual_tab_order()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() in {
+            QEvent.Type.FontChange,
+            QEvent.Type.ApplicationFontChange,
+        }:
+            self._schedule_visual_tab_order()
+
+    def _schedule_visual_tab_order(self) -> None:
+        window = self.window()
+
+        def relayout() -> None:
+            for widget in (window, *window.findChildren(QWidget)):
+                layout = widget.layout()
+                if layout is not None:
+                    layout.activate()
+            QTimer.singleShot(
+                0, lambda: set_visual_tab_order(window),
+            )
+
+        QTimer.singleShot(0, relayout)
+
+    def _enabled_modules(self) -> list[str]:
+        configured = self.settings.get("island_modules")
+        enabled = [
+            item for item in configured
+            if item in _MODULES
+        ] if isinstance(configured, list) else list(_MODULES)
+        return enabled or ["phone"]
+
+    def _layout_style_tiles(self) -> None:
+        if not hasattr(self, "style_grid"):
+            return
+        width = max(1, self.style_grid_widget.width() - 32)
+        columns = max(2, min(5, (width + 12) // (168 + 12)))
+        for tile in self.style_buttons:
+            self.style_grid.removeWidget(tile)
+        for index, tile in enumerate(self.style_buttons):
+            self.style_grid.addWidget(
+                tile, index // columns, index % columns, 1, 1,
+            )
+            tile.show()
+        for column in range(5):
+            self.style_grid.setColumnStretch(
+                column, 1 if column < columns else 0,
+            )
+
+    def _slider_row(
+        self, title_key, description_key, setting_key, minimum, maximum,
+        step, suffix,
+    ):
+        row = SettingsRow(text(title_key), text(description_key), self)
+        slider = Slider(row)
+        slider.setRange(minimum, maximum)
+        slider.setSingleStep(step)
+        slider.setPageStep(step)
+        value = self.settings.get(setting_key)
+        if isinstance(value, bool) or not isinstance(value, int):
+            value = 0 if minimum < 0 else minimum
+        slider.setValue(value)
+        slider.setAccessibleName(text(title_key))
+        value_label = QLabel(self._format_value(slider.value(), suffix))
+        value_label.setAccessibleName(value_label.text())
+        value_label.setMinimumWidth(48)
+        value_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        controls = QWidget(row)
+        controls_layout = QHBoxLayout(controls)
+        controls_layout.setContentsMargins(0, 0, 0, 0)
+        controls_layout.setSpacing(8)
+        controls_layout.addWidget(slider)
+        controls_layout.addWidget(value_label)
+
+        def changed(selected: int) -> None:
+            value_label.setText(self._format_value(selected, suffix))
+            value_label.setAccessibleName(value_label.text())
+            self._save(setting_key, int(selected))
+
+        slider.valueChanged.connect(changed)
+        row.layout().addWidget(controls)
+        row.control_group = controls
+        if setting_key == "island_hover_delay_ms":
+            self.hover_row = row
+        return row, slider, value_label
+
+    @staticmethod
+    def _format_value(value: int, suffix: str) -> str:
+        return f"{value}{suffix}"
+
+    def _segmented_row(
+        self, title_key, description_key, label_keys, values, selected,
+        setting_key,
+    ):
+        row = SettingsRow(text(title_key), text(description_key), self)
+        control = SegmentedControl(
+            [text(key) for key in label_keys], row,
+        )
+        for button, value in zip(control.buttons, values):
+            button.setChecked(value == selected)
+            button.clicked.connect(
+                lambda _checked=False, selected_value=value:
+                self._segmented_changed(setting_key, selected_value)
+            )
+        row.layout().addWidget(control)
+        return row, control
+
+    def _toggle_row(self, title_key, description_key, setting_key):
         row = SettingsRow(
             text(title_key), text(description_key), self,
         )
-        toggle = Toggle(text(title_key), row)
+        toggle = Toggle(parent=row)
+        toggle.setAccessibleName(text(title_key))
         toggle.setChecked(self.settings.get(setting_key) is True)
         toggle.toggled.connect(
             lambda value: self._save(setting_key, bool(value))
         )
         row.layout().addWidget(toggle)
-        layout.addWidget(row)
-        return toggle
+        row.toggle = toggle
+        return row
 
-    def _label_row(self, layout, title_key, description_key, value):
-        row = SettingsRow(
-            text(title_key), text(description_key), self,
-        )
-        label = QLabel(value)
-        label.setAccessibleName(value)
-        row.layout().addWidget(label)
-        layout.addWidget(row)
-        return label
+    def _segmented_changed(self, setting_key: str, selected: str) -> None:
+        self._save(setting_key, selected)
+        if setting_key == "island_open_on":
+            self.behaviour.set_row_visible(
+                self.hover_row, selected == "hover",
+            )
+            self.preview_stage.sync_settings()
+            self._schedule_visual_tab_order()
+        elif setting_key == "island_tab_icons":
+            self.preview_stage.sync_settings()
 
-    def _slider_row(
-        self, layout, title_key, description_key, setting_key, minimum, maximum,
-    ):
-        row = SettingsRow(
-            text(title_key), text(description_key), self,
-        )
-        slider = Slider(row)
-        slider.setRange(minimum, maximum)
-        value = self.settings.get(setting_key)
-        if isinstance(value, bool) or not isinstance(value, int):
-            value = 0 if setting_key == "island_horizontal_offset_dp" else (
-                100 if setting_key == "island_scale"
-                else 150
-            )
-        slider.setValue(value)
-        slider.setAccessibleName(text(title_key))
-        slider.valueChanged.connect(
-            lambda selected: self._save(setting_key, int(selected))
-        )
-        row.layout().addWidget(slider)
-        layout.addWidget(row)
-        if setting_key == "island_hover_delay_ms":
-            self.hover_row = row
-        return slider
+    def _visibility_changed(self, enabled: bool) -> None:
+        self._save("island_enabled", bool(enabled))
+        self._sync_status()
 
-    def _segmented_row(
-        self, layout, title_key, description_key, label_keys, values, selected,
-    ):
-        row = SettingsRow(
-            text(title_key), text(description_key), self,
-        )
-        row.setMinimumHeight(72)
-        control = SegmentedControl([text(key) for key in label_keys], row)
-        control.setMinimumHeight(56)
-        control.layout().setSpacing(4)
-        setting_key = (
-            "island_idle_style" if title_key == "island_idle_style"
-            else "island_open_on" if title_key == "island_open_with"
-            else "ui_reduce_motion"
-        )
-        for button, value in zip(control.buttons, values):
-            button.setChecked(value == selected)
-            button.clicked.connect(
-                lambda checked=False, selected_value=value:
-                self._save(setting_key, selected_value)
-            )
-        row.layout().addWidget(control)
-        layout.addWidget(row)
-        return control
+    def _sync_status(self) -> None:
+        enabled = self.settings.get("island_enabled") is True
+        label = text("island_status_on" if enabled else "island_status_off")
+        self.status_pill.setText(label)
+        self.status_pill.setAccessibleName(label)
+        self.status_pill.set_status("connected" if enabled else "waiting")
 
-    def _build_modules(self, layout) -> None:
-        row = SettingsRow(
-            text("island_modules"), text("island_modules_description"), self,
+    def _sync_values(self) -> None:
+        self.hover_row.setVisible(
+            self.settings.get("island_open_on") == "hover",
         )
-        row.setMinimumHeight(196)
-        modules = QWidget(row)
-        modules_layout = QVBoxLayout(modules)
-        modules_layout.setContentsMargins(8, 8, 8, 8)
-        modules_layout.setSpacing(8)
-        enabled = self.settings.get("island_modules")
-        enabled = tuple(
-            item for item in enabled
-            if item in ("phone", "now", "system")
-        ) if isinstance(enabled, list) else ("phone", "now", "system")
-        enabled = enabled or ("phone",)
-        self.module_rows = []
-        for index, module in enumerate(("phone", "now", "system")):
-            module_row = QHBoxLayout()
-            toggle = Toggle(text(f"island_module_{module}"), modules)
-            toggle.setChecked(module in enabled)
-            toggle.setAccessibleName(text(f"island_module_{module}"))
-            toggle.toggled.connect(
-                lambda checked=False, selected=module:
-                self._module_toggled(selected, checked)
-            )
-            module_row.addWidget(toggle)
-            module_row.addStretch(1)
-            up = QPushButton(text("island_module_up"))
-            up.setAccessibleName(
-                text("island_module_move_up").format(module=text(f"island_module_{module}"))
-            )
-            up.setMinimumHeight(28)
-            up.clicked.connect(
-                lambda checked=False, selected=module: self._move_module(selected, -1)
-            )
-            down = QPushButton(text("island_module_down"))
-            down.setAccessibleName(
-                text("island_module_move_down").format(module=text(f"island_module_{module}"))
-            )
-            down.setMinimumHeight(28)
-            down.clicked.connect(
-                lambda checked=False, selected=module: self._move_module(selected, 1)
-            )
-            module_row.addWidget(up)
-            module_row.addWidget(down)
-            module_rows = getattr(self, "_module_controls", {})
-            module_rows[module] = (toggle, up, down)
-            setattr(self, "_module_controls", module_rows)
-            modules_layout.addLayout(module_row)
-        row.layout().addWidget(modules)
-        layout.addWidget(row)
-        self._order = list(enabled)
+        self.hover_separator.setVisible(
+            self.settings.get("island_open_on") == "hover",
+        )
+        self._sync_status()
+        self.preview_stage.sync_settings()
 
-    def _open_on_changed(self, _button) -> None:
-        value = next(
-            value for button, value in zip(
-                self.open_on.buttons, ("click", "hover")
-            )
-            if button.isChecked()
+    def _sync_theme(self, theme: Theme) -> None:
+        self.look_name.setText(theme.name)
+        self.look_name.setAccessibleName(theme.name)
+        self.look_swatch.setStyleSheet(
+            f"background: {theme.colors['accent']};"
+            f"border: 1px solid {theme.colors['line']};"
+            f"border-radius: {theme.shape.small}px;"
         )
-        self.hover_row.setVisible(value == "hover")
-        self._save("island_open_on", value)
+        for tile in self.style_buttons:
+            tile.mini_stage.update()
+            tile.update()
+        self.preview_stage.update()
+
+    def set_brightness_available(self, available: bool) -> None:
+        self.brightness_available = bool(available)
+        if hasattr(self, "preview_stage"):
+            self.preview_stage.set_brightness_available(available)
+
+    def _selected_style_id(self) -> str:
+        return style_for(self.settings.get("island_style")).id
+
+    def _sync_style_selection(self) -> None:
+        selected = self.settings.get("island_style")
+        valid = isinstance(selected, str) and selected in self.style_tiles
+        self.style_group.setExclusive(False)
+        for style_id, tile in self.style_tiles.items():
+            tile.setChecked(valid and style_id == selected)
+            tile._sync_selected()
+        self.style_group.setExclusive(True)
+        spec = style_for(selected)
+        self.selected_style_label.setText(text(spec.summary_key))
+        self.selected_style_label.setAccessibleName(
+            text(spec.name_key) + ". " + text(spec.summary_key)
+        )
+
+    def _style_tile_toggled(self, style_id: str, checked: bool) -> None:
+        tile = self.style_tiles.get(style_id)
+        if tile is not None:
+            tile._sync_selected(checked)
+
+    def _select_style(self, style_id: str) -> None:
+        spec = style_for(style_id)
+        previous_style = self.settings.get("island_style")
+        tile = self.style_tiles[spec.id]
+        if previous_style == spec.id:
+            if not tile.isChecked():
+                self._sync_style_selection()
+            return
+        self._save("island_style", spec.id)
+        self._sync_style_selection()
+        self.preview_stage.crossfade()
+        self.toast = Toast(text("island_style_changed"), self, show_undo=True)
+        self.toast.undo_requested.connect(
+            lambda: self._undo_style(previous_style),
+        )
+        self.style_section.layout().addWidget(self.toast)
+        self.toast.show()
+        QTimer.singleShot(8000, self.toast.hide)
+
+    def _select_float(self) -> None:
+        self._select_style("float")
+
+    def _undo_style(self, previous_style) -> None:
+        self._save("island_style", previous_style)
+        self._sync_style_selection()
+        self.preview_stage.crossfade()
+
+    def _undo_float_style(self, previous_style) -> None:
+        self._undo_style(previous_style)
+
+    def _match_colours(self) -> None:
+        spec = style_for(self.settings.get("island_style"))
+        from ...core.theme.model import Overrides as _Overrides
+        result = self.theme_manager.apply(spec.suggested_look, _Overrides())
+        if result.rejected:
+            return
+        self.settings.set("look_id", spec.suggested_look)
+        self.settings.set("look_accent", None)
+        self.settings.set("look_material", None)
+        self.settings.set("look_roundness", None)
+        self.settings.save()
+        self._sync_theme(self.theme_manager.theme)
+        self.match_colours_button.setAccessibleDescription(
+            text("island_match_colours_changed").format(
+                name=self.theme_manager.theme.name,
+            )
+        )
+
+    def _open_looks(self) -> None:
+        if self.navigate is not None:
+            self.navigate("looks")
+
+    def _render_modules(self) -> None:
+        while self.module_layout.count():
+            item = self.module_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.hide()
+        display_order = [
+            *self._order,
+            *(module for module in _MODULES if module not in self._order),
+        ]
+        for module in display_order:
+            card = self.module_cards[module]
+            card.set_position(
+                self._order.index(module) + 1 if module in self._order else None,
+            )
+            self.module_layout.addWidget(card)
+            card.show()
 
     def _module_toggled(self, module: str, checked: bool) -> None:
+        card = self.module_cards[module]
         if checked:
             if module not in self._order:
                 self._order.append(module)
         else:
-            if len([item for item in self._order if item != module]) == 0:
-                controls = getattr(self, "_module_controls", {})
-                toggle = controls.get(module, (None, None))[0]
-                if toggle is not None:
-                    toggle.blockSignals(True)
-                    toggle.setChecked(True)
-                    toggle.blockSignals(False)
+            if len(self._order) <= 1:
+                card.toggle.blockSignals(True)
+                card.toggle.setChecked(True)
+                card.toggle.blockSignals(False)
+                card.toggle.setToolTip(text("island_module_last_enabled"))
+                card.toggle.setAccessibleDescription(
+                    text("island_module_last_enabled")
+                )
                 return
             self._order = [item for item in self._order if item != module]
+        card.toggle.setToolTip(text("island_module_toggle_help"))
+        card.toggle.setAccessibleDescription(text("island_module_toggle_help"))
         self._save("island_modules", list(self._order))
+        self._render_modules()
+        self._schedule_visual_tab_order()
 
     def _move_module(self, module: str, delta: int) -> None:
         if module not in self._order:
@@ -282,20 +1164,25 @@ class IslandPage(Page):
         if target < 0 or target >= len(self._order):
             return
         self._order[index], self._order[target] = (
-            self._order[target],
-            self._order[index],
+            self._order[target], self._order[index],
         )
         self._save("island_modules", list(self._order))
+        self._render_modules()
+        self._schedule_visual_tab_order()
 
-    def _sync_preview(self, _theme: Theme) -> None:
-        self.preview.set_content(
-            text("looks_demo_track"),
-            text("looks_demo_artist"),
-            None,
-            42000,
-            100000,
-        )
+    def _reorder_module(self, source: str, target: str) -> None:
+        if source not in self._order or target not in self._order:
+            return
+        source_index = self._order.index(source)
+        target_index = self._order.index(target)
+        if source_index == target_index:
+            return
+        self._order.pop(source_index)
+        self._order.insert(target_index, source)
+        self._save("island_modules", list(self._order))
+        self._render_modules()
 
     def _save(self, key: str, value) -> None:
         self.settings.set(key, value)
         self.settings.save()
+        self.preview_stage.sync_settings()

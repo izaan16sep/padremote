@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PadRemote Island styles</title>
+<meta name="claude:search" content="Preview of ten PadRemote Island styles (Notch, Float, Twin pods, Cards, Fluent, Neon, Paper, Pastel, Terminal, Line). Pick a style to see its resting notch button, the volume and brightness notification bars, and the open panel with icon tabs. A toggle switches icons and written labels.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f4f7;--ink:#1c2030;--mut:#5b6275;--panel:#fff;--line:#d9dce6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151d;--ink:#eef0f6;--mut:#9aa2b8;--panel:#1b2030;--line:#2c3348}}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 16px 40px;max-width:980px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}p.s{margin:0 0 14px;color:var(--mut)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.sc{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:8px;text-align:left;font:inherit;cursor:pointer;min-height:44px}
+.sc[aria-pressed=true]{border-color:#4f7cff}.sc b{display:block;font-size:14px}.sc span{font-size:12px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel);margin-bottom:14px}
+.seg button{border:0;background:none;color:var(--mut);padding:6px 16px;border-radius:999px;font:inherit;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:15px;margin:0}.card p{margin:2px 0 12px;color:var(--mut);font-size:13px}
+.row{margin:0 0 10px}.rl{font-size:12px;color:var(--mut);margin:0 0 4px;font-weight:600}
+.stage{background:linear-gradient(135deg,#2b3446,#3a2f4a);border-radius:10px;padding:14px 10px;display:flex;justify-content:center;min-height:62px;overflow-x:auto}
+.stage.edge{padding-top:0;align-items:flex-start}
+.isl{background:var(--b);color:var(--f);border-radius:var(--r);border:var(--bd,0);box-shadow:var(--sh,none);font-family:var(--ff,system-ui,"Segoe UI",sans-serif);padding:8px 14px;display:flex;align-items:center;gap:10px;font-size:13px;max-width:100%}
+.isl.big{display:block;width:440px;padding:14px}.isl svg,.tab svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:16px;height:16px;flex:none}
+.isl .sp{flex:1}.pods{display:flex;gap:80px;justify-content:center;width:100%}.pods .isl{border-radius:999px}
+.vol{min-width:260px;width:300px}.val{font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.bar{flex:1;height:var(--bh,6px);background:var(--c);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a);border-radius:99px}
+.bar.glow{overflow:visible}.bar.glow i{box-shadow:0 0 10px var(--a)}.bar.thin{height:2px;border-radius:0}.bar.thin i{border-radius:0}
+.segs{flex:1;display:flex;gap:3px}.segs i{flex:1;height:12px;background:var(--c);border-radius:1px}.segs i.f{background:var(--a)}
+.blk{flex:1;font-family:Consolas,monospace;letter-spacing:1px;color:var(--a);white-space:nowrap}
+.top{display:flex;gap:12px;align-items:center}.art{width:48px;height:48px;border-radius:var(--ar,12px);background:var(--a);flex:none}
+.meta{flex:1;min-width:0}.t{font-weight:700;font-size:14px}.ar{font-size:12px;color:var(--m)}.pb{height:3px;background:var(--c);margin-top:6px;border-radius:3px;overflow:hidden}.pb i{display:block;height:100%;width:42%;background:var(--a)}
+.ctl{display:flex;gap:6px;align-items:center}.ctl .pp{color:var(--a)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.tab{display:inline-flex;align-items:center;gap:6px;height:32px;min-width:32px;padding:0 9px;justify-content:center;border:0;border-radius:var(--tr,999px);background:var(--c);color:var(--m);font:600 11px var(--ff,system-ui),sans-serif}
+.tab.on{background:var(--a);color:var(--oa)}
+body.icons .tab:not(.on) .lb{display:none}body.icons .tab:not(.on){padding:0}body.labels .tab svg{display:none}body.labels .tab{height:26px;padding:0 10px}
+.m{color:var(--m)}
+.sc{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;min-height:128px}.mini{height:52px;border-radius:8px;background:linear-gradient(135deg,#2b3446,#3a2f4a);display:flex;align-items:center;justify-content:center;overflow:hidden}.mini .isl{transform:scale(.78);white-space:nowrap}.mini .pods{gap:6px;width:auto}.pick{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}.states{margin:0 0 10px}.sec{margin-top:16px}.sec h3{font-size:14px;margin:0}.rw{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.rw small,.mc small{display:block;color:var(--mut);font-size:12px}.sw{width:44px;height:24px;border-radius:99px;background:#4f7cff;position:relative;flex:none;display:inline-block}.sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}.sw.off{background:var(--line)}.sw.off::after{right:auto;left:3px}.sl{width:260px;max-width:100%;display:flex;align-items:center;gap:10px}.sl i{flex:1;height:4px;border-radius:4px;background:linear-gradient(90deg,#4f7cff var(--p),var(--line) var(--p));position:relative}.sl i::after{content:"";position:absolute;left:var(--p);top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--panel);border:2px solid #4f7cff}.mc{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px}.mc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.mc .n{flex:1}.mc .g{color:var(--mut);letter-spacing:-2px}.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.hd h2{flex:1;font-size:24px}.pill{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}.hdg{font-size:15px;margin:6px 0 8px}
+</style></head><body class="icons">
+<h1>PadRemote Island styles</h1>
+<p class="s">The new Island settings page: header with the master switch, a live preview with a state switcher, style tiles, and section cards.</p>
+<h3 class="hdg">Style</h3><div class="pick" id="pk" role="group" aria-label="Island style"></div>
+<div class="seg" role="group" aria-label="Tab style"><button id="bi" aria-pressed="true">Icon tabs</button><button id="bl" aria-pressed="false">Written tabs</button></div>
+<div class="card" id="cd"></div>
+<script>
+const P={"music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" /> <circle cx=\"6\" cy=\"19\" r=\"3\" />", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />", "sliders-horizontal": "<path d=\"M10 5H3\" /> <path d=\"M12 19H3\" /> <path d=\"M14 3v4\" /> <path d=\"M16 17v4\" /> <path d=\"M21 12h-9\" /> <path d=\"M21 19h-5\" /> <path d=\"M21 5h-7\" /> <path d=\"M8 10v4\" /> <path d=\"M8 12H3\" />", "smartphone": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "cpu": "<path d=\"M12 20v2\" /> <path d=\"M12 2v2\" /> <path d=\"M17 20v2\" /> <path d=\"M17 2v2\" /> <path d=\"M2 12h2\" /> <path d=\"M2 17h2\" /> <path d=\"M2 7h2\" /> <path d=\"M20 12h2\" /> <path d=\"M20 17h2\" /> <path d=\"M20 7h2\" /> <path d=\"M7 20v2\" /> <path d=\"M7 2v2\" /> <rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" /> <rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\" />", "clipboard": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" />", "folder-down": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\" /> <path d=\"M12 10v6\" /> <path d=\"m15 13-3 3-3-3\" />", "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\" /> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\" /> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" /> <path d=\"m6.18 5.276 3.1 3.899\" />", "app-window": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /> <path d=\"M14 4v4\" /> <path d=\"M18 4v4\" /> <path d=\"M2 8h20\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" /> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />", "skip-back": "<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\" /> <path d=\"M3 20V4\" />", "skip-forward": "<path d=\"M21 4v16\" /> <path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\" /> <path d=\"M12 2v2\" /> <path d=\"M12 20v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"m17.66 17.66 1.41 1.41\" /> <path d=\"M2 12h2\" /> <path d=\"M20 12h2\" /> <path d=\"m6.34 17.66-1.41 1.41\" /> <path d=\"m19.07 4.93-1.41 1.41\" />", "battery-medium": "<path d=\"M10 14v-4\" /> <path d=\"M22 14v-4\" /> <path d=\"M6 14v-4\" /> <rect x=\"2\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\" />"};
+const T=[["Now","music"],["Home","house"],["Controls","sliders-horizontal"],["Phone","smartphone"],["System","cpu"],["Clipboard","clipboard"],["Shelf","folder-down"],["Timers","timer"],["Scenes","clapperboard"],["Apps","app-window"],["Settings","settings"]];
+// b bg, f text, m muted, c track/chip, a accent, o on-accent, r radius, bar kind
+const S={
+notch:{n:"Notch",d:"Joined to the top edge. Pure black.",b:"#000",f:"#fff",m:"#a8a8a8",c:"#262626",a:"#ffb74d",o:"#1a1100",r:"0 0 22px 22px",bar:"solid",edge:1},
+float:{n:"Float",d:"Frosted capsule below the edge (today).",b:"#1b2437",f:"#eaf1ff",m:"#9db0d4",c:"#2c3a57",a:"#8ab4ff",o:"#08142e",r:"999px",bd:"1px solid #3a4a6e",bar:"solid"},
+twin:{n:"Twin pods",d:"Status left, activity right.",b:"#0b110d",f:"#eaffef",m:"#8fb39b",c:"#1c2a21",a:"#6ee7a8",o:"#05150c",r:"999px",bar:"solid",pods:1},
+cards:{n:"Cards",d:"Square light tiles, strong contrast.",b:"#f5f3ee",f:"#1d1a16",m:"#6b6359",c:"#e2ddd2",a:"#a33a0a",o:"#fff",r:"6px",tr:"4px",ar:"3px",bar:"seg",sh:"0 4px 14px #0004"},
+fluent:{n:"Fluent",d:"Looks like Windows 11.",b:"#2b2d33",f:"#fff",m:"#b9bcc4",c:"#3b3e46",a:"#4cc2ff",o:"#00121c",r:"8px",tr:"6px",ar:"6px",bd:"1px solid #494c55",bar:"thin"},
+neon:{n:"Neon",d:"Glowing outline for gaming set-ups.",b:"#07070f",f:"#e8fbff",m:"#7f8fb0",c:"#15162a",a:"#00f0ff",o:"#00181a",r:"14px",bd:"1px solid #00f0ff",sh:"0 0 16px #00f0ff77",bar:"glow"},
+paper:{n:"Paper",d:"Warm cream, soft shadow, serif.",b:"#f6efe2",f:"#3a2f22",m:"#8a7a63",c:"#e6dcc8",a:"#c2693a",o:"#fff",r:"18px",ff:"Georgia,serif",sh:"0 6px 18px #0004",bar:"thin"},
+pastel:{n:"Pastel",d:"Very round, soft and friendly.",b:"#fde7f1",f:"#4a2f43",m:"#9b6f8d",c:"#f7c9df",a:"#ff7eb6",o:"#fff",r:"30px",ar:"18px",bar:"solid",bh:"10px"},
+terminal:{n:"Terminal",d:"Monospace, text first, block bars.",b:"#0a0f0a",f:"#9dffa8",m:"#5fae6b",c:"#122012",a:"#9dffa8",o:"#021004",r:"2px",tr:"2px",ar:"2px",ff:"Consolas,monospace",bd:"1px solid #2a5a30",bar:"blk"},
+line:{n:"Line",d:"No box. Text and a thin line.",b:"transparent",f:"#fff",m:"#c9c9c9",c:"transparent",a:"#fff",o:"#000",r:"0",tr:"0",ar:"0",bar:"thin",nobox:1}};
+const ic=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>';
+const vars=s=>`--b:${s.b};--f:${s.f};--m:${s.m};--c:${s.c};--a:${s.a};--oa:${s.o};--r:${s.r};--tr:${s.tr||"999px"};--ar:${s.ar||"12px"};`+(s.bd?`--bd:${s.bd};`:"")+(s.sh?`--sh:${s.sh};`:"")+(s.ff?`--ff:${s.ff};`:"")+(s.bh?`--bh:${s.bh};`:"");
+function bar(s,p){if(s.bar=="seg")return `<div class="segs">${Array.from({length:10},(_,i)=>`<i class="${i<p/10?"f":""}"></i>`).join("")}</div>`;
+if(s.bar=="blk"){const k=Math.round(p/10);return `<div class="blk">[${"#".repeat(k)}${"-".repeat(10-k)}]</div>`}
+return `<div class="bar ${s.bar=="glow"?"glow":s.bar=="thin"?"thin":""}"><i style="width:${p}%"></i></div>`}
+let cur='Resting';function render(k){const s=S[k],V=vars(s);
+const rest=s.pods?`<div class="pods"><div class="isl">${ic("battery-medium")}9:41 · 82%</div><div class="isl">${ic("music")}Night Drive</div></div>`:`<div class="isl">${ic("music")}<span>Night Drive</span><span class="sp"></span><span>9:41</span></div>`;
+const bars=(i,l,p)=>s.pods?`<div class="pods"><div class="isl">${ic("battery-medium")}9:41 · 82%</div><div class="isl vol">${ic(i)}${bar(s,p)}<span class="val">${p}%</span></div></div>`:`<div class="isl vol">${ic(i)}${s.bar=="blk"||s.bar=="seg"?`<span>${l}</span>`:""}${bar(s,p)}<span class="val">${p}%</span></div>`;
+const tabs=T.map(([l,n],i)=>`<span class="tab${i?"":" on"}" title="${l}">${ic(n)}<span class="lb">${l}</span></span>`).join("");
+const open=`<div class="isl big"><div class="top"><div class="art"></div><div class="meta"><div class="t">Night Drive</div><div class="ar">Sample Artist</div><div class="pb"><i></i></div></div><div class="ctl">${ic("skip-back")}<span class="pp">${ic("pause")}</span>${ic("skip-forward")}</div></div><div class="tabs">${tabs}</div></div>`;
+const st=(l,h,e)=>`<div class="row"><p class="rl">${l}</p><div class="stage${e?" edge":""}" style="${V}">${h}</div></div>`;
+const states={Resting:[rest,s.edge],Volume:[bars("volume-2","Vol",62),s.edge],Brightness:[bars("sun","Light",80),s.edge],Open:[open,0]};
+const rw=(t,d,c)=>`<div class="rw"><div>${t}<small>${d}</small></div>${c}</div>`;
+const sg=(a,i)=>`<div class="seg" style="margin:0">${a.map((x,j)=>`<button aria-pressed="${j==i}">${x}</button>`).join("")}</div>`;
+const sl=(v,p)=>`<div class="sl"><i style="--p:${p}%"></i><span>${v}</span></div>`;
+const sw=o=>`<span class="sw${o?"":" off"}"></span>`;
+const mod=(i,n,d,o,k)=>`<div class="mc"><span class="g">⋮⋮</span><span class="m">${k}</span>${ic(i)}<div class="n"><b>${n}</b><small>${d}</small></div>${sw(o)}</div>`;
+const sec=(t,b)=>`<div class="sec"><h3>${t}</h3>${b}</div>`;
+document.getElementById("cd").innerHTML=`<div class="hd"><h2>Island</h2><span class="pill">● Waiting for phone</span>${sw(1)}</div><div class="seg states">${Object.keys(states).map(x=>`<button data-s="${x}" aria-pressed="${x==cur}">${x}</button>`).join("")}</div>`+st("Live preview · "+s.n+" · "+cur,states[cur][0],states[cur][1])
++sec("Appearance",rw("Look","Colours and material","Golden Hour · <u>Change</u>")+rw("Tab style","Icons or written tabs",sg(["Icons","Labels"],0))+rw("Size","75 to 150 percent",sl("100%",45))+rw("Reduce motion","Use the Windows setting or override it",sg(["System","On","Off"],0)))
++sec("Behaviour",rw("When idle","Choose the collapsed Island style",sg(["Compact","Minimal"],0))+rw("Open with","Choose click or hover to expand",sg(["Click","Hover"],1))+rw("Hover delay","Wait before opening",sl("300 ms",30))+rw("Hide in fullscreen","Get out of the way of videos and games",sw(1))+rw("Volume and brightness bars","Show a bar when they change",sw(1)))
++sec("Modules",mod("smartphone","Phone","Pairing and phone status",1,1)+mod("music","Now","Music and media controls",1,2)+mod("cpu","System","CPU, memory and GPU",1,3))
++sec("Position",rw("Position","Placement comes with the next update","<span class='pill'>Top centre</span>")+rw("Shift along the edge","−400 to 400",sl("0",50)));
+document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{cur=b.dataset.s;render(k)});
+document.querySelectorAll(".sc").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==k))}
+document.getElementById("pk").innerHTML=Object.entries(S).map(([k,s])=>`<button class="sc" data-k="${k}"><div class="mini" style="${vars(s)}">${s.pods?`<div class="pods"><div class="isl">${ic("battery-medium")}9:41</div><div class="isl">${ic("music")}Night</div></div>`:`<div class="isl">${ic("music")}Night Drive</div>`}</div><b>${s.n}</b><span>${s.d}</span></button>`).join("");
+document.querySelectorAll(".sc").forEach(b=>b.onclick=()=>render(b.dataset.k));
+const b=document.body,bi=document.getElementById("bi"),bl=document.getElementById("bl");
+function m(x){b.className=x;bi.setAttribute("aria-pressed",x=="icons");bl.setAttribute("aria-pressed",x=="labels")}
+bi.onclick=()=>m("icons");bl.onclick=()=>m("labels");render("notch");
+</script></body></html>
