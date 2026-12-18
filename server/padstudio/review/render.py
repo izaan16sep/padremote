@@ -14,7 +14,7 @@ from PIL import Image
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
-    QApplication, QAbstractSlider, QPushButton, QWidget,
+    QApplication, QAbstractSlider, QPushButton, QScrollBar, QWidget,
 )
 
 from padserver import config
@@ -138,7 +138,8 @@ def render_review(
                         button.setMinimumHeight(28)
                         button.setAccessibleName(button.text())
                     for slider in studio.findChildren(QAbstractSlider):
-                        slider.setMinimumHeight(28)
+                        if not isinstance(slider, QScrollBar):
+                            slider.setMinimumHeight(28)
                     studio.shell.router.reduced_motion = True
                     if only != "island":
                         studio.show()
@@ -158,7 +159,8 @@ def render_review(
                         button.setMinimumHeight(32)
                         button.setAccessibleName(button.text())
                     for slider in island.findChildren(QAbstractSlider):
-                        slider.setMinimumHeight(32)
+                        if not isinstance(slider, QScrollBar):
+                            slider.setMinimumHeight(32)
                     island.show()
                     app.processEvents()
                     island.hub.hide()
@@ -336,7 +338,8 @@ def render_review(
                             button.setMinimumHeight(32)
                             button.setAccessibleName(button.text())
                         for slider in island.findChildren(QAbstractSlider):
-                            slider.setMinimumHeight(32)
+                            if not isinstance(slider, QScrollBar):
+                                slider.setMinimumHeight(32)
                         scenarios = (
                             ("connected_playing", "connected", "playing"),
                             ("waiting_paused", "waiting", "paused"),

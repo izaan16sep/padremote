@@ -171,6 +171,90 @@ class StudioShellTests(unittest.TestCase):
         ))
         sidebar.close()
 
+    def test_sidebar_navigation_style_is_unboxed_and_44dp(self):
+        from pathlib import Path
+
+        from padstudio.core.theme.qss import build_qss
+
+        from padstudio.core.theme.library import LookLibrary
+        from padstudio.ui.theme_manager import ThemeManager
+
+        library = LookLibrary(
+            Path(__file__).resolve().parents[1]
+            / "padstudio" / "data" / "looks",
+            Path(__file__).resolve().parents[1] / "padstudio" / "data" / "looks",
+        )
+        theme = ThemeManager(library).theme
+        qss = build_qss(theme)
+        self.assertIn('QPushButton[role="nav-item"] {', qss)
+        self.assertIn("  border: none;", qss)
+        self.assertIn("  min-height: 44px;", qss)
+        self.assertIn("  max-height: 44px;", qss)
+
+    def test_header_pills_wrap_at_narrow_window_width(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from padstudio.core.settings import SettingsStore
+        from padstudio.core.theme.library import LookLibrary
+        from padstudio.ui.pages.island import IslandPage
+        from padstudio.ui.services.models import (
+            MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot,
+        )
+        from padstudio.ui.shell.pages import Page
+        from padstudio.ui.shell.window import StudioShell
+        from padstudio.ui.theme_manager import ThemeManager
+
+        class Hub(QObject):
+            snapshot_changed = Signal(object)
+
+            def __init__(self):
+                super().__init__()
+                self.snapshot = Snapshot(
+                    PhoneSnapshot(), MediaSnapshot(), SystemSnapshot(),
+                )
+
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            settings = SettingsStore(root / "settings.json")
+            library = LookLibrary(
+                Path(__file__).resolve().parents[1]
+                / "padstudio" / "data" / "looks",
+                root / "looks",
+            )
+            theme_manager = ThemeManager(library)
+            theme_manager.apply("midnight")
+            page_ids = (
+                "home", "phone", "island", "looks", "widgets",
+                "wallpapers", "tools", "scenes", "settings",
+            )
+            factories = {
+                page_id: (lambda selected=page_id: Page(selected))
+                for page_id in page_ids
+            }
+            factories["island"] = lambda: IslandPage(
+                settings, theme_manager,
+            )
+            shell = StudioShell(
+                settings, Hub(), theme_manager, factories,
+                initial_page="island",
+            )
+            shell.show()
+            self.app.processEvents()
+            shell.resize(900, 700)
+            self.app.processEvents()
+            self.assertEqual(
+                shell.header_layout.direction(),
+                shell.header_layout.Direction.TopToBottom,
+            )
+            shell.resize(901, 700)
+            self.app.processEvents()
+            self.assertEqual(
+                shell.header_layout.direction(),
+                shell.header_layout.Direction.LeftToRight,
+            )
+            shell.close()
+
     def test_hub_does_not_report_pc_name_as_phone_name(self):
         from padstudio.ui.services.hub import Hub
 

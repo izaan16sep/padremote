@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
 from ..island.paint import paint_island_shell, shell_rect
 from ..island.styles import style_for
+from ..metrics import ISLAND_STAGE_GRADIENT_END, ISLAND_STAGE_GRADIENT_START
 
 
 class MiniIslandStage(QWidget):
@@ -28,23 +29,25 @@ class MiniIslandStage(QWidget):
         del event
         theme = self.theme_manager.theme
         colors = theme.colors
-        first, second = theme.thumb.backdrop
         gradient = QLinearGradient(0, 0, self.width(), self.height())
-        gradient.setColorAt(0, QColor(first))
-        gradient.setColorAt(1, QColor(second))
+        gradient.setColorAt(0, QColor(ISLAND_STAGE_GRADIENT_START))
+        gradient.setColorAt(1, QColor(ISLAND_STAGE_GRADIENT_END))
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), gradient)
-        screen = QRectF(self.rect()).adjusted(2, 2, -2, -2)
-        painter.setPen(QPen(QColor(colors["line"]), 1))
-        painter.setBrush(QColor(colors["surface"]))
-        painter.drawRoundedRect(screen, 6, 6)
 
         spec = self.spec
-        width = min(84.0, max(46.0, screen.width() * 0.5))
-        height = 24.0
-        left = screen.center().x() - width / 2
-        top = screen.top() + 5.0 if not spec.joined_edge else screen.top() + 4.0
+        width = min(126.0, max(64.0, self.width() * 0.82))
+        height = 26.0
+        left = self.rect().center().x() - width / 2
+        top = self.rect().center().y() - height / 2
+        title_font = QFont()
+        title_font.setPointSizeF(6.5)
+        title_font.setWeight(QFont.Weight.DemiBold)
+        time_font = QFont(title_font)
+        time_font.setPointSizeF(5.5)
+        painter.setFont(title_font)
+        painter.setPen(QColor(colors["on_island"]))
         rect = QRectF(left, top, width, height)
         if spec.resting == "pods":
             gap = 4.0
@@ -56,21 +59,19 @@ class MiniIslandStage(QWidget):
                     painter, shell_rect(pod, spec), theme, spec,
                     min(height / 2, width / 2), opacity=1.0,
                 )
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(colors["accent"]))
-            painter.drawRoundedRect(
-                QRectF(left + 7, top + height / 2 - 1.5, 14, 3), 1.5, 1.5,
+            painter.setPen(QColor(colors["on_island"]))
+            painter.setFont(time_font)
+            painter.drawText(
+                left_rect.adjusted(4, 0, -2, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                "9:41",
             )
-            painter.setBrush(QColor(colors["on_island"]))
-            painter.setOpacity(0.7)
-            painter.drawRoundedRect(
-                QRectF(
-                    right_rect.left() + 7, top + height / 2 - 1.5,
-                    right_rect.width() - 14, 3,
-                ),
-                1.5, 1.5,
+            painter.setFont(title_font)
+            painter.drawText(
+                right_rect.adjusted(4, 0, -2, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                "Golden",
             )
-            painter.setOpacity(1.0)
             return
 
         if spec.shape == "bare":
@@ -86,6 +87,19 @@ class MiniIslandStage(QWidget):
                 round(left + 8), round(top + height / 2),
                 round(left + min(width - 8, 28)), round(top + height / 2),
             )
+            painter.setPen(QColor(colors["on_island"]))
+            painter.setFont(title_font)
+            painter.drawText(
+                rect.adjusted(34, 0, -30, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                "Golden Hour",
+            )
+            painter.setFont(time_font)
+            painter.drawText(
+                rect.adjusted(0, 0, -4, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+                "9:41",
+            )
             return
 
         radius = min(
@@ -97,36 +111,16 @@ class MiniIslandStage(QWidget):
             painter, shell_rect(rect, spec), theme, spec, radius,
             opacity=1.0,
         )
-        # A tiny content hint per style: line, blocks, or accent pill.
-        inner = QRectF(left + 8, top + height / 2 - 2, width - 16, 4)
-        accent = QColor(colors.get("glow", colors["accent"]))
-        if spec.bar == "blocks":
-            painter.setPen(QColor(colors["on_island"]))
-            painter.drawText(
-                inner, Qt.AlignmentFlag.AlignCenter,
-                "####----",
-            )
-        elif spec.bar == "segments":
-            painter.setPen(Qt.PenStyle.NoPen)
-            count = 6
-            gap = 1.0
-            seg_w = (inner.width() - gap * (count - 1)) / count
-            for index in range(count):
-                color = QColor(accent if index < 3 else colors["on_island"])
-                if index >= 3:
-                    color.setAlpha(70)
-                painter.setBrush(color)
-                painter.drawRoundedRect(
-                    QRectF(
-                        inner.left() + index * (seg_w + gap),
-                        inner.top(), seg_w, inner.height(),
-                    ),
-                    1, 1,
-                )
-        else:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(accent)
-            painter.drawRoundedRect(
-                QRectF(inner.left(), inner.top(), inner.width() * 0.6, inner.height()),
-                1.5, 1.5,
-            )
+        painter.setPen(QColor(colors["on_island"]))
+        painter.setFont(title_font)
+        painter.drawText(
+            rect.adjusted(8, 0, -30, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            "Golden Hour",
+        )
+        painter.setFont(time_font)
+        painter.drawText(
+            rect.adjusted(0, 0, -6, 0),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
+            "9:41",
+        )

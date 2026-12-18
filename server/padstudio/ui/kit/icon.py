@@ -86,6 +86,14 @@ class Icon(QLabel):
         self._color_override = role if role.startswith("#") else None
         self._render()
 
+    def set_icon(self, name: str) -> None:
+        if self.name == name:
+            return
+        self.name = name
+        self.setAccessibleName(name)
+        self.setAccessibleDescription(f"{name} icon")
+        self._render()
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._render()

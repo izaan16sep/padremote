@@ -28,8 +28,9 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33.1 | Draft PR #12; CI green | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. Both required PR checks pass. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Owner acceptance remains pending. |
 | M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
 | M33.3 | Draft PR #14 to main; CI green | Adds the ten K14 Island styles, style-driven Island/preview painting, the 1.6 s volume and brightness bars, persisted style/bar settings and the M33.1-compatible style picker (tiles, Match colours, Undo). Volume changes arrive immediately through Core Audio endpoint notifications, with the 1 Hz worker read kept as fallback. The 425-test server suite (148 subtests) passes, the styles harness has 966 entries with 0 failures (including 6 `float` baseline matches at 1.0x/1.25x/1.5x), and review artifacts total 2,556,038 bytes in `docs/redesign/review/M33.3/`. Both required PR checks pass. Owner acceptance remains pending. |
+| M33.4 | Locally complete; CI and owner checks pending | Island page and preview redesign, C34 readable-font harness, responsive style tiles, snapshot CLI and C35 comparison artifacts are implemented. Full-suite and full UI-review results are recorded below. Real-PC and manual acceptance remain pending. |
 
-### M33.4a font refresh (milestone still in progress)
+### M33.4: Island page and preview
 
 C34 now selects and verifies a readable review font before rendering. The historical M33.1 and M33.2 review images were regenerated from their respective milestone revisions; M33.3 style review images were regenerated from the M33.3 branch state. All three per-scale historical runs passed without failed checks. Review images changed:
 
@@ -75,6 +76,10 @@ C34 now selects and verifies a readable review font before rendering. The histor
 - `docs/redesign/review/M33.3/style_twin_1x.png`
 - `docs/redesign/review/M33.3/style_twin_1.25x.png`
 - `docs/redesign/review/M33.3/style_twin_1.5x.png`
+
+M33.4 updates the Studio Island page to match the supplied reference: the preview stage and style tiles use the dark gradient, show the readable resting Island and demo data (“Golden Hour” / “PadRemote demo”), only Float shows the default badge, and the header/sidebar and responsive style grid fit the window. The preview keeps the Island's natural content layout when the saved scale is below 100%, grows vertically, centers within a wide stage, and scrolls horizontally when needed. The snapshot CLI is `python -m padstudio --snapshot island-page --out island-page.png`; it renders from an isolated copy of local settings. C35 now has the complete 10-style × 4-state Playwright reference/app comparison matrix in `docs/redesign/reference/` and `docs/redesign/review/M33.4/`.
+
+Validation: the full server suite passed (435 tests); `python tools/ui_review.py` passed all 593 UI checks with C34 selecting Segoe UI; the complete 40-image C35 matrix was regenerated and visually inspected. Full UI artifacts are in `docs/redesign/review/M33.4/full-ui/`, and known differences from the owner mock-ups and HTML reference are recorded in `docs/redesign/review/M33.4/COMPARE.md`. CI, real-PC behavior, phone pairing and owner acceptance remain pending; no milestone is marked Accepted.
 
 ## Design references
 
