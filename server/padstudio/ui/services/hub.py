@@ -54,7 +54,7 @@ class Hub(QObject):
         if self.visible:
             return
         self.visible = True
-        self.timer.start(1000)
+        self.timer.start(2000)
         self._poll()
 
     def hide(self) -> None:
