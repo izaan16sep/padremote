@@ -14,7 +14,7 @@ Visual inspection found readable text in all app captures. The resting Island is
 
 ## Known differences from the owner mock-ups and HTML reference
 
-1. The supplied full-page mock-ups depict the combined M33.4–M33.6 result. At the M33.4 checkpoint the Island still has only the Phone, Now, and System modules; Home, Controls, Apps, Settings, Timers, Clipboard, and Shelf are implemented in M33.5/M33.6. New modules remain off by default. Scenes are excluded until M40.
+1. The supplied full-page mock-ups depict the combined M33.4–M33.6 result. The final page now has all ten module cards; the seven added modules remain off by default. Scenes are excluded until M40.
 2. The HTML reference uses “Night Drive” / “Sample Artist”; the app demo uses “Golden Hour” / “PadRemote demo”. The reference has blue album artwork; the app uses a solid accent-color swatch.
 3. The reference's media actions are glyph buttons; the existing app Now module uses the readable text labels “Previous”, “Play or pause”, and “Next”.
 4. The compact Float glance retains the existing “N” marker to preserve its M33.3 pixel baseline; the reference uses a music glyph.
@@ -22,5 +22,6 @@ Visual inspection found readable text in all app captures. The resting Island is
 6. A saved horizontal offset moves the preview within the stage. A saved size below 100% remains visible on the control, but the live preview uses a 100% minimum to avoid shrinking Island contents.
 7. The mock-ups are full-page images; `island-page.png` is a real-window viewport capture and only shows content within that viewport. The remaining page is available by scrolling. C35 comparisons crop the stage only.
 8. The HTML is a prototype with its own catalog and settings-card layout. The app uses the Studio shell and its sidebar/header; the Island page follows the requested header, state switcher, stage, Style, Appearance, Behaviour, Modules, and Position order and has no “next update” text.
+9. The supplied Lucide pack for the new modules was unavailable locally. No replacement SVGs were fabricated; some new-module icon details may differ from the mock-ups and need owner review.
 
 These are documented visual differences, not owner acceptance. Windows real-PC behavior, phone pairing, and final manual checks remain unverified.

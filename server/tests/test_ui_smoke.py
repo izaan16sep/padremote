@@ -51,7 +51,12 @@ class StudioUiSmokeTests(unittest.TestCase):
                 for page_id in window.shell.router.page_ids:
                     self.assertIsNotNone(window.shell.navigate(page_id))
                 self.assertEqual(window.shell.router.current_id, "settings")
+                island_page = window.shell.router.page("island")
+                self.assertIsNone(island_page._settings_watcher)
+                window.shell.navigate("island")
+                self.assertIsNotNone(island_page._settings_watcher)
                 window.close()
+                self.assertIsNone(island_page._settings_watcher)
 
     def test_initial_page_and_memory_are_persisted(self):
         from padserver import config

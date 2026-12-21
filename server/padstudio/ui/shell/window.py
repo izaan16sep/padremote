@@ -173,3 +173,7 @@ class StudioShell(QWidget):
             update = getattr(page, "update_snapshot", None)
             if callable(update):
                 update(snapshot)
+
+    def closeEvent(self, event) -> None:
+        self.router.hide_current()
+        super().closeEvent(event)

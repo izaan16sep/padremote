@@ -759,6 +759,7 @@ class StudioWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.desk_timer.stop()
+        self.shell.router.hide_current()
         self.hub.hide()
         self.hub_worker.stop()
         self.phone_worker.stop()

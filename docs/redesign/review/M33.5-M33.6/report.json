@@ -1,0 +1,6181 @@
+{
+  "checks": {
+    "C34_harness_font": {
+      "passed": true,
+      "checks": {
+        "sample_glyphs_rendered": true
+      },
+      "font_family": "Segoe UI"
+    },
+    "island-module-1-home-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 50.36,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 498,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.1,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 22.47,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 412,
+          "Volume": 1176,
+          "Previous": 680,
+          "Play or pause": 680,
+          "Next": 680,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 582,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.32,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.72,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 1736,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 468,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.39,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.82,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 556,
+          "Float": 534,
+          "Twin pods": 556,
+          "Cards": 562,
+          "Fluent": 556,
+          "Neon": 556,
+          "Paper": 562,
+          "Pastel": 556,
+          "Terminal": 562,
+          "Line": 556,
+          "Island size": 1332,
+          "On": 756,
+          "Hide for 1 hour": 940,
+          "Open Studio": 940,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 564,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.91,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.44,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 768,
+          "Start stopwatch": 592,
+          "Reset stopwatch": 612,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 522,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.51,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.77,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 1736,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 636,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.48,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 11.55,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 462
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.3,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 11.75,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 506,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.55,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.21,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 412,
+          "Volume": 1176,
+          "Previous": 680,
+          "Play or pause": 680,
+          "Next": 680,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 590,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.42,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.03,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 1736,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 476,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.88,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.54,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 554,
+          "Float": 542,
+          "Twin pods": 554,
+          "Cards": 560,
+          "Fluent": 554,
+          "Neon": 554,
+          "Paper": 560,
+          "Pastel": 554,
+          "Terminal": 560,
+          "Line": 554,
+          "Island size": 1332,
+          "On": 760,
+          "Hide for 1 hour": 940,
+          "Open Studio": 940,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 572,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.76,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.37,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 772,
+          "Start stopwatch": 592,
+          "Reset stopwatch": 612,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 530,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.79,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.11,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 1736,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 644,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.03,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.52,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 470
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.12,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 11.76,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 500,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.1,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.13,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 412,
+          "Volume": 1176,
+          "Previous": 680,
+          "Play or pause": 680,
+          "Next": 680,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 584,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.35,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.58,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 1736,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 470,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.6,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.51,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 556,
+          "Float": 536,
+          "Twin pods": 556,
+          "Cards": 562,
+          "Fluent": 556,
+          "Neon": 556,
+          "Paper": 562,
+          "Pastel": 556,
+          "Terminal": 562,
+          "Line": 556,
+          "Island size": 1332,
+          "On": 756,
+          "Hide for 1 hour": 940,
+          "Open Studio": 940,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 566,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.14,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.6,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 768,
+          "Start stopwatch": 592,
+          "Reset stopwatch": 612,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 524,
+          "Clipboard": 280,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.57,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.41,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 1736,
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 638,
+          "Shelf": 280
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.7,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.47,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 280,
+          "Now": 280,
+          "System": 280,
+          "Home": 280,
+          "Controls": 280,
+          "Apps": 280,
+          "Settings": 280,
+          "Timers": 280,
+          "Clipboard": 280,
+          "Shelf": 464
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.01,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.12,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 502,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-home-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.98,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.7,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 408,
+          "Volume": 1170,
+          "Previous": 676,
+          "Play or pause": 676,
+          "Next": 676,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 586,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-controls-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.03,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.26,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 1732,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 472,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-apps-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.89,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.29,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 554,
+          "Float": 538,
+          "Twin pods": 554,
+          "Cards": 560,
+          "Fluent": 554,
+          "Neon": 554,
+          "Paper": 560,
+          "Pastel": 554,
+          "Terminal": 560,
+          "Line": 554,
+          "Island size": 1326,
+          "On": 767,
+          "Hide for 1 hour": 936,
+          "Open Studio": 936,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 568,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-settings-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 7.91,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.28,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 779,
+          "Start stopwatch": 588,
+          "Reset stopwatch": 608,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 526,
+          "Clipboard": 278,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-timers-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.49,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 10.33,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 1732,
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 640,
+          "Shelf": 278
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-clipboard-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.38,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.81,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 278,
+          "Now": 278,
+          "System": 278,
+          "Home": 278,
+          "Controls": 278,
+          "Apps": 278,
+          "Settings": 278,
+          "Timers": 278,
+          "Clipboard": 278,
+          "Shelf": 466
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1-shelf-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 8.03,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 52.11,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 1140,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.05,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 24.66,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 935,
+          "Volume": 2674,
+          "Previous": 1492,
+          "Play or pause": 1492,
+          "Next": 1492,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 1350,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 23.33,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.55,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 1068,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.75,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 32.72,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 1250,
+          "Float": 1230,
+          "Twin pods": 1250,
+          "Cards": 1256,
+          "Fluent": 1250,
+          "Neon": 1250,
+          "Paper": 1256,
+          "Pastel": 1250,
+          "Terminal": 1256,
+          "Line": 1250,
+          "Island size": 2982,
+          "On": 1854,
+          "Hide for 1 hour": 2108,
+          "Open Studio": 2108,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 1308,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.26,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.47,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 1884,
+          "Start stopwatch": 1294,
+          "Reset stopwatch": 1385,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 1200,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.84,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 20.99,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 1488,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.83,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-amber-glass-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 15.65,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 1050
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-amber-glass-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.24,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 15.3,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 1153,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.59,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 22.15,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 935,
+          "Volume": 2674,
+          "Previous": 1492,
+          "Play or pause": 1492,
+          "Next": 1492,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 1363,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.84,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 14.4,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 1083,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.46,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 24.48,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 1250,
+          "Float": 1243,
+          "Twin pods": 1250,
+          "Cards": 1256,
+          "Fluent": 1250,
+          "Neon": 1250,
+          "Paper": 1256,
+          "Pastel": 1250,
+          "Terminal": 1256,
+          "Line": 1250,
+          "Island size": 2986,
+          "On": 1854,
+          "Hide for 1 hour": 2108,
+          "Open Studio": 2108,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 1323,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.27,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.71,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 1884,
+          "Start stopwatch": 1294,
+          "Reset stopwatch": 1385,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 1213,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.11,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.29,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 1503,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.12,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-aurora-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 14.48,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 1063
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-aurora-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.71,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 15.19,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 1140,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.87,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.49,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 935,
+          "Volume": 2674,
+          "Previous": 1492,
+          "Play or pause": 1492,
+          "Next": 1492,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 1350,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.07,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 9.85,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 1068,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.03,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 24.23,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 1250,
+          "Float": 1230,
+          "Twin pods": 1250,
+          "Cards": 1256,
+          "Fluent": 1250,
+          "Neon": 1250,
+          "Paper": 1256,
+          "Pastel": 1250,
+          "Terminal": 1256,
+          "Line": 1250,
+          "Island size": 2982,
+          "On": 1854,
+          "Hide for 1 hour": 2108,
+          "Open Studio": 2108,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 1308,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.71,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.33,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 1884,
+          "Start stopwatch": 1294,
+          "Reset stopwatch": 1385,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 1200,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.18,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 15.05,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 3868,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 1488,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.54,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-midnight-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.97,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 1050
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-midnight-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 19.1,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 21.28,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 1160,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-home-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.42,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 21.8,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Unmute",
+          "Volume",
+          "Previous",
+          "Play or pause",
+          "Next",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Unmute": 933,
+          "Volume": 2670,
+          "Previous": 1484,
+          "Play or pause": 1484,
+          "Next": 1484,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 1370,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-controls-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.19,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 13.97,
+      "size": [
+        440,
+        264
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Open Studio": 3860,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 1092,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-apps-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 17.33,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 23.37,
+      "size": [
+        440,
+        296
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Notch",
+          "Float",
+          "Twin pods",
+          "Cards",
+          "Fluent",
+          "Neon",
+          "Paper",
+          "Pastel",
+          "Terminal",
+          "Line",
+          "Island size",
+          "On",
+          "Hide for 1 hour",
+          "Open Studio",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Notch": 1250,
+          "Float": 1250,
+          "Twin pods": 1250,
+          "Cards": 1256,
+          "Fluent": 1250,
+          "Neon": 1250,
+          "Paper": 1256,
+          "Pastel": 1250,
+          "Terminal": 1256,
+          "Line": 1250,
+          "Island size": 2976,
+          "On": 1874,
+          "Hide for 1 hour": 2106,
+          "Open Studio": 2106,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 1332,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-settings-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.84,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 18.14,
+      "size": [
+        440,
+        272
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Stopwatch",
+          "Start stopwatch",
+          "Reset stopwatch",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Stopwatch": 1904,
+          "Start stopwatch": 1286,
+          "Reset stopwatch": 1383,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 1220,
+          "Clipboard": 560,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-timers-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.84,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.73,
+      "size": [
+        440,
+        240
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Turn on",
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Turn on": 3860,
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 1512,
+          "Shelf": 560
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-clipboard-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.53,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-paper-expanded": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 12.03,
+      "size": [
+        440,
+        256
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "visual_order": [
+          "Phone",
+          "Now",
+          "System",
+          "Home",
+          "Controls",
+          "Apps",
+          "Settings",
+          "Timers",
+          "Clipboard",
+          "Shelf"
+        ],
+        "focus_ring_pixels": {
+          "Phone": 560,
+          "Now": 560,
+          "System": 560,
+          "Home": 560,
+          "Controls": 560,
+          "Apps": 560,
+          "Settings": 560,
+          "Timers": 560,
+          "Clipboard": 560,
+          "Shelf": 1070
+        },
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    },
+    "island-module-1.5-shelf-paper-peek": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true
+      },
+      "build_paint_ms": 16.57,
+      "size": [
+        380,
+        96
+      ],
+      "clipped": [],
+      "overlaps": [],
+      "small_hit_areas": [],
+      "focus_ring_and_tab_order": {
+        "passed": true,
+        "tab_order": [],
+        "visual_order": [],
+        "focus_ring_pixels": {},
+        "not_tab_stops": [],
+        "failures": []
+      },
+      "low_contrast": [],
+      "fast_timers_ms": [],
+      "fast_timer_details": []
+    }
+  },
+  "scales": [
+    1.0,
+    1.5
+  ],
+  "widths": [
+    1100
+  ],
+  "images": [
+    "..\\docs\\redesign\\review\\M33.5-M33.6\\island_1x.png",
+    "..\\docs\\redesign\\review\\M33.5-M33.6\\island_1.5x.png"
+  ],
+  "font_family": "Segoe UI",
+  "timings_seconds": {
+    "worker_wall_by_scale": {
+      "1": 19.061,
+      "1.5": 32.5
+    },
+    "worker_by_scale": {
+      "1": {
+        "startup": 0.104,
+        "fixture_setup": 0.0,
+        "window_construction": 1.044,
+        "theme_validation": 0.016,
+        "contact_sheets": 1.857,
+        "total": 17.554
+      },
+      "1.5": {
+        "startup": 0.112,
+        "fixture_setup": 0.0,
+        "window_construction": 0.972,
+        "theme_validation": 0.016,
+        "contact_sheets": 2.943,
+        "total": 31.004
+      }
+    },
+    "worker_phase_totals": {
+      "startup": 0.216,
+      "fixture_setup": 0.0,
+      "window_construction": 2.016,
+      "theme_validation": 0.032,
+      "contact_sheets": 4.8,
+      "total": 48.558
+    },
+    "worker_runtime_total": 48.558,
+    "worker_orchestration": 51.649,
+    "artifact_copy": 0.007,
+    "selftest": 0.038,
+    "total": 51.695
+  },
+  "selftest": "passed"
+}

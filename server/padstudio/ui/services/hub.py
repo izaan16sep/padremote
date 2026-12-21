@@ -67,8 +67,7 @@ class Hub(QObject):
         self._poll_ticks += 1
         kinds = ["status", "now", "widgets"]
         has_job = getattr(self.worker, "has_job", lambda _kind: False)
-        # Brightness needs a WMI query per sample; every 3 s keeps the
-        # collapsed Island well under the R48 idle CPU target on Windows.
+        # Brightness needs a WMI query per sample; sample it every 6 s.
         if (
             has_job("brightness")
             and self._poll_ticks > 1

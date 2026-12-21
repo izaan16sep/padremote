@@ -977,8 +977,6 @@ class IslandPage(Page):
                 available = False
             self.set_brightness_available(available)
         self._schedule_visual_tab_order()
-        self._start_settings_watcher()
-
     def _start_settings_watcher(self) -> None:
         path = getattr(self.settings, "path", None)
         if path is None or self._settings_watcher is not None:
@@ -1072,19 +1070,24 @@ class IslandPage(Page):
         self._schedule_visual_tab_order()
 
     def closeEvent(self, event) -> None:
+        self._stop_settings_watcher()
+        super().closeEvent(event)
+
+    def _stop_settings_watcher(self) -> None:
         if self._settings_watcher is not None:
             self._settings_watcher.stop()
             self._settings_watcher = None
-        super().closeEvent(event)
 
     @property
     def preview(self):
         return self.preview_stage.island_view.preview
 
     def on_show(self) -> None:
+        self._start_settings_watcher()
         self.preview_stage.set_page_visible(True)
 
     def on_hide(self) -> None:
+        self._stop_settings_watcher()
         self.preview_stage.set_page_visible(False)
 
     def resizeEvent(self, event) -> None:

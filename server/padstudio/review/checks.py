@@ -386,5 +386,9 @@ def active_fast_timers(root: QWidget, minimum_ms: int = 1000) -> list[int]:
     return [
         timer.interval()
         for timer in root.findChildren(QTimer)
-        if timer.isActive() and timer.interval() < minimum_ms
+        if (
+            timer.isActive()
+            and not timer.isSingleShot()
+            and timer.interval() < minimum_ms
+        )
     ]
