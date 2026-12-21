@@ -71,8 +71,9 @@ class IslandStateMachine:
         self.fullscreen = False
         self.app_rule_hidden = False
         self.user_hidden = False
-        self._state_before_fullscreen: IslandState | None = None
-        self._state_before_user_hide: IslandState | None = None
+        self.mode_hidden = False
+        self.peeks_suppressed = False
+        self._state_before_hidden: IslandState | None = None
         self._peek_kind: str | None = None
         self._peek_module: str | None = None
         self._peek_priority = 0
@@ -115,12 +116,18 @@ class IslandStateMachine:
             or self.fullscreen
             or self.app_rule_hidden
             or self.user_hidden
+            or self.mode_hidden
+            or self.peeks_suppressed
             or self.state is IslandState.HIDDEN
         )
 
     @property
     def bar_deadline(self) -> float | None:
         return self._peek_deadline
+
+    @property
+    def peek_priority(self) -> int:
+        return self._peek_priority
 
     def _collapsed_state(self) -> IslandState:
         return (
@@ -180,9 +187,6 @@ class IslandStateMachine:
                 self.state = previous_bar_state
             else:
                 self.state = self._collapsed_state()
-        if self._state_before_fullscreen is IslandState.PEEK:
-            self._state_before_fullscreen = self._collapsed_state()
-
     def request_peek(
         self,
         module: str,
@@ -195,6 +199,10 @@ class IslandStateMachine:
             module not in self.modules
             or self.pad_active
             or self.fullscreen
+            or self.app_rule_hidden
+            or self.user_hidden
+            or self.mode_hidden
+            or self.peeks_suppressed
             or self.state is IslandState.EXPANDED
             or (self._peek_kind == "bar")
             or (self._peek_module is not None and priority < self._peek_priority)
@@ -281,54 +289,51 @@ class IslandStateMachine:
         now: float,
         hidden_by_rule: bool | None = None,
         hidden_by_user: bool | None = None,
+        hidden_by_mode: bool | None = None,
+        suppress_peeks: bool | None = None,
     ) -> None:
         self.advance(now)
-        was_user_hidden = self.user_hidden
+        was_hidden = self._blocked()
         self.pad_active = bool(pad_active)
         if hidden_by_rule is not None:
             self.app_rule_hidden = bool(hidden_by_rule)
         if hidden_by_user is not None:
             self.user_hidden = bool(hidden_by_user)
-        was_fullscreen = self.fullscreen
+        if hidden_by_mode is not None:
+            self.mode_hidden = bool(hidden_by_mode)
+        if suppress_peeks is not None:
+            self.peeks_suppressed = bool(suppress_peeks)
         self.fullscreen = bool(fullscreen)
-        if self.fullscreen:
-            if not was_fullscreen:
-                if self._peek_kind == "bar":
-                    self._clear_peek()
-                    self._state_before_fullscreen = self.state
-                else:
-                    self._state_before_fullscreen = self.state
+        if self._blocked():
+            if not was_hidden:
+                self._state_before_hidden = self.state
+            self._clear_peek()
             self.state = IslandState.HIDDEN
             self._hover_deadline = None
             return
-        if was_fullscreen:
+        if was_hidden:
             self.state = (
-                self._state_before_fullscreen or self._collapsed_state()
+                self._state_before_hidden or self._collapsed_state()
             )
-            self._state_before_fullscreen = None
-        if self.user_hidden:
-            if not was_user_hidden:
-                self._clear_peek()
-                self._state_before_user_hide = self.state
-            else:
-                self._clear_peek()
-            self.state = IslandState.HIDDEN
-            return
-        if was_user_hidden:
-            self.state = (
-                self._state_before_user_hide or self._collapsed_state()
-            )
-            self._state_before_user_hide = None
-        if self.pad_active or self.app_rule_hidden or self.user_hidden:
-            if self._peek_kind == "bar":
-                self._clear_peek()
-            elif self.pad_active:
-                self._clear_peek()
-            if self.pad_active:
-                self._hover_deadline = None
+            self._state_before_hidden = None
+        if self.pad_active:
+            self._clear_peek()
+            self._hover_deadline = None
+        if self.peeks_suppressed:
+            self._clear_peek()
+            self._hover_deadline = None
+
+    def _blocked(self) -> bool:
+        return bool(
+            self.fullscreen
+            or self.app_rule_hidden
+            or self.user_hidden
+            or self.mode_hidden
+            or self.peeks_suppressed
+        )
 
     def open(self) -> bool:
-        if self.fullscreen or self.user_hidden:
+        if self._blocked():
             return False
         if self._peek_kind == "bar":
             self._clear_peek(restore_bar=False)
@@ -343,8 +348,8 @@ class IslandStateMachine:
         return True
 
     def close(self) -> bool:
-        if self.fullscreen:
-            self._state_before_fullscreen = self._collapsed_state()
+        if self._blocked():
+            self._state_before_hidden = self._collapsed_state()
             return False
         changed = self.state is not self._collapsed_state()
         self._clear_peek()
@@ -372,7 +377,7 @@ class IslandStateMachine:
         if (
             self.open_on == "hover"
             and self.state is not IslandState.EXPANDED
-            and not self.fullscreen
+            and not self._blocked()
         ):
             self._hover_deadline = (
                 now + self.hover_delay_ms / ISLAND_MILLISECONDS_PER_SECOND

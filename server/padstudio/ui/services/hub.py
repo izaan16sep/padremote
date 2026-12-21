@@ -5,7 +5,9 @@ import time
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from ...core.island_state import PointerActivity
-from .models import MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot
+from .models import (
+    MediaSnapshot, PhoneSnapshot, PrivacySnapshot, Snapshot, SystemSnapshot,
+)
 
 
 def parse_brightness(value) -> int | None:
@@ -76,8 +78,10 @@ class Hub(QObject):
             kinds.append("brightness")
         if has_job("volume"):
             kinds.append("volume")
+        if has_job("privacy"):
+            kinds.append("privacy")
         for kind in kinds:
-            if kind not in ("brightness", "volume"):
+            if kind not in ("brightness", "volume", "privacy"):
                 self._pending.append(kind)
             self.worker.request({"t": kind})
 
@@ -100,13 +104,14 @@ class Hub(QObject):
         if not isinstance(response, dict):
             return
         response_kind = response.get("t")
-        if response_kind in ("brightness", "volume"):
+        if response_kind in ("brightness", "volume", "privacy"):
             kind = response_kind
         else:
             kind = self._pending.pop(0) if self._pending else ""
         phone = self.snapshot.phone
         media = self.snapshot.media
         system = self.snapshot.system
+        privacy = self.snapshot.privacy
         pad_active = self.snapshot.pad_active
         if kind == "brightness":
             value = response.get("value") if response.get("ok") else None
@@ -117,6 +122,26 @@ class Hub(QObject):
         if kind == "volume":
             value = response.get("value") if response.get("ok") else None
             self._apply_volume(parse_volume(value))
+            return
+        if kind == "privacy":
+            value = response.get("value") if response.get("ok") else None
+            privacy = PrivacySnapshot(
+                available=isinstance(value, dict)
+                and value.get("available") is True,
+                camera=isinstance(value, dict) and value.get("camera") is True,
+                microphone=(
+                    isinstance(value, dict)
+                    and value.get("microphone") is True
+                ),
+            )
+            self.snapshot = Snapshot(
+                phone, media, system,
+                pairing_open=phone.pairing,
+                pad_active=pad_active,
+                fullscreen=self.snapshot.fullscreen,
+                privacy=privacy,
+            )
+            self.snapshot_changed.emit(self.snapshot)
             return
         if kind == "status":
             now = time.monotonic()
@@ -153,5 +178,6 @@ class Hub(QObject):
             pairing_open=phone.pairing,
             pad_active=pad_active,
             fullscreen=self.snapshot.fullscreen,
+            privacy=privacy,
         )
         self.snapshot_changed.emit(self.snapshot)

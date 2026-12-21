@@ -168,6 +168,8 @@ class IslandController(QObject):
         self, *, pad_active: bool, fullscreen: bool,
         hidden_by_rule: bool | None = None,
         hidden_by_user: bool | None = None,
+        hidden_by_mode: bool | None = None,
+        suppress_peeks: bool | None = None,
     ) -> None:
         previous = self.machine.state
         self.machine.set_conditions(
@@ -176,6 +178,8 @@ class IslandController(QObject):
             now=self._now(),
             hidden_by_rule=hidden_by_rule,
             hidden_by_user=hidden_by_user,
+            hidden_by_mode=hidden_by_mode,
+            suppress_peeks=suppress_peeks,
         )
         self._apply_state(previous)
 

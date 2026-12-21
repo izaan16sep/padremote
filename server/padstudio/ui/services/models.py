@@ -34,6 +34,13 @@ class SystemSnapshot:
 
 
 @dataclass(frozen=True)
+class PrivacySnapshot:
+    available: bool = False
+    camera: bool = False
+    microphone: bool = False
+
+
+@dataclass(frozen=True)
 class Snapshot:
     phone: PhoneSnapshot
     media: MediaSnapshot
@@ -41,3 +48,4 @@ class Snapshot:
     pairing_open: bool = False
     pad_active: bool = False
     fullscreen: bool = False
+    privacy: PrivacySnapshot = PrivacySnapshot()

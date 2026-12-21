@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from PySide6.QtCore import (
     QEvent, QMimeData, QPoint, Qt, QTimer, QPropertyAnimation,
 )
@@ -8,7 +10,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
-    QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea,
+    QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from ...core.theme.model import Theme
@@ -21,9 +24,16 @@ from ..island.view import IslandView
 from ..services.models import (
     MediaSnapshot, PhoneSnapshot, Snapshot, SystemSnapshot,
 )
+from ..services.ipc_worker import IpcWorker
+from ..island.coexist import conflicting_executables, conflict_message
+from ..island.geometry import island_size
+from ..island.placement import compute_rect
+from ..island.state import IslandState
+from ..island.styles import style_for
 from ..focus import set_visual_tab_order
 from ..strings import text
 from ..kit.icon import Icon
+from ..kit.banner import Banner
 from ..kit.pill import Pill
 from ..kit.segmented import SegmentedControl
 from ..kit.settings_row import SettingsRow
@@ -42,10 +52,14 @@ from ..metrics import (
     ISLAND_STAGE_GRADIENT_START,
     ISLAND_STAGE_MIN_HEIGHT,
     ISLAND_STAGE_PADDING,
+    ISLAND_COEXIST_POLL_MS,
 )
 from ..island.placement import Placement, Screen
 from ...core.settings import reset_island_position
 from ...winapi.monitors import ScreenWatcher, screen_descriptors
+from ...winapi.privacy import read_privacy_status
+from ...winapi.capture import capture_exclusion_supported
+from ...winapi.windows_scan import list_windows, visible_executables
 from ..shell.pages import Page
 from ._island_preview import MiniIslandStage
 
@@ -736,6 +750,16 @@ class IslandPage(Page):
             theme_manager, settings, self,
         )
         root.addWidget(self.preview_stage)
+        self.conflict_host = QWidget(self)
+        self.conflict_host_layout = QVBoxLayout(self.conflict_host)
+        self.conflict_host_layout.setContentsMargins(0, 0, 0, 0)
+        self.conflict_banner: Banner | None = None
+        self._conflict_scan_input = None
+        self.conflict_timer = QTimer(self)
+        self.conflict_timer.setInterval(ISLAND_COEXIST_POLL_MS)
+        self.conflict_timer.timeout.connect(self._request_conflict_scan)
+        root.addWidget(self.conflict_host)
+        self.conflict_host.hide()
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
@@ -897,6 +921,114 @@ class IslandPage(Page):
             "island_hide_fullscreen",
         )
         self.behaviour.add_row(self.hide_fullscreen_row)
+        self.visibility_row, self.visibility = self._segmented_row(
+            "island_visibility_mode",
+            "island_visibility_mode_description",
+            (
+                "island_visibility_always",
+                "island_visibility_auto_hide",
+                "island_visibility_edge_reveal",
+                "island_visibility_when_active",
+            ),
+            ("always", "auto_hide", "edge_reveal", "when_active"),
+            self.settings.get("island_visibility"),
+            "island_visibility",
+        )
+        self.behaviour.add_row(self.visibility_row)
+        self.autohide_row, self.autohide, self.autohide_value = self._slider_row(
+            "island_autohide_delay",
+            "island_autohide_delay_description",
+            "island_autohide_s",
+            1,
+            60,
+            1,
+            " s",
+        )
+        self.behaviour.add_row(self.autohide_row)
+        self.capture_row = self._toggle_row(
+            "island_capture_exclusion",
+            "island_capture_exclusion_description",
+            "island_hide_from_capture",
+        )
+        self.capture_toggle = self.capture_row.toggle
+        self.capture_row.toggle.setEnabled(capture_exclusion_supported())
+        self.capture_row.toggle.setToolTip(
+            text("island_capture_exclusion_description")
+            if capture_exclusion_supported()
+            else text("island_capture_unsupported")
+        )
+        self.behaviour.add_row(self.capture_row)
+        self.privacy_row = self._toggle_row(
+            "island_privacy_dots",
+            "island_privacy_dots",
+            "island_privacy_dots",
+        )
+        self.privacy_toggle = self.privacy_row.toggle
+        self.behaviour.add_row(self.privacy_row)
+        self.privacy_status = QLabel(text("island_privacy_unavailable"), content)
+        self.privacy_status.setProperty("role", "muted")
+        self.privacy_status.setWordWrap(True)
+        self.behaviour.add_content(self.privacy_status)
+        self.game_mode_row = self._toggle_row(
+            "island_game_mode",
+            "island_game_mode_description",
+            "game_mode",
+        )
+        self.game_mode_toggle = self.game_mode_row.toggle
+        self.behaviour.add_row(self.game_mode_row)
+        self.game_mode_warning = QLabel(text("island_game_mode_warning"), content)
+        self.game_mode_warning.setProperty("role", "warning")
+        self.game_mode_warning.setWordWrap(True)
+        self.behaviour.add_content(self.game_mode_warning)
+        self.game_strip_row = self._toggle_row(
+            "island_game_mode_strip",
+            "island_game_mode_strip",
+            "game_mode_strip",
+        )
+        self.game_strip_toggle = self.game_strip_row.toggle
+        self.behaviour.add_row(self.game_strip_row)
+        self.hide_apps_section = _SectionCard(
+            text("island_hide_apps_title"), content,
+        )
+        hide_apps_description = QLabel(
+            text("island_hide_over_apps_description"),
+            self.hide_apps_section,
+        )
+        hide_apps_description.setProperty("role", "muted")
+        hide_apps_description.setWordWrap(True)
+        hide_apps_description.setContentsMargins(16, 0, 16, 8)
+        self.hide_apps_section.add_content(hide_apps_description)
+        self.hide_apps_input = QLineEdit(self.hide_apps_section)
+        self.hide_apps_input.setPlaceholderText(text("island_app_name_placeholder"))
+        self.hide_apps_input.setAccessibleName(text("island_hide_over_apps"))
+        self.hide_apps_input.returnPressed.connect(self._add_hide_app)
+        add_app = QPushButton(text("island_app_add"), self.hide_apps_section)
+        add_app.clicked.connect(self._add_hide_app)
+        input_row = QWidget(self.hide_apps_section)
+        input_layout = QHBoxLayout(input_row)
+        input_layout.setContentsMargins(16, 0, 16, 8)
+        input_layout.addWidget(self.hide_apps_input, 1)
+        input_layout.addWidget(add_app)
+        self.hide_apps_section.add_content(input_row)
+        self.running_apps_label = QLabel(text("island_running_apps"), self.hide_apps_section)
+        self.running_apps_label.setProperty("role", "muted")
+        self.hide_apps_section.add_content(self.running_apps_label)
+        self.hide_apps_list = QListWidget(self.hide_apps_section)
+        self.hide_apps_list.setAccessibleName(text("island_hide_over_apps"))
+        self.hide_apps_list.setMaximumHeight(144)
+        self.hide_apps_list.itemChanged.connect(self._hide_app_item_changed)
+        self.hide_apps_section.add_content(self.hide_apps_list)
+        content_layout.addWidget(self.hide_apps_section)
+        self._running_app_names: list[str] = []
+        self._awareness_worker = IpcWorker(
+            None,
+            jobs={
+                "visible_apps": visible_executables,
+                "privacy": self._privacy_status_job,
+                "conflicts": self._conflict_scan_job,
+            },
+        )
+        self._awareness_worker.result.connect(self._awareness_result)
         self.volume_bar_row = self._toggle_row(
             "island_bar_volume",
             "island_bar_volume_description",
@@ -1037,6 +1169,222 @@ class IslandPage(Page):
         watcher.changed.connect(self._external_settings_changed)
         self._settings_watcher = watcher
 
+    def _privacy_status_job(self):
+        status = read_privacy_status()
+        return {
+            "available": status.available,
+            "camera": status.camera,
+            "microphone": status.microphone,
+        }
+
+    def _request_conflict_scan(self) -> None:
+        if self.settings.get("island_enabled") is not True:
+            self._show_conflict(None)
+            return
+        application = QApplication.instance()
+        screens = (
+            screen_descriptors(application) if application is not None else []
+        )
+        if not screens:
+            return
+        scale = self.settings.get("island_scale")
+        if isinstance(scale, bool) or not isinstance(scale, int):
+            scale = ISLAND_PERCENT_SCALE
+        spec = style_for(self.settings.get("island_style"))
+        size = island_size(
+            IslandState.COMPACT,
+            scale=scale,
+            style_id=spec.id,
+        )
+        placement = Placement(
+            monitor=self.settings.get("island_monitor"),
+            edge=self.settings.get("island_edge"),
+            align=self.settings.get("island_align"),
+            offset_dp=self.settings.get("island_offset_dp"),
+            along_dp=self.settings.get("island_offset_along_dp"),
+            shape=self.settings.get("island_shape"),
+            size_preset=self.settings.get("island_size_preset"),
+        )
+        try:
+            rect = compute_rect(
+                placement, screens, (size.width, size.height),
+            )
+        except (TypeError, ValueError):
+            return
+        ignored = self.settings.get("island_conflict_ignored")
+        self._conflict_scan_input = (
+            rect,
+            tuple(ignored) if isinstance(ignored, list) else (),
+            scale / ISLAND_PERCENT_SCALE,
+            os.getpid(),
+        )
+        self._awareness_worker.request({"t": "conflicts"})
+
+    def _conflict_scan_job(self):
+        scan_input = self._conflict_scan_input
+        if scan_input is None:
+            return []
+        rect, ignored, scale, current_pid = scan_input
+        return list(conflicting_executables(
+            list_windows(),
+            rect,
+            ignored,
+            scale=scale,
+            current_pid=current_pid,
+        ))
+
+    def _show_conflict(self, executable: str | None) -> None:
+        if not executable:
+            if self.conflict_banner is not None:
+                self.conflict_host_layout.removeWidget(self.conflict_banner)
+                self.conflict_banner.deleteLater()
+                self.conflict_banner = None
+            self.conflict_host.hide()
+            return
+        if self.conflict_banner is not None:
+            if self.conflict_banner.message.text() == conflict_message(executable):
+                return
+            self.conflict_host_layout.removeWidget(self.conflict_banner)
+            self.conflict_banner.deleteLater()
+        actions = (
+            (
+                text("island_conflict_left"),
+                lambda: self._move_to_top("start"),
+            ),
+            (
+                text("island_conflict_right"),
+                lambda: self._move_to_top("end"),
+            ),
+            (
+                text("island_conflict_hide"),
+                lambda: self._save("island_enabled", False),
+            ),
+            (
+                text("island_conflict_ignore"),
+                lambda name=executable: self._ignore_conflict(name),
+            ),
+        )
+        self.conflict_banner = Banner(
+            conflict_message(executable),
+            self.theme_manager,
+            actions,
+            self.conflict_host,
+            variant="warning",
+        )
+        self.conflict_host_layout.addWidget(self.conflict_banner)
+        self.conflict_host.show()
+
+    def _move_to_top(self, alignment: str) -> None:
+        self._save_placement({
+            "island_edge": "top",
+            "island_align": alignment,
+        })
+        self._request_conflict_scan()
+
+    def _ignore_conflict(self, executable: str) -> None:
+        ignored = self.settings.get("island_conflict_ignored")
+        names = list(ignored) if isinstance(ignored, list) else []
+        names.append(executable)
+        self._save("island_conflict_ignored", names)
+        self._show_conflict(None)
+
+    def _awareness_result(self, response: object) -> None:
+        if not isinstance(response, dict) or response.get("ok") is not True:
+            return
+        if response.get("t") == "visible_apps":
+            value = response.get("value")
+            if isinstance(value, list):
+                self._running_app_names = [
+                    name for name in value
+                    if isinstance(name, str) and name
+                ]
+                self._sync_hide_app_list()
+        elif response.get("t") == "privacy":
+            value = response.get("value")
+            available = isinstance(value, dict) and value.get("available") is True
+            self.privacy_status.setText(
+                ""
+                if available
+                else text("island_privacy_unavailable")
+            )
+            self.privacy_status.setVisible(not available)
+        elif response.get("t") == "conflicts":
+            value = response.get("value")
+            executable = (
+                value[0]
+                if isinstance(value, list)
+                and value
+                and isinstance(value[0], str)
+                else None
+            )
+            self._show_conflict(executable)
+
+    def _sync_hide_app_list(self) -> None:
+        configured = self.settings.get("island_hide_apps")
+        hidden = {
+            name.casefold() for name in configured
+            if isinstance(name, str)
+        } if isinstance(configured, list) else set()
+        names = list(self._running_app_names)
+        names.extend(
+            name for name in configured
+            if isinstance(name, str)
+            and name.casefold() not in {item.casefold() for item in names}
+        )
+        self.hide_apps_list.blockSignals(True)
+        self.hide_apps_list.clear()
+        for name in names:
+            item = QListWidgetItem(name, self.hide_apps_list)
+            item.setFlags(
+                item.flags() | Qt.ItemFlag.ItemIsUserCheckable
+            )
+            item.setCheckState(
+                Qt.CheckState.Checked
+                if name.casefold() in hidden
+                else Qt.CheckState.Unchecked
+            )
+        self.hide_apps_list.blockSignals(False)
+
+    def _save_hide_apps(self, names: list[str]) -> None:
+        cleaned = []
+        seen = set()
+        for name in names:
+            if (
+                not isinstance(name, str)
+                or not name
+                or "/" in name
+                or "\\" in name
+                or name in {".", ".."}
+                or name.casefold() in seen
+            ):
+                continue
+            cleaned.append(name)
+            seen.add(name.casefold())
+        self._save("island_hide_apps", cleaned)
+        self._sync_hide_app_list()
+
+    def _hide_app_item_changed(self, _item) -> None:
+        selected = [
+            self.hide_apps_list.item(index).text()
+            for index in range(self.hide_apps_list.count())
+            if self.hide_apps_list.item(index).checkState()
+            is Qt.CheckState.Checked
+        ]
+        self._save_hide_apps(selected)
+
+    def _add_hide_app(self) -> None:
+        name = self.hide_apps_input.text().strip()
+        if not name or "/" in name or "\\" in name:
+            return
+        configured = self.settings.get("island_hide_apps")
+        names = list(configured) if isinstance(configured, list) else []
+        if name.casefold() not in {
+            item.casefold() for item in names if isinstance(item, str)
+        }:
+            names.append(name)
+        self._save_hide_apps(names)
+        self.hide_apps_input.clear()
+
     def _external_settings_changed(self, values: object) -> None:
         if not isinstance(values, dict):
             return
@@ -1052,6 +1400,14 @@ class IslandPage(Page):
             values.get("island_bar_volume"),
             values.get("island_bar_brightness"),
             values.get("island_hide_fullscreen"),
+            values.get("island_visibility"),
+            values.get("island_autohide_s"),
+            values.get("island_hide_apps"),
+            values.get("island_hide_from_capture"),
+            values.get("island_privacy_dots"),
+            values.get("game_mode"),
+            values.get("game_mode_strip"),
+            values.get("island_conflict_ignored"),
             values.get("island_edge"),
             values.get("island_align"),
             values.get("island_offset_dp"),
@@ -1111,14 +1467,33 @@ class IslandPage(Page):
                 button.blockSignals(True)
                 button.setChecked(value == open_on)
                 button.blockSignals(False)
+            visibility = self.settings.get("island_visibility")
+            for value, button in zip(
+                ("always", "auto_hide", "edge_reveal", "when_active"),
+                self.visibility.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == visibility)
+                button.blockSignals(False)
+            self.autohide.blockSignals(True)
+            self.autohide.setValue(self.settings.get("island_autohide_s"))
+            self.autohide_value.setText(
+                f"{self.settings.get('island_autohide_s')} s"
+            )
+            self.autohide.blockSignals(False)
             for toggle, key in (
                 (self.volume_bar_toggle, "island_bar_volume"),
                 (self.brightness_bar_toggle, "island_bar_brightness"),
                 (self.hide_fullscreen_row.toggle, "island_hide_fullscreen"),
+                (self.capture_toggle, "island_hide_from_capture"),
+                (self.privacy_toggle, "island_privacy_dots"),
+                (self.game_mode_toggle, "game_mode"),
+                (self.game_strip_toggle, "game_mode_strip"),
             ):
                 toggle.blockSignals(True)
                 toggle.setChecked(self.settings.get(key) is True)
                 toggle.blockSignals(False)
+            self._sync_hide_app_list()
         finally:
             self._syncing = False
         self._sync_values()
@@ -1170,6 +1545,7 @@ class IslandPage(Page):
         )
         self.screen_map.set_screens(screens)
         self._sync_placement_controls()
+        self._request_conflict_scan()
 
     def _placement_from_settings(self) -> Placement:
         monitor = self.settings.get("island_monitor")
@@ -1272,6 +1648,19 @@ class IslandPage(Page):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._schedule_visual_tab_order()
+        self._awareness_worker.request({"t": "visible_apps"})
+        self._awareness_worker.request({"t": "privacy"})
+        self._request_conflict_scan()
+        self.conflict_timer.start()
+
+    def hideEvent(self, event) -> None:
+        self.conflict_timer.stop()
+        super().hideEvent(event)
+
+    def closeEvent(self, event) -> None:
+        self.conflict_timer.stop()
+        self._awareness_worker.stop()
+        super().closeEvent(event)
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)

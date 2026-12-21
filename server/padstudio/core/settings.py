@@ -33,6 +33,14 @@ DEFAULTS = {
     "island_close_delay_ms": 600,
     "island_peek_s": 3,
     "island_hide_fullscreen": True,
+    "island_visibility": "always",
+    "island_autohide_s": 5,
+    "island_hide_apps": [],
+    "island_hide_from_capture": False,
+    "island_privacy_dots": True,
+    "island_conflict_ignored": [],
+    "game_mode": False,
+    "game_mode_strip": False,
     "clipboard_sync_enabled": False,
     "clipboard_history_enabled": False,
     "island_clipboard_enabled": False,
@@ -152,6 +160,42 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_idle_style"] = "compact"
     if migrated.get("island_tab_icons") not in {"icons", "labels"}:
         migrated["island_tab_icons"] = "icons"
+    if migrated.get("island_visibility") not in {
+        "always", "auto_hide", "edge_reveal", "when_active",
+    }:
+        migrated["island_visibility"] = "always"
+    autohide = migrated.get("island_autohide_s")
+    if isinstance(autohide, bool) or not isinstance(autohide, int):
+        migrated["island_autohide_s"] = 5
+    else:
+        migrated["island_autohide_s"] = max(1, min(3600, autohide))
+    for key in ("island_hide_apps", "island_conflict_ignored"):
+        names = migrated.get(key)
+        if not isinstance(names, list):
+            migrated[key] = []
+            continue
+        clean = []
+        seen = set()
+        for name in names:
+            if (
+                not isinstance(name, str)
+                or not name
+                or "/" in name
+                or "\\" in name
+                or name in {".", ".."}
+            ):
+                continue
+            folded = name.casefold()
+            if folded not in seen:
+                clean.append(name)
+                seen.add(folded)
+        migrated[key] = clean
+    for key in (
+        "island_hide_from_capture", "island_privacy_dots",
+        "game_mode", "game_mode_strip",
+    ):
+        if not isinstance(migrated.get(key), bool):
+            migrated[key] = DEFAULTS[key]
     from ..ui.island.styles import STYLE_IDS
     if migrated.get("island_style") not in STYLE_IDS:
         migrated["island_style"] = "float"

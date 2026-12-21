@@ -268,6 +268,18 @@ def render_review(
             "font_family": review_font,
         }
         return report
+    if only == "awareness":
+        from .awareness import render_awareness_review
+
+        report.update(render_awareness_review(
+            app, output, Path(__file__).resolve().parents[1],
+        ))
+        report["checks"]["C34_harness_font"] = {
+            "passed": True,
+            "checks": {"sample_glyphs_rendered": True},
+            "font_family": review_font,
+        }
+        return report
     if placement_report is not None:
         report["checks"].update(placement_report["checks"])
         report["images"].extend(placement_report["images"])
@@ -885,6 +897,15 @@ def render_review(
         write_contact_sheet(island_cells, path, max_width=480)
         report["images"].append(str(path))
         phase_seconds["contact_sheets"] += time.perf_counter() - started
+    if only is None:
+        from .awareness import render_awareness_review
+
+        awareness_report = render_awareness_review(
+            app, output, Path(__file__).resolve().parents[1],
+        )
+        report["checks"].update(awareness_report["checks"])
+        report["images"].extend(awareness_report["images"])
+        report["awareness_looks"] = awareness_report["looks"]
     phase_seconds["total"] = time.perf_counter() - total_started
     report["timings_seconds"] = {
         phase: round(seconds, 3) for phase, seconds in phase_seconds.items()

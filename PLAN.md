@@ -48,6 +48,7 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M33.5 | Merged to main through PR #14. Home, Controls, Apps and Settings modules are off by default; brightness remains read-only. The dedicated module matrix passes all 112 checks. |
 | M33.6 | Merged to main through PR #14. Timers, Clipboard and Shelf are off by default and reuse existing core and Windows helpers; Scenes and island priority mode are excluded. |
 | M34 | Locally complete; CI, real-PC and owner checks pending. Placement, monitor recovery, drag/lock, shapes, settings migration, ScreenMap controls and tray reset are implemented. The 465-test server suite (188 subtests) and full UI harness (615 checks, including C15's 1,440 geometry cases) pass. The M33 stack has since merged to main through PR #14; M34 remains based on `r25786808-ctrl-redesign-m33-4`. The R49 baseline jitter p99 remains unmeasured; M34 is not accepted. |
+| M35 | Locally complete; CI, real-PC checks and owner acceptance pending. Awareness, hiding, coexistence, privacy indicators and optional game mode are implemented on a branch stacked on M34. The full server suite (475 tests) and UI review (618 checks, including C19/C21/C22) pass on Python 3.13; M35 is not accepted. |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 
