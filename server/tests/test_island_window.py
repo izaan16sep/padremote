@@ -179,6 +179,17 @@ class IslandWindowTests(unittest.TestCase):
         self.assertEqual(window.size(), window.surface.size())
         self.assertEqual(window.size().width(), 232)
         self.assertEqual(window.size().height(), 36)
+        self.assertEqual(
+            window.machine.modules,
+            ("phone", "now", "system"),
+        )
+        self.assertEqual(
+            set(window.view.modules),
+            {
+                "phone", "now", "system", "home", "controls",
+                "apps", "settings", "timers", "clipboard", "shelf",
+            },
+        )
         window.close()
 
     def test_controller_animates_rectangle_and_radius_together(self):

@@ -201,6 +201,7 @@ class IconTabsTests(unittest.TestCase):
         rows = {
             button.mapTo(view, button.rect().topLeft()).y()
             for button in view.tab_buttons.values()
+            if button.isVisible()
         }
         self.assertEqual(len(rows), 2)
         self.assertTrue(all(
@@ -223,7 +224,18 @@ class IconTabsTests(unittest.TestCase):
                 for module, button in
                 page.preview_stage.island_view.tab_buttons.items()
             },
-            {"phone": "Phone", "now": "Now", "system": "System"},
+            {
+                "phone": "Phone",
+                "now": "Now",
+                "system": "System",
+                "home": "Home",
+                "controls": "Controls",
+                "apps": "Apps",
+                "settings": "Settings",
+                "timers": "Timers",
+                "clipboard": "Clipboard",
+                "shelf": "Shelf",
+            },
         )
 
         page.tab_style.buttons[1].click()
