@@ -68,6 +68,7 @@ class NowModule(QWidget):
         ):
             button = QPushButton(text(key))
             button.setMinimumSize(ISLAND_HIT, ISLAND_HIT)
+            button.setProperty("role", "island-media-action")
             button.setAccessibleName(text(key))
             button.setAccessibleDescription(text(f"{key}_description"))
             button.clicked.connect(

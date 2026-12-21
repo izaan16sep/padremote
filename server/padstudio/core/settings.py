@@ -5,6 +5,8 @@ import logging
 from copy import deepcopy
 from pathlib import Path
 
+from ..ui.island.state import DEFAULT_MODULES, MODULES
+
 log = logging.getLogger(__name__)
 
 
@@ -19,6 +21,9 @@ DEFAULTS = {
     "island_hide_fullscreen": True,
     "clipboard_sync_enabled": False,
     "clipboard_history_enabled": False,
+    "island_clipboard_enabled": False,
+    "island_timer_beep": False,
+    "island_timer_preset_minutes": 5,
     "lyrics_enabled": False,
     "weather_enabled": False,
     "update_check_enabled": False,
@@ -49,7 +54,7 @@ DEFAULTS = {
     "island_idle_style": "compact",
     "island_tab_icons": "icons",
     "island_hover_delay_ms": 150,
-    "island_modules": ["phone", "now", "system"],
+    "island_modules": list(DEFAULT_MODULES),
 }
 
 
@@ -60,12 +65,12 @@ def migrate_settings(values: dict) -> dict:
     if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
         migrated["ui_reduce_motion"] = "system"
     if not isinstance(migrated.get("island_modules"), list):
-        migrated["island_modules"] = ["phone", "now", "system"]
+        migrated["island_modules"] = list(DEFAULT_MODULES)
     else:
         migrated["island_modules"] = [
             item for item in migrated["island_modules"]
-            if item in {"phone", "now", "system"}
-        ] or ["phone"]
+            if item in MODULES
+        ] or [DEFAULT_MODULES[0]]
     scale = migrated.get("island_scale")
     if isinstance(scale, bool) or not isinstance(scale, int):
         migrated["island_scale"] = 100
@@ -85,9 +90,19 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_style"] = "float"
     if migrated.get("island_shape") not in {"auto", "pill", "rounded", "notch"}:
         migrated["island_shape"] = "auto"
-    for key in ("island_bar_volume", "island_bar_brightness"):
+    for key in (
+        "island_bar_volume", "island_bar_brightness",
+        "island_clipboard_enabled", "island_timer_beep",
+    ):
         if not isinstance(migrated.get(key), bool):
-            migrated[key] = True
+            migrated[key] = False if key in {
+                "island_clipboard_enabled", "island_timer_beep",
+            } else True
+    preset = migrated.get("island_timer_preset_minutes")
+    if isinstance(preset, bool) or not isinstance(preset, int):
+        migrated["island_timer_preset_minutes"] = 5
+    else:
+        migrated["island_timer_preset_minutes"] = max(1, min(1440, preset))
     horizontal = migrated.get("island_horizontal_offset_dp")
     if isinstance(horizontal, bool) or not isinstance(horizontal, int):
         migrated["island_horizontal_offset_dp"] = 0

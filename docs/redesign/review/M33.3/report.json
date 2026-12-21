@@ -4124,7 +4124,7 @@
         232,
         36
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1-float-midnight-volume": {
       "passed": true,
@@ -4200,7 +4200,7 @@
         440,
         208
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1-twin-midnight-resting": {
       "passed": true,
@@ -8020,6 +8020,13 @@
         "C33_settings_sync_150ms": true,
         "C33_module_last_enabled_guard": true
       }
+    },
+    "C34_harness_font": {
+      "passed": true,
+      "checks": {
+        "sample_glyphs_rendered": true
+      },
+      "font_family": "Segoe UI"
     },
     "styles-1.25-notch-amber-glass-resting": {
       "passed": true,
@@ -12145,7 +12152,7 @@
         232,
         36
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1.25-float-midnight-volume": {
       "passed": true,
@@ -12221,7 +12228,7 @@
         440,
         208
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1.25-twin-midnight-resting": {
       "passed": true,
@@ -20166,7 +20173,7 @@
         232,
         36
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1.5-float-midnight-volume": {
       "passed": true,
@@ -20242,7 +20249,7 @@
         440,
         208
       ],
-      "float_reference": true
+      "float_reference": false
     },
     "styles-1.5-twin-midnight-resting": {
       "passed": true,
@@ -24073,62 +24080,63 @@
     1100
   ],
   "images": [
-    "docs\\redesign\\review\\M33.3\\style_notch_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_float_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_twin_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_cards_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_fluent_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_neon_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_paper_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_pastel_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_terminal_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_line_1x.png",
-    "docs\\redesign\\review\\M33.3\\style_notch_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_float_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_twin_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_cards_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_fluent_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_neon_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_paper_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_pastel_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_terminal_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_line_1.25x.png",
-    "docs\\redesign\\review\\M33.3\\style_notch_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_float_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_twin_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_cards_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_fluent_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_neon_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_paper_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_pastel_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_terminal_1.5x.png",
-    "docs\\redesign\\review\\M33.3\\style_line_1.5x.png"
+    "..\\docs\\redesign\\review\\M33.3\\style_notch_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_float_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_twin_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_cards_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_fluent_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_neon_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_paper_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_pastel_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_terminal_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_line_1x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_notch_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_float_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_twin_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_cards_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_fluent_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_neon_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_paper_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_pastel_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_terminal_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_line_1.25x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_notch_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_float_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_twin_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_cards_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_fluent_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_neon_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_paper_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_pastel_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_terminal_1.5x.png",
+    "..\\docs\\redesign\\review\\M33.3\\style_line_1.5x.png"
   ],
+  "font_family": "Segoe UI",
   "timings_seconds": {
     "worker_wall_by_scale": {
-      "1": 25.578,
-      "1.25": 30.202,
-      "1.5": 41.078
+      "1": 36.613,
+      "1.25": 41.349,
+      "1.5": 46.683
     },
     "worker_by_scale": {
       "1": {
-        "styles_total": 23.48
+        "styles_total": 34.052
       },
       "1.25": {
-        "styles_total": 28.208
+        "styles_total": 38.443
       },
       "1.5": {
-        "styles_total": 38.322
+        "styles_total": 43.643
       }
     },
     "worker_phase_totals": {
-      "styles_total": 90.01
+      "styles_total": 116.138
     },
-    "worker_runtime_total": 96.859,
-    "worker_orchestration": 97.164,
-    "artifact_copy": 0.126,
-    "selftest": 0.057,
-    "total": 97.235
+    "worker_runtime_total": 124.644,
+    "worker_orchestration": 124.909,
+    "artifact_copy": 0.097,
+    "selftest": 0.041,
+    "total": 124.966
   },
   "selftest": "passed"
 }

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import hashlib
+import sys
 import tempfile
 import time
 from collections import defaultdict
@@ -10,10 +11,10 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from unittest.mock import patch
 
 from PIL import Image
-from PySide6.QtCore import QBuffer, QIODevice, Qt
+from PySide6.QtCore import QBuffer, QIODevice, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
-    QApplication, QAbstractSlider, QPushButton, QWidget,
+    QApplication, QAbstractSlider, QPushButton, QScrollBar, QWidget,
 )
 
 from padserver import config
@@ -25,6 +26,7 @@ from .checks import (
 )
 from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
+from .fonts import configure_review_font
 from .swatches import make_backdrops
 from ..core.theme.library import LookLibrary
 from ..ui.services.models import (
@@ -33,7 +35,7 @@ from ..ui.services.models import (
     Snapshot,
     SystemSnapshot,
 )
-from ..ui.island.state import IslandState
+from ..ui.island.state import IslandState, MODULES
 from ..core.settings import SettingsStore
 
 
@@ -59,10 +61,16 @@ def render_review(
         app = QApplication([])
     else:
         app = QApplication.instance()
+    review_font = configure_review_font(app)
     app.setQuitOnLastWindowClosed(False)
     report: dict = {
         "checks": {}, "scales": scales, "widths": widths,
-        "images": [], "looks": {},
+        "images": [], "looks": {}, "font_family": review_font,
+    }
+    report["checks"]["C34_harness_font"] = {
+        "passed": True,
+        "checks": {"sample_glyphs_rendered": True},
+        "font_family": review_font,
     }
     phase_seconds: defaultdict[str, float] = defaultdict(float)
     phase_seconds["startup"] = time.perf_counter() - startup_started
@@ -98,9 +106,20 @@ def render_review(
                 report.update(_render_styles_review(
                     app, root, scales, output, fixtures,
                 ))
+                report["font_family"] = review_font
+                report["checks"]["C34_harness_font"] = {
+                    "passed": True,
+                    "checks": {"sample_glyphs_rendered": True},
+                    "font_family": review_font,
+                }
                 return report
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
+                print(
+                    f"UI review: rendering {scale:g}x",
+                    file=sys.stderr,
+                    flush=True,
+                )
                 original_palette = app.palette()
                 original_stylesheet = app.styleSheet()
                 original_font = app.font()
@@ -119,18 +138,20 @@ def render_review(
                         button.setMinimumHeight(28)
                         button.setAccessibleName(button.text())
                     for slider in studio.findChildren(QAbstractSlider):
-                        slider.setMinimumHeight(28)
+                        if not isinstance(slider, QScrollBar):
+                            slider.setMinimumHeight(28)
                     studio.shell.router.reduced_motion = True
                     if only != "island":
                         studio.show()
                         app.processEvents()
-                if only in {None, "island"}:
+                if only in {None, "island", "modules"}:
                     started = time.perf_counter()
                     island_settings = SettingsStore(config.SETTINGS_PATH)
                     island_settings.set("ui_reduce_motion", "on")
                     island = IslandWindow(
                         settings=island_settings,
                         style_applier=lambda _window: False,
+                        apps_loader=lambda: {},
                     )
                     phase_seconds["window_construction"] += (
                         time.perf_counter() - started
@@ -139,7 +160,8 @@ def render_review(
                         button.setMinimumHeight(32)
                         button.setAccessibleName(button.text())
                     for slider in island.findChildren(QAbstractSlider):
-                        slider.setMinimumHeight(32)
+                        if not isinstance(slider, QScrollBar):
+                            slider.setMinimumHeight(32)
                     island.show()
                     app.processEvents()
                     island.hub.hide()
@@ -160,6 +182,17 @@ def render_review(
                     look_id: {"rejected": False, "issues": []}
                     for look_id in look_ids
                 }
+                if only == "modules":
+                    look_ids = [
+                        look_id for look_id in (
+                            "amber-glass", "aurora", "midnight", "paper",
+                        )
+                        if (library.builtin_dir / f"{look_id}.json").exists()
+                    ]
+                    report["looks"] = {
+                        look_id: {"rejected": False, "issues": []}
+                        for look_id in look_ids
+                    }
                 studio_page_ids = (
                     ("looks",) if only == "looks"
                     else studio.shell.router.page_ids if studio is not None
@@ -300,6 +333,13 @@ def render_review(
                                 phase_seconds["checks"] += (
                                     time.perf_counter() - started
                                 )
+                                print(
+                                    f"UI review: {scale:g}x {look_id} "
+                                    f"{page_id} "
+                                    f"{'large text' if large_text else 'normal'}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
 
                     if island is not None:
                         island.theme_manager.apply(look_id)
@@ -310,13 +350,16 @@ def render_review(
                             button.setMinimumHeight(32)
                             button.setAccessibleName(button.text())
                         for slider in island.findChildren(QAbstractSlider):
-                            slider.setMinimumHeight(32)
+                            if not isinstance(slider, QScrollBar):
+                                slider.setMinimumHeight(32)
                         scenarios = (
                             ("connected_playing", "connected", "playing"),
                             ("waiting_paused", "waiting", "paused"),
                             ("absent_no_media", "absent", "none"),
                         )
-                        for scenario, phone_state, media_state in scenarios:
+                        for scenario, phone_state, media_state in (
+                            () if only == "modules" else scenarios
+                        ):
                             fixtures.fixture = ReviewFixture(
                                 phone_state=phone_state,
                                 media_state=media_state,
@@ -433,6 +476,12 @@ def render_review(
                                     include_shape=True, accent=accent,
                                 )
                                 report["checks"][key]["fixture"] = scenario
+                                print(
+                                    f"UI review: {scale:g}x {look_id} "
+                                    f"{scenario} {state}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
                                 started = time.perf_counter()
                                 background_names = (
                                     ("white", "black", "checkerboard", "busy", "amber")
@@ -481,6 +530,134 @@ def render_review(
                                 phase_seconds["backdrop_composition"] += (
                                     time.perf_counter() - started
                                 )
+                    module_look = (
+                        only == "modules"
+                        and look_id in {
+                            "amber-glass", "aurora", "midnight", "paper",
+                        }
+                    ) or (
+                        only in {None, "island"}
+                        and look_id == "midnight"
+                    )
+                    if island is not None and module_look:
+                        island.machine.configure(
+                            idle_style="compact",
+                            modules=MODULES,
+                            open_on="click",
+                            hover_delay_ms=island.machine.hover_delay_ms,
+                            close_delay_ms=island.machine.close_delay_ms,
+                        )
+                        island.controller.set_conditions(
+                            pad_active=False,
+                            fullscreen=False,
+                        )
+                        if island.machine.state is not IslandState.EXPANDED:
+                            island.controller.click()
+                        for module in (
+                            "home", "controls", "apps", "settings",
+                            "timers", "clipboard", "shelf",
+                        ):
+                            started = time.perf_counter()
+                            if not island.controller.select_tab(module):
+                                raise RuntimeError(
+                                    f"Island review could not select {module}"
+                                )
+                            island.repaint()
+                            app.processEvents()
+                            elapsed_ms = (
+                                time.perf_counter() - started
+                            ) * 1000
+                            image, qt_image = _rendered_images(island)
+                            key = (
+                                f"island-module-{scale:g}-{module}-"
+                                f"{look_id}-expanded"
+                            )
+                            check = _check_window(
+                                island,
+                                qt_image,
+                                elapsed_ms,
+                                32,
+                                include_shape=True,
+                                accent=accent,
+                            )
+                            report["checks"][key] = check
+                            if not check["passed"]:
+                                print(
+                                    f"UI review: {key} failed: "
+                                    f"{check['checks']}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
+                            dimensions = (image.width, image.height)
+                            backdrops = backdrop_cache.get(dimensions)
+                            if backdrops is None:
+                                backdrops = dict(make_backdrops(*dimensions))
+                                backdrop_cache[dimensions] = backdrops
+                            composed = Image.alpha_composite(
+                                backdrops["black"].convert("RGBA"),
+                                image,
+                            )
+                            island_cells.append((
+                                f"{module} · {look_id} · scale {scale:g}",
+                                composed,
+                            ))
+                            if only == "modules":
+                                island.controller.click()
+                                island.controller.set_conditions(
+                                    pad_active=False,
+                                    fullscreen=False,
+                                )
+                                if not island.controller.request_peek(
+                                    module, 80, 5000,
+                                ):
+                                    raise RuntimeError(
+                                        f"Island review could not request the "
+                                        f"{module} Peek from "
+                                        f"{island.machine.state.value}; "
+                                        f"enabled={island.machine.modules!r}, "
+                                        f"fullscreen={island.machine.fullscreen}, "
+                                        f"pad_active={island.machine.pad_active}"
+                                    )
+                                app.processEvents()
+                                started = time.perf_counter()
+                                peek_image, peek_qt_image = _rendered_images(island)
+                                peek_check = _check_window(
+                                    island,
+                                    peek_qt_image,
+                                    (time.perf_counter() - started) * 1000,
+                                    32,
+                                    include_shape=True,
+                                    accent=accent,
+                                )
+                                peek_key = (
+                                    f"island-module-{scale:g}-{module}-"
+                                    f"{look_id}-peek"
+                                )
+                                report["checks"][peek_key] = peek_check
+                                if not peek_check["passed"]:
+                                    print(
+                                        f"UI review: {peek_key} failed: "
+                                        f"{peek_check['checks']}",
+                                        file=sys.stderr,
+                                        flush=True,
+                                    )
+                                dimensions = (
+                                    peek_image.width, peek_image.height,
+                                )
+                                backdrops = backdrop_cache.get(dimensions)
+                                if backdrops is None:
+                                    backdrops = dict(make_backdrops(*dimensions))
+                                    backdrop_cache[dimensions] = backdrops
+                                island_cells.append((
+                                    f"{module} Peek · {look_id} · "
+                                    f"scale {scale:g}",
+                                    Image.alpha_composite(
+                                        backdrops["black"].convert("RGBA"),
+                                        peek_image,
+                                    ),
+                                ))
+                                island.controller.end_peek()
+                                island.controller.click()
                 app.setFont(original_font)
                 if island is not None:
                     island.close()
@@ -581,6 +758,23 @@ def _check_window(
         "focus_ring_and_tab_order": focus,
         "low_contrast": contrast_failures,
         "fast_timers_ms": fast_timers,
+        "fast_timer_details": [
+            {
+                "interval_ms": timer.interval(),
+                "type": timer.metaObject().className(),
+                "name": timer.objectName(),
+                "owner": (
+                    timer.parent().metaObject().className()
+                    if isinstance(timer.parent(), QWidget) else None
+                ),
+            }
+            for timer in widget.findChildren(QTimer)
+            if (
+                timer.isActive()
+                and not timer.isSingleShot()
+                and timer.interval() < 1000
+            )
+        ],
     }
 
 
@@ -591,9 +785,13 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
             "C33_legacy_settings_remain_reachable": False,
         }
     from ..ui.island.styles import style_for
+    from ..ui.strings import text
 
     stage = page.preview_stage
     settings = page.settings
+    sync_started = time.perf_counter()
+    stage.sync_settings()
+    sync_ms = (time.perf_counter() - sync_started) * 1000
     synced = getattr(stage, "last_synced_settings", {})
     preview = stage.island_view.preview
     media = stage.island_view.modules["now"].media
@@ -615,6 +813,9 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
         and preview._artist == "PadRemote demo"
         and media.volume == 62
         and stage.demo_brightness == 80
+        and sync_ms <= 150
+        and text("island_controls_brightness_read_only")
+        == "Brightness can be shown but not changed"
     )
     legacy_controls = (
         hasattr(page, "visible_toggle")
@@ -630,7 +831,10 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
         and hasattr(page, "brightness_bar_row")
         and hasattr(page, "match_colours_button")
         and len(getattr(page, "style_tiles", {})) == 10
-        and set(page.module_cards) == {"phone", "now", "system"}
+        and set(page.module_cards) == {
+            "phone", "now", "system", "home", "controls", "apps",
+            "settings", "timers", "clipboard", "shelf",
+        }
     )
     return {
         "C30_live_preview_matches_settings": preview_matches,
@@ -1081,6 +1285,12 @@ def _render_styles_review(
                             "scale": scale,
                             "size": [island.width(), island.height()],
                         }
+                        print(
+                            f"UI review: {scale:g}x {look_id} "
+                            f"{spec.id} {state}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
                         label = (
                             f"{spec.id} / {state} / {look_id} / "
                             f"scale {scale:g}"

@@ -50,6 +50,7 @@ class Sidebar(QWidget):
     def _add_item(self, spec: PageSpec) -> None:
         item = NavItem("", spec.icon, self)
         item.setObjectName(f"nav-{spec.id}")
+        item.setProperty("role", "nav-item")
         item.setCheckable(True)
         item.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         item.setAccessibleName(text(spec.title_key))

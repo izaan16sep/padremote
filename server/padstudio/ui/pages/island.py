@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import (
-    QEvent, QMimeData, QPoint, QRectF, Qt, QTimer, QPropertyAnimation,
+    QEvent, QMimeData, QPoint, Qt, QTimer, QPropertyAnimation,
 )
 from PySide6.QtGui import (
-    QColor, QDrag, QKeySequence, QLinearGradient, QPainter, QPen, QShortcut,
+    QColor, QDrag, QKeySequence, QLinearGradient, QPainter, QPixmap, QShortcut,
 )
 from PySide6.QtWidgets import (
     QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from ...core.theme.model import Theme
 from ..island.modules import NowModule, PhoneModule, SystemModule
+from ..island.settings_watcher import SettingsWatcher
 from ..island.state import IslandState
 from ..island.styles import STYLES, style_for, style_radius
 from ..island.surface import IslandSurface
@@ -29,14 +30,37 @@ from ..kit.settings_row import SettingsRow
 from ..kit.slider import Slider
 from ..kit.toast import Toast
 from ..kit.toggle import Toggle
+from ..metrics import (
+    ISLAND_PERCENT_SCALE,
+    ISLAND_STAGE_GRADIENT_END,
+    ISLAND_STAGE_GRADIENT_START,
+    ISLAND_STAGE_MIN_HEIGHT,
+    ISLAND_STAGE_PADDING,
+)
 from ..shell.pages import Page
 from ._island_preview import MiniIslandStage
 
 
 _MODULES = {
-    "phone": ("Phone", "Connection and pairing status", "smartphone"),
-    "now": ("Now", "Track and playback controls", "music"),
-    "system": ("System", "CPU, memory and GPU status", "cpu"),
+    "phone": ("island_module_phone", "island_module_phone_description", "smartphone"),
+    "now": ("island_module_now", "island_module_now_description", "music"),
+    "system": ("island_module_system", "island_module_system_description", "cpu"),
+    "home": ("island_module_home", "island_module_home_description", "house"),
+    "controls": (
+        "island_module_controls", "island_module_controls_description",
+        "sliders-horizontal",
+    ),
+    "apps": ("island_module_apps", "island_module_apps_description", "app-window"),
+    "settings": (
+        "island_module_settings", "island_module_settings_description",
+        "settings",
+    ),
+    "timers": ("island_module_timers", "island_module_timers_description", "timer"),
+    "clipboard": (
+        "island_module_clipboard", "island_module_clipboard_description",
+        "clipboard",
+    ),
+    "shelf": ("island_module_shelf", "island_module_shelf_description", "folder-down"),
 }
 _DEMO_SNAPSHOT = Snapshot(
     phone=PhoneSnapshot(connected=True, name="PadRemote demo", available=True),
@@ -114,6 +138,19 @@ class _PreviewController:
         self.stage.set_active_module(module)
 
 
+class _PreviewBackdrop(QFrame):
+    def paintEvent(self, event) -> None:
+        del event
+        gradient = QLinearGradient(0, 0, self.width(), self.height())
+        gradient.setColorAt(0, QColor(ISLAND_STAGE_GRADIENT_START))
+        gradient.setColorAt(1, QColor(ISLAND_STAGE_GRADIENT_END))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(gradient)
+        painter.drawRoundedRect(self.rect(), 10, 10)
+
+
 class _IslandPreviewStage(QFrame):
     def __init__(self, theme_manager, settings, parent=None) -> None:
         super().__init__(parent)
@@ -125,13 +162,38 @@ class _IslandPreviewStage(QFrame):
             "Demo data: Golden Hour by PadRemote demo, volume 62 percent, "
             "brightness 80 percent."
         )
-        self.setFixedHeight(176)
+        self.setMinimumHeight(176)
         self.mode = "resting"
         self.active_module = "now"
         self.demo_volume = 62
         self.demo_brightness = 80
         self.brightness_available = True
         self._page_visible = False
+
+        self.stage_canvas = _PreviewBackdrop(self)
+        self.stage_canvas.setAccessibleName("Island preview stage")
+        self.scroll_area = QScrollArea(self.stage_canvas)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setWidgetResizable(False)
+        self.scroll_area.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded,
+        )
+        self.scroll_area.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
+        )
+        self.scroll_area.setStyleSheet(
+            "QScrollArea { background: transparent; border: 0; }",
+        )
+        self.scroll_area.viewport().setAttribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground, True,
+        )
+        self.stage_content = QWidget()
+        self.stage_content.setAttribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground, True,
+        )
+        self.stage_content.installEventFilter(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setWidget(self.stage_content)
 
         self.phone_module = PhoneModule(self)
         self.now_module = NowModule(parent=self)
@@ -144,7 +206,13 @@ class _IslandPreviewStage(QFrame):
         )
         self.island_view.set_controller(_PreviewController(self))
         self.island_view.update_snapshot(_DEMO_SNAPSHOT)
-        self.island_surface = IslandSurface(theme_manager, self)
+        self._apply_demo_art()
+        self.island_view.set_glance(
+            "now",
+            self.now_module.glance()[0],
+            self.now_module.glance()[2],
+        )
+        self.island_surface = IslandSurface(theme_manager, self.stage_content)
         self.island_view.setParent(self.island_surface)
         surface_layout = QVBoxLayout(self.island_surface)
         surface_layout.setContentsMargins(0, 0, 0, 0)
@@ -188,10 +256,15 @@ class _IslandPreviewStage(QFrame):
         self.brightness_label.setVisible(False)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 0, 12, 10)
-        layout.addStretch(1)
-        layout.addWidget(self.brightness_label)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
         layout.addWidget(controls)
+        canvas_layout = QVBoxLayout(self.stage_canvas)
+        canvas_layout.setContentsMargins(10, 0, 10, 0)
+        canvas_layout.setSpacing(0)
+        canvas_layout.addWidget(self.scroll_area)
+        layout.addWidget(self.stage_canvas)
+        layout.addWidget(self.brightness_label)
 
         self.demo_timer = QTimer(self)
         self.demo_timer.setInterval(2000)
@@ -227,7 +300,7 @@ class _IslandPreviewStage(QFrame):
     def set_brightness_available(self, available: bool) -> None:
         self.brightness_available = bool(available)
         self.brightness_label.setVisible(not self.brightness_available)
-        self.update()
+        self._sync_state()
 
     def set_mode(self, mode: str) -> None:
         if mode not in self._mode_order:
@@ -249,31 +322,24 @@ class _IslandPreviewStage(QFrame):
         super().resizeEvent(event)
         self._sync_state()
 
-    def paintEvent(self, event) -> None:
-        del event
-        theme = self.theme_manager.theme
-        first, second = theme.thumb.backdrop
-        gradient = QLinearGradient(0, 0, self.width(), self.height())
-        gradient.setColorAt(0, QColor(first))
-        gradient.setColorAt(1, QColor(second))
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(self.rect(), gradient)
-        screen = QRectF(8, 8, max(1, self.width() - 16), self.height() - 16)
-        painter.setBrush(QColor(theme.colors["surface"]))
-        painter.setPen(QPen(QColor(theme.colors["line"]), 1))
-        painter.drawRoundedRect(screen, theme.shape.medium, theme.shape.medium)
-        edge = QColor(theme.colors["accent"])
-        edge.setAlpha(160)
-        painter.setPen(QPen(edge, 2))
-        painter.drawLine(
-            QPoint(round(screen.left() + 14), round(screen.top() + 2)),
-            QPoint(round(screen.right() - 14), round(screen.top() + 2)),
-        )
+    def eventFilter(self, watched, event) -> bool:
+        if (
+            watched is self.stage_content
+            and event.type() == QEvent.Type.Resize
+        ):
+            self._position_island()
+        return super().eventFilter(watched, event)
 
     def _theme_changed(self, _theme: Theme) -> None:
         self.update()
+        self.stage_canvas.update()
+        self._apply_demo_art()
         self._sync_state()
+
+    def _apply_demo_art(self) -> None:
+        swatch = QPixmap(self.now_module.art.size())
+        swatch.fill(QColor(self.theme_manager.theme.colors["accent"]))
+        self.now_module.art.setPixmap(swatch)
 
     def _sync_state(self) -> None:
         if not hasattr(self, "island_view"):
@@ -281,6 +347,7 @@ class _IslandPreviewStage(QFrame):
         scale = self.settings.get("island_scale")
         if isinstance(scale, bool) or not isinstance(scale, int):
             scale = 100
+        preview_scale = max(ISLAND_PERCENT_SCALE, scale)
         horizontal = self.settings.get("island_horizontal_offset_dp")
         if isinstance(horizontal, bool) or not isinstance(horizontal, int):
             horizontal = 0
@@ -296,6 +363,7 @@ class _IslandPreviewStage(QFrame):
         spec = style_for(self.settings.get("island_style"))
         self.last_synced_settings = {
             "island_scale": scale,
+            "preview_scale": preview_scale,
             "island_horizontal_offset_dp": horizontal,
             "island_idle_style": self.settings.get("island_idle_style"),
             "island_modules": enabled,
@@ -325,11 +393,7 @@ class _IslandPreviewStage(QFrame):
             peek_kind = None
             bar_kind = None
             bar_value = 0
-            state = (
-                IslandState.MINIMAL
-                if self.settings.get("island_idle_style") == "minimal"
-                else IslandState.COMPACT
-            )
+            state = IslandState.COMPACT
         self.island_view.set_state(
             state,
             active_module=self.active_module,
@@ -341,27 +405,57 @@ class _IslandPreviewStage(QFrame):
             bar_muted=False,
             style_id=spec.id,
         )
+        if state is IslandState.COMPACT:
+            if spec.resting == "pods":
+                self.island_view.set_glance(
+                    "phone", "9:41", text("island_phone_icon"),
+                )
+                self.island_view.activity_label.setText("Golden Hour")
+                self.island_view.activity_label.setAccessibleName(
+                    "Golden Hour",
+                )
+            else:
+                self.island_view.set_glance(
+                    "now", "Golden Hour", text("island_now_icon"),
+                )
+                self.island_view.activity_label.setText("9:41")
+                self.island_view.activity_label.setAccessibleName("9:41")
+            self.island_view.activity_label.show()
         from ..island.geometry import island_size
         size = island_size(
-            state, scale=scale, module=self.active_module,
+            state, scale=preview_scale, module=self.active_module,
             style_id=spec.id, peek_kind=peek_kind,
         )
-        available_height = max(40, self.height() - 54)
-        display_scale = min(
-            1.0,
-            available_height / max(1, size.height),
-            max(1, self.width() - 32) / max(1, size.width),
-        )
-        width = max(1, round(size.width * display_scale))
-        height = max(1, round(size.height * display_scale))
+        width = size.width
+        height = size.height
         self.island_surface.setFixedSize(width, height)
         self.island_view.setFixedSize(width, height)
         self.island_view.stack.setFixedSize(width, height)
-        center = self.width() // 2
-        offset = round(horizontal * scale / 100)
-        left = max(8, min(self.width() - width - 8, center - width // 2 + offset))
-        top = 14
-        self.island_surface.move(left, top)
+        stage_height = max(
+            ISLAND_STAGE_MIN_HEIGHT,
+            height + 2 * ISLAND_STAGE_PADDING,
+        )
+        self.stage_content.setMinimumSize(width + 32, stage_height)
+        self.scroll_area.setFixedHeight(stage_height)
+        self.stage_canvas.setFixedHeight(stage_height)
+        controls_height = self.state_control.parentWidget().sizeHint().height()
+        label_height = (
+            self.brightness_label.sizeHint().height()
+            if self.brightness_label.isVisible()
+            else 0
+        )
+        required_height = (
+            stage_height + controls_height + label_height
+            + self.layout().spacing() * 2
+        )
+        self.setMinimumHeight(max(176, required_height))
+        top = (
+            0
+            if spec.joined_edge or spec.shape == "bare"
+            else ISLAND_STAGE_PADDING
+        )
+        self.island_surface.move(self.island_surface.x(), top)
+        self._position_island()
         shape_override = self.settings.get("island_shape")
         if not isinstance(shape_override, str):
             shape_override = "auto"
@@ -370,13 +464,35 @@ class _IslandPreviewStage(QFrame):
             state.value,
             width,
             height,
-            scale=scale,
+            scale=preview_scale,
             theme_island_radius=self.theme_manager.theme.shape.island,
             theme_large_radius=self.theme_manager.theme.shape.large,
             shape_override=shape_override,
         ))
         self.island_surface.raise_()
         self.island_view.update()
+
+    def _position_island(self) -> None:
+        if not hasattr(self, "island_surface"):
+            return
+        scale = self.settings.get("island_scale")
+        if isinstance(scale, bool) or not isinstance(scale, int):
+            scale = 100
+        preview_scale = max(ISLAND_PERCENT_SCALE, scale)
+        horizontal = self.settings.get("island_horizontal_offset_dp")
+        if isinstance(horizontal, bool) or not isinstance(horizontal, int):
+            horizontal = 0
+        content_width = self.stage_content.width()
+        width = self.island_surface.width()
+        offset = round(horizontal * preview_scale / 100)
+        left = max(
+            8,
+            min(
+                content_width - width - 8,
+                (content_width - width) // 2 + offset,
+            ),
+        )
+        self.island_surface.move(left, self.island_surface.y())
 
     def _toggle_demo(self) -> None:
         self._demo_running = not self._demo_running
@@ -432,6 +548,7 @@ class _StyleTile(QPushButton):
         title_layout.addWidget(self.name_label)
         self.default_badge = QLabel(text("island_style_default"), title_row)
         self.default_badge.setProperty("role", "muted")
+        self.default_badge.setVisible(self.style_id == "float")
         title_layout.addWidget(self.default_badge)
         title_layout.addStretch(1)
         self.check_label = QLabel("✓", title_row)
@@ -517,7 +634,7 @@ class _ModuleCard(QFrame):
         self.page = page
         self.setAcceptDrops(True)
         self.setProperty("role", "module-card")
-        self.setAccessibleName(_MODULES[module][0])
+        self.setAccessibleName(text(_MODULES[module][0]))
         self.setMinimumHeight(72)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 12, 8)
@@ -534,10 +651,10 @@ class _ModuleCard(QFrame):
         labels_layout = QVBoxLayout(labels)
         labels_layout.setContentsMargins(0, 0, 0, 0)
         labels_layout.setSpacing(2)
-        self.name_label = QLabel(_MODULES[module][0], labels)
-        self.name_label.setAccessibleName(_MODULES[module][0])
-        self.description_label = QLabel(_MODULES[module][1], labels)
-        self.description_label.setAccessibleName(_MODULES[module][1])
+        self.name_label = QLabel(text(_MODULES[module][0]), labels)
+        self.name_label.setAccessibleName(self.name_label.text())
+        self.description_label = QLabel(text(_MODULES[module][1]), labels)
+        self.description_label.setAccessibleName(self.description_label.text())
         self.description_label.setProperty("role", "muted")
         self.description_label.setWordWrap(False)
         labels_layout.addWidget(self.name_label)
@@ -547,9 +664,13 @@ class _ModuleCard(QFrame):
         self.position_label.setAccessibleName("Module position")
         layout.addWidget(self.position_label)
         self.toggle = Toggle(parent=self)
-        self.toggle.setAccessibleName(f"Enable {_MODULES[module][0]} module")
-        self.toggle.setAccessibleDescription("On or off")
-        self.toggle.setToolTip("On or off")
+        self.toggle.setAccessibleName(
+            text("island_module_enable").format(
+                module=text(_MODULES[module][0]),
+            )
+        )
+        self.toggle.setAccessibleDescription(text("island_module_toggle_help"))
+        self.toggle.setToolTip(text("island_module_toggle_help"))
         self.toggle.setChecked(module in page._order)
         self.toggle.toggled.connect(
             lambda checked, selected=module:
@@ -598,6 +719,8 @@ class IslandPage(Page):
         self.navigate = navigate
         self._order = self._enabled_modules()
         self._syncing = False
+        self._settings_watcher: SettingsWatcher | None = None
+        self._last_external_signature: tuple[object, ...] | None = None
 
         self.status_pill = Pill()
         self.status_pill.setAccessibleDescription("Island visibility status")
@@ -623,6 +746,8 @@ class IslandPage(Page):
         scroll.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff,
         )
+        self.scroll = scroll
+        scroll.viewport().installEventFilter(self)
         content = QWidget()
         content.setProperty("role", "background")
         content_layout = QVBoxLayout(content)
@@ -630,7 +755,6 @@ class IslandPage(Page):
         content_layout.setSpacing(12)
         scroll.setWidget(content)
         root.addWidget(scroll, 1)
-        self.scroll = scroll
 
         self.style_section = _SectionCard(text("island_style_heading"), content)
         self.style_grid_widget = QWidget(self.style_section)
@@ -853,20 +977,123 @@ class IslandPage(Page):
                 available = False
             self.set_brightness_available(available)
         self._schedule_visual_tab_order()
+    def _start_settings_watcher(self) -> None:
+        path = getattr(self.settings, "path", None)
+        if path is None or self._settings_watcher is not None:
+            return
+        try:
+            watcher = SettingsWatcher(path, interval_ms=150)
+        except Exception:
+            return
+        watcher.changed.connect(self._external_settings_changed)
+        self._settings_watcher = watcher
+
+    def _external_settings_changed(self, values: object) -> None:
+        if not isinstance(values, dict):
+            return
+        signature = (
+            values.get("island_style"),
+            values.get("island_scale"),
+            values.get("island_modules"),
+            values.get("ui_reduce_motion"),
+            values.get("island_enabled"),
+            values.get("island_tab_icons"),
+            values.get("island_idle_style"),
+            values.get("island_open_on"),
+            values.get("island_bar_volume"),
+            values.get("island_bar_brightness"),
+            values.get("island_hide_fullscreen"),
+        )
+        if signature == self._last_external_signature:
+            return
+        self._last_external_signature = signature
+        previous_style = self.settings.get("island_style")
+        self.settings.data = dict(values)
+        self._syncing = True
+        try:
+            self.visible_toggle.blockSignals(True)
+            self.visible_toggle.setChecked(
+                self.settings.get("island_enabled") is True
+            )
+            self.visible_toggle.blockSignals(False)
+            self._order = self._enabled_modules()
+            self._render_modules()
+            self._sync_style_selection()
+            self.scale.blockSignals(True)
+            scale = self.settings.get("island_scale")
+            if isinstance(scale, int) and not isinstance(scale, bool):
+                self.scale.setValue(scale)
+                self.scale_value.setText(f"{scale}%")
+                self.scale_value.setAccessibleName(f"{scale}%")
+            self.scale.blockSignals(False)
+            motion = self.settings.get("ui_reduce_motion")
+            for value, button in zip(
+                ("system", "on", "off"), self.reduce_motion.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == motion)
+                button.blockSignals(False)
+            tab_icons = self.settings.get("island_tab_icons")
+            for value, button in zip(
+                ("icons", "labels"), self.tab_style.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == tab_icons)
+                button.blockSignals(False)
+            idle = self.settings.get("island_idle_style")
+            for value, button in zip(
+                ("compact", "minimal"), self.idle.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == idle)
+                button.blockSignals(False)
+            open_on = self.settings.get("island_open_on")
+            for value, button in zip(
+                ("click", "hover"), self.open_on.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == open_on)
+                button.blockSignals(False)
+            for toggle, key in (
+                (self.volume_bar_toggle, "island_bar_volume"),
+                (self.brightness_bar_toggle, "island_bar_brightness"),
+                (self.hide_fullscreen_row.toggle, "island_hide_fullscreen"),
+            ):
+                toggle.blockSignals(True)
+                toggle.setChecked(self.settings.get(key) is True)
+                toggle.blockSignals(False)
+        finally:
+            self._syncing = False
+        self._sync_values()
+        if self.settings.get("island_style") != previous_style:
+            self.preview_stage.crossfade()
+        self._schedule_visual_tab_order()
+
+    def closeEvent(self, event) -> None:
+        self._stop_settings_watcher()
+        super().closeEvent(event)
+
+    def _stop_settings_watcher(self) -> None:
+        if self._settings_watcher is not None:
+            self._settings_watcher.stop()
+            self._settings_watcher = None
 
     @property
     def preview(self):
         return self.preview_stage.island_view.preview
 
     def on_show(self) -> None:
+        self._start_settings_watcher()
         self.preview_stage.set_page_visible(True)
 
     def on_hide(self) -> None:
+        self._stop_settings_watcher()
         self.preview_stage.set_page_visible(False)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._layout_style_tiles()
+        QTimer.singleShot(0, self._layout_style_tiles)
         self._schedule_visual_tab_order()
 
     def showEvent(self, event) -> None:
@@ -906,8 +1133,12 @@ class IslandPage(Page):
     def _layout_style_tiles(self) -> None:
         if not hasattr(self, "style_grid"):
             return
-        width = max(1, self.style_grid_widget.width() - 32)
-        columns = max(2, min(5, (width + 12) // (168 + 12)))
+        viewport_width = self.scroll.viewport().width()
+        if viewport_width <= 0:
+            return
+        self.style_grid_widget.setMaximumWidth(viewport_width)
+        width = max(1, viewport_width - 32)
+        columns = max(1, min(5, (width + 12) // (168 + 12)))
         for tile in self.style_buttons:
             self.style_grid.removeWidget(tile)
         for index, tile in enumerate(self.style_buttons):
@@ -919,6 +1150,14 @@ class IslandPage(Page):
             self.style_grid.setColumnStretch(
                 column, 1 if column < columns else 0,
             )
+
+    def eventFilter(self, watched, event) -> bool:
+        if (
+            watched is self.scroll.viewport()
+            and event.type() == QEvent.Type.Resize
+        ):
+            QTimer.singleShot(0, self._layout_style_tiles)
+        return super().eventFilter(watched, event)
 
     def _slider_row(
         self, title_key, description_key, setting_key, minimum, maximum,
@@ -1131,6 +1370,9 @@ class IslandPage(Page):
             card.set_position(
                 self._order.index(module) + 1 if module in self._order else None,
             )
+            card.toggle.blockSignals(True)
+            card.toggle.setChecked(module in self._order)
+            card.toggle.blockSignals(False)
             self.module_layout.addWidget(card)
             card.show()
 

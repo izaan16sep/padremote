@@ -90,6 +90,7 @@ class IconChip(QPushButton):
                 return
         super().keyPressEvent(event)
 
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._sync_state(self.isChecked())

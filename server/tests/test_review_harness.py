@@ -4,7 +4,7 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import Qt, QTimer
     from PySide6.QtGui import QColor, QImage, QPainter, QPainterPath, QPalette
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import (
@@ -100,6 +100,34 @@ class ReviewHarnessGeometryTests(unittest.TestCase):
             isinstance(value, bool) for value in result["checks"].values()
         ))
         window.close()
+
+    def test_idle_timer_check_ignores_short_single_shot_alignment(self):
+        from padstudio.review.checks import active_fast_timers
+
+        window = QWidget()
+        alignment = QTimer(window)
+        alignment.setSingleShot(True)
+        alignment.setInterval(250)
+        polling = QTimer(window)
+        polling.setInterval(500)
+        alignment.start()
+        polling.start()
+        self.assertEqual(active_fast_timers(window), [500])
+        alignment.stop()
+        polling.stop()
+        window.close()
+
+    def test_review_font_covers_sample_and_rejects_missing_glyph(self):
+        from PySide6.QtGui import QFont
+        from padstudio.review.fonts import (
+            FONT_PREFERENCE, SAMPLE_TEXT, configure_review_font,
+            font_covers_text,
+        )
+
+        family = configure_review_font(self.app)
+        self.assertIn(family, FONT_PREFERENCE)
+        self.assertTrue(font_covers_text(QFont(family), SAMPLE_TEXT))
+        self.assertFalse(font_covers_text(QFont(family), "\U0010ffff"))
 
     def test_focus_check_requires_accent_ring_on_every_tab_stop(self):
         from padstudio.review.checks import focus_ring_and_tab_order

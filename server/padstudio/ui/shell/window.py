@@ -3,7 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+    QApplication, QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
 from ..kit.page_header import PageHeader
@@ -39,6 +39,7 @@ class StudioShell(QWidget):
         )
         header = QWidget()
         header_layout = QHBoxLayout(header)
+        self.header_layout = header_layout
         header_layout.setContentsMargins(0, 0, 0, 0)
         header_layout.addWidget(self.page_header, 1)
         self.island_header = QWidget(header)
@@ -46,8 +47,15 @@ class StudioShell(QWidget):
         self.island_header_layout.setContentsMargins(0, 0, 0, 0)
         self.island_header_layout.setSpacing(8)
         self.island_header.hide()
-        header_layout.addWidget(self.island_header)
-        header_layout.addWidget(self.connection_pill, 0, Qt.AlignmentFlag.AlignTop)
+        self.header_pills = QWidget(header)
+        header_pills_layout = QHBoxLayout(self.header_pills)
+        header_pills_layout.setContentsMargins(0, 0, 0, 0)
+        header_pills_layout.setSpacing(8)
+        header_pills_layout.addWidget(self.island_header)
+        header_pills_layout.addWidget(
+            self.connection_pill, 0, Qt.AlignmentFlag.AlignTop,
+        )
+        header_layout.addWidget(self.header_pills)
 
         content = QWidget()
         content.setProperty("role", "background")
@@ -100,18 +108,30 @@ class StudioShell(QWidget):
         self.router.preload("settings")
         self.router.navigate(chosen)
         self._snapshot_changed(self.hub.snapshot)
+        self._update_header_layout()
 
     def navigate(self, page_id: str) -> QWidget:
         return self.router.navigate(page_id)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        self._update_header_layout()
         self._schedule_visual_tab_order()
+
+    def _update_header_layout(self) -> None:
+        direction = (
+            QBoxLayout.Direction.TopToBottom
+            if self.width() <= 900
+            else QBoxLayout.Direction.LeftToRight
+        )
+        if self.header_layout.direction() != direction:
+            self.header_layout.setDirection(direction)
 
     def _page_changed(self, page_id: str, page: QWidget) -> None:
         spec = self.router.specs[page_id]
         self.page_header.set_text(
-            text(spec.title_key), text(spec.subtitle_key),
+            text(spec.title_key),
+            "" if page_id == "island" else text(spec.subtitle_key),
         )
         self.sidebar.set_active(page_id)
         self.island_header.setVisible(page_id == "island")
@@ -153,3 +173,7 @@ class StudioShell(QWidget):
             update = getattr(page, "update_snapshot", None)
             if callable(update):
                 update(snapshot)
+
+    def closeEvent(self, event) -> None:
+        self.router.hide_current()
+        super().closeEvent(event)

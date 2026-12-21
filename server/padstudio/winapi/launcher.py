@@ -9,7 +9,7 @@ def open_path(path: str) -> bool:
     if sys.platform != "win32" or not isinstance(path, str) or not path:
         return False
     target = Path(path)
-    if not target.is_file():
+    if not (target.is_file() or target.is_dir()):
         return False
     startfile = getattr(os, "startfile", None)
     if startfile is None:

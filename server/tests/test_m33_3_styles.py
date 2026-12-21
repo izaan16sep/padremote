@@ -319,6 +319,53 @@ class M333GeometryContractTests(unittest.TestCase):
             1600,
         )
 
+    def test_expanded_tabs_wrap_for_all_modules_and_new_defaults_stay_off(self):
+        self.assertEqual(DEFAULTS["island_modules"], ["phone", "now", "system"])
+        self.assertEqual(
+            migrate_settings({"island_modules": ["home", "controls"]})[
+                "island_modules"
+            ],
+            ["home", "controls"],
+        )
+        self.settings.set(
+            "island_modules",
+            [
+                "phone", "now", "system", "home", "controls",
+                "apps", "settings", "timers", "clipboard", "shelf",
+            ],
+        )
+        window = self._window()
+        window.machine.open()
+        window.controller.refresh()
+        self.assertEqual(len(window.view.tab_buttons), 10)
+        self.assertEqual(
+            sum(not button.isHidden() for button in window.view.tab_buttons.values()),
+            10,
+        )
+        self.assertEqual(window.geometry().height(), 256)
+        self.settings.set("island_tab_icons", "labels")
+        window.controller.refresh()
+        self.assertEqual(window.geometry().height(), 352)
+
+    def test_user_hide_suppresses_and_restores_the_prior_state(self):
+        machine = IslandStateMachine()
+        machine.open()
+        machine.set_conditions(
+            pad_active=False,
+            fullscreen=False,
+            hidden_by_user=True,
+            now=1.0,
+        )
+        self.assertIs(machine.state, IslandState.HIDDEN)
+        self.assertFalse(machine.open())
+        machine.set_conditions(
+            pad_active=False,
+            fullscreen=False,
+            hidden_by_user=False,
+            now=2.0,
+        )
+        self.assertIs(machine.state, IslandState.EXPANDED)
+
     def test_float_matches_committed_images(self):
         from unittest.mock import patch
         from PySide6.QtWidgets import QWidget

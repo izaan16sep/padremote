@@ -85,6 +85,10 @@ The Style block lists all ten styles as tiles and persists `island_style` (`notc
 
 `settings_version` 3 migration adds `island_style = "float"`, `island_shape = "auto"`, and boolean bar switches defaulting to `true`, coercing malformed values. Notification bars reuse the Peek state, return to the prior state after 1.6 s, extend on repeated changes, and are suppressed for fullscreen, app rule, user hide and `pad_active`. Volume changes are delivered immediately by the read-only Core Audio endpoint callback (`AudioVolumeWatcher`, marshalled to the UI thread with a queued Qt signal), with the `WindowsMediaBackend` read once per second kept as a fallback when registration fails; brightness is read from `WmiMonitorBrightness` through COM WMI on the hub worker thread (every 3 s) with a PowerShell fallback. The preview state switcher adds Volume and Brightness, and Play demo cycles Resting, Volume, Brightness and Open. Review evidence: `tests/test_m33_3_styles.py`, `tests/test_ui_smoke.py`, and `docs/redesign/review/M33.3/`.
 
+## M33.5/M33.6 Island modules
+
+Home, Controls, Apps and Settings are M33.5 modules. Timers, Clipboard and Shelf are M33.6 modules. The three original modules remain first; new module IDs are appended but the persisted module default remains `["phone", "now", "system"]`. Controls reuse the existing native audio/media actions and do not write brightness. Apps reuse `core/launcher.py` and `winapi/launcher.py`. Clipboard reuse `core/clipboard.py` and `winapi/clipboard.py`. Shelf reuse `core/shelf.py` and the existing launcher worker. Scenes and `island_priority_mode` are not implemented.
+
 ## Loopback IPC
 
 `LocalIpc` listens only on `127.0.0.1`, requires its local token, reads one bounded JSON-lines request, and returns a JSON object.

@@ -16,8 +16,11 @@ from ..metrics import (
     ISLAND_ANIMATION_MS,
     ISLAND_OFFSET_DP,
     ISLAND_HORIZONTAL_OFFSET_DP,
+    ISLAND_EXPANDED_WIDTH,
     ISLAND_PERCENT_SCALE,
     ISLAND_CONTENT_FADE_MS,
+    ISLAND_TAB_COLUMNS,
+    ISLAND_TAB_NARROW_WIDTH,
 )
 from .geometry import island_size
 from .state import IslandState, IslandStateMachine
@@ -263,6 +266,9 @@ class IslandController(QObject):
             module=self.machine.active_module,
             style_id=spec.id,
             peek_kind=peek_kind,
+            module_count=len(self.machine.modules),
+            tab_columns=self._tab_columns(),
+            page_height=self._page_height(self.machine.active_module),
         )
         screen = QApplication.primaryScreen()
         if screen is None:
@@ -297,6 +303,33 @@ class IslandController(QObject):
             min(bounds.top() + offset, bounds.bottom() - size.height + 1),
         )
         return QRect(x, y, size.width, size.height)
+
+    def _page_height(self, module: str) -> int | None:
+        widget = self.window.view.modules.get(module)
+        preferred = getattr(widget, "preferred_height", None)
+        if not callable(preferred):
+            return None
+        try:
+            value = preferred()
+        except Exception:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return None
+        return value
+
+    def _tab_columns(self) -> int:
+        width = round(
+            ISLAND_EXPANDED_WIDTH
+            * self.window.settings.get("island_scale")
+            / ISLAND_PERCENT_SCALE
+        )
+        icons = self.window.settings.get("island_tab_icons") == "icons"
+        count = len(self.machine.modules)
+        if width <= ISLAND_TAB_NARROW_WIDTH:
+            if icons:
+                return 2 if count <= 4 else ISLAND_TAB_COLUMNS
+            return 2
+        return ISLAND_TAB_COLUMNS if icons else 3
 
     def _target_radius(self, state: IslandState, rect: QRect) -> float:
         spec = self._spec()

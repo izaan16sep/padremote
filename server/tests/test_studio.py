@@ -390,6 +390,19 @@ class StudioCoreTests(unittest.TestCase):
             loaded = FileShelf(shelf.path)
             self.assertEqual(loaded.paths, [r"C:\tmp\a.txt"])
 
+    def test_shelf_caps_persisted_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("padserver.config.ISLAND_SHELF_MAX_ITEMS", 2):
+                shelf = FileShelf(Path(directory) / "shelf.json")
+                shelf.add(r"C:\tmp\a.txt")
+                shelf.add(r"C:\tmp\b.txt")
+                shelf.add(r"C:\tmp\c.txt")
+                self.assertEqual(
+                    shelf.paths,
+                    [r"C:\tmp\c.txt", r"C:\tmp\b.txt"],
+                )
+                self.assertEqual(FileShelf(shelf.path).paths, shelf.paths)
+
     def test_launcher_search_and_calculator(self):
         launcher = Launcher()
         self.assertEqual(
