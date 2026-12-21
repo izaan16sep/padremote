@@ -55,9 +55,7 @@ class Router(QStackedWidget):
             self.addWidget(page)
         if page_id == self._current_id:
             return page
-        previous = self._pages.get(self._current_id)
-        if isinstance(previous, Page):
-            previous.on_hide()
+        self.hide_current()
         if self._current_id and not self._suppress_history:
             self._history.append(self._current_id)
         self._current_id = page_id
@@ -68,6 +66,11 @@ class Router(QStackedWidget):
             self._fade_in(page)
         self.page_changed.emit(page_id, page)
         return page
+
+    def hide_current(self) -> None:
+        page = self._pages.get(self._current_id)
+        if isinstance(page, Page):
+            page.on_hide()
 
     def go_back(self) -> QWidget | None:
         if not self._history:

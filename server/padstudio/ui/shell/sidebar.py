@@ -31,6 +31,7 @@ class Sidebar(QWidget):
         layout.setSpacing(SIDEBAR_GAP)
         self._theme_manager = theme_manager
         self._buttons: dict[str, NavItem] = {}
+        self._icons: dict[str, Icon] = {}
         title = QLabel(text("app_title"))
         title.setAccessibleName(text("app_title"))
         layout.addWidget(title)
@@ -49,6 +50,7 @@ class Sidebar(QWidget):
     def _add_item(self, spec: PageSpec) -> None:
         item = NavItem("", spec.icon, self)
         item.setObjectName(f"nav-{spec.id}")
+        item.setProperty("role", "nav-item")
         item.setCheckable(True)
         item.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         item.setAccessibleName(text(spec.title_key))
@@ -57,8 +59,7 @@ class Sidebar(QWidget):
         contents.setContentsMargins(0, 0, 0, 0)
         contents.setSpacing(SIDEBAR_GAP)
         icon = Icon(
-            spec.icon, ICON_SIZE,
-            self._theme_manager.theme.colors["muted"], item,
+            spec.icon, ICON_SIZE, "muted", item, self._theme_manager,
         )
         label = QLabel(text(spec.title_key), item)
         label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -69,6 +70,7 @@ class Sidebar(QWidget):
         contents.addStretch(1)
         item.setProperty("active", False)
         self._buttons[spec.id] = item
+        self._icons[spec.id] = icon
         self._main_layout.addWidget(item)
         item.clicked.connect(
             lambda checked=False, page_id=spec.id:
@@ -79,6 +81,9 @@ class Sidebar(QWidget):
         for item_id, button in self._buttons.items():
             active = item_id == page_id
             button.setChecked(active)
+            self._icons[item_id].set_role(
+                "accent" if active else "muted",
+            )
             button.setProperty("active", active)
             button.style().unpolish(button)
             button.style().polish(button)

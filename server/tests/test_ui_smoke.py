@@ -1,3 +1,4 @@
+import multiprocessing
 import os
 import sys
 import tempfile
@@ -11,6 +12,42 @@ try:
     from PySide6.QtWidgets import QApplication
 except ImportError:
     QApplication = None
+
+
+def _measure_island_idle_cpu(result_pipe) -> None:
+    import psutil
+    from PySide6.QtCore import QEventLoop, QTimer
+    from PySide6.QtWidgets import QApplication
+
+    from padserver import config
+    from padstudio.ui.app import IslandWindow
+
+    app = QApplication.instance() or QApplication([])
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        with (
+            patch.object(config, "SETTINGS_PATH", root / "settings.json"),
+            patch.object(
+                config, "ISLAND_NOTES_PATH", root / "island" / "notes.json",
+            ),
+            patch.object(
+                config, "ISLAND_SHELF_PATH", root / "island" / "shelf.json",
+            ),
+            patch.object(config, "APPS_PATH", root / "apps.json"),
+            patch.object(config, "STUDIO_TOKEN_PATH", root / "studio.token"),
+        ):
+            window = IslandWindow()
+            window.show()
+            app.processEvents()
+            process = psutil.Process()
+            process.cpu_percent(None)
+            idle_loop = QEventLoop()
+            QTimer.singleShot(5000, idle_loop.quit)
+            idle_loop.exec()
+            cpu_percent = process.cpu_percent(None)
+            window.close()
+    result_pipe.send(cpu_percent)
+    result_pipe.close()
 
 
 @unittest.skipUnless(QApplication is not None, "PySide6 is not installed")
@@ -51,7 +88,12 @@ class StudioUiSmokeTests(unittest.TestCase):
                 for page_id in window.shell.router.page_ids:
                     self.assertIsNotNone(window.shell.navigate(page_id))
                 self.assertEqual(window.shell.router.current_id, "settings")
+                island_page = window.shell.router.page("island")
+                self.assertIsNone(island_page._settings_watcher)
+                window.shell.navigate("island")
+                self.assertIsNotNone(island_page._settings_watcher)
                 window.close()
+                self.assertIsNone(island_page._settings_watcher)
 
     def test_initial_page_and_memory_are_persisted(self):
         from padserver import config
@@ -120,38 +162,18 @@ class StudioUiSmokeTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform == "win32", "measures Windows Island idle CPU")
     def test_island_collapsed_idle_cpu_stays_under_one_percent(self):
-        import psutil
-        from PySide6.QtCore import QEventLoop, QTimer
-
-        from padserver import config
-        from padstudio.ui.app import IslandWindow
-
-        with tempfile.TemporaryDirectory() as directory:
-            with (
-                patch.object(config, "SETTINGS_PATH", Path(directory) / "settings.json"),
-                patch.object(
-                    config, "ISLAND_NOTES_PATH",
-                    Path(directory) / "island" / "notes.json",
-                ),
-                patch.object(
-                    config, "ISLAND_SHELF_PATH",
-                    Path(directory) / "island" / "shelf.json",
-                ),
-                patch.object(config, "APPS_PATH", Path(directory) / "apps.json"),
-                patch.object(
-                    config, "STUDIO_TOKEN_PATH", Path(directory) / "studio.token",
-                ),
-            ):
-                window = IslandWindow()
-                window.show()
-                self.app.processEvents()
-                process = psutil.Process()
-                process.cpu_percent(None)
-                idle_loop = QEventLoop()
-                QTimer.singleShot(5000, idle_loop.quit)
-                idle_loop.exec()
-                cpu_percent = process.cpu_percent(None)
-                window.close()
+        context = multiprocessing.get_context("spawn")
+        result_pipe, child_pipe = context.Pipe(duplex=False)
+        process = context.Process(
+            target=_measure_island_idle_cpu,
+            args=(child_pipe,),
+        )
+        process.start()
+        child_pipe.close()
+        self.assertTrue(result_pipe.poll(30), "Island CPU sample timed out")
+        cpu_percent = result_pipe.recv()
+        process.join()
+        self.assertEqual(process.exitcode, 0)
         self.assertLess(cpu_percent, 1.0)
 
 

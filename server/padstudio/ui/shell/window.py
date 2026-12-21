@@ -3,14 +3,14 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+    QApplication, QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
 )
 
 from ..kit.page_header import PageHeader
 from ..kit.pill import Pill
 from ..metrics import CONTENT_PADDING, PAGE_GAP
 from ..services.models import Snapshot
-from ..focus import interactive_controls, tab_focusable_controls, visual_order
+from ..focus import set_visual_tab_order
 from ..strings import text
 from .pages import create_page_specs
 from .router import Router
@@ -39,9 +39,23 @@ class StudioShell(QWidget):
         )
         header = QWidget()
         header_layout = QHBoxLayout(header)
+        self.header_layout = header_layout
         header_layout.setContentsMargins(0, 0, 0, 0)
         header_layout.addWidget(self.page_header, 1)
-        header_layout.addWidget(self.connection_pill, 0, Qt.AlignmentFlag.AlignTop)
+        self.island_header = QWidget(header)
+        self.island_header_layout = QHBoxLayout(self.island_header)
+        self.island_header_layout.setContentsMargins(0, 0, 0, 0)
+        self.island_header_layout.setSpacing(8)
+        self.island_header.hide()
+        self.header_pills = QWidget(header)
+        header_pills_layout = QHBoxLayout(self.header_pills)
+        header_pills_layout.setContentsMargins(0, 0, 0, 0)
+        header_pills_layout.setSpacing(8)
+        header_pills_layout.addWidget(self.island_header)
+        header_pills_layout.addWidget(
+            self.connection_pill, 0, Qt.AlignmentFlag.AlignTop,
+        )
+        header_layout.addWidget(self.header_pills)
 
         content = QWidget()
         content.setProperty("role", "background")
@@ -87,20 +101,40 @@ class StudioShell(QWidget):
             stored_page if stored_page in self.router.page_ids else "home"
         )
         self.router.preload("island")
+        island_page = self.router.page("island")
+        self.island_header_layout.addWidget(island_page.status_pill)
+        self.island_header_layout.addWidget(island_page.visible_toggle)
         self.router.preload("looks")
         self.router.preload("settings")
         self.router.navigate(chosen)
         self._snapshot_changed(self.hub.snapshot)
+        self._update_header_layout()
 
     def navigate(self, page_id: str) -> QWidget:
         return self.router.navigate(page_id)
 
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._update_header_layout()
+        self._schedule_visual_tab_order()
+
+    def _update_header_layout(self) -> None:
+        direction = (
+            QBoxLayout.Direction.TopToBottom
+            if self.width() <= 900
+            else QBoxLayout.Direction.LeftToRight
+        )
+        if self.header_layout.direction() != direction:
+            self.header_layout.setDirection(direction)
+
     def _page_changed(self, page_id: str, page: QWidget) -> None:
         spec = self.router.specs[page_id]
         self.page_header.set_text(
-            text(spec.title_key), text(spec.subtitle_key),
+            text(spec.title_key),
+            "" if page_id == "island" else text(spec.subtitle_key),
         )
         self.sidebar.set_active(page_id)
+        self.island_header.setVisible(page_id == "island")
         self.settings.set("studio_last_page", page_id)
         update = getattr(page, "update_snapshot", None)
         if callable(update):
@@ -108,13 +142,18 @@ class StudioShell(QWidget):
         QTimer.singleShot(0, self._set_visual_tab_order)
 
     def _schedule_visual_tab_order(self, *_args) -> None:
+        QTimer.singleShot(0, self._relayout_for_tab_order)
+
+    def _relayout_for_tab_order(self) -> None:
+        window = self.window()
+        for widget in (window, *window.findChildren(QWidget)):
+            layout = widget.layout()
+            if layout is not None:
+                layout.activate()
         QTimer.singleShot(0, self._set_visual_tab_order)
 
     def _set_visual_tab_order(self) -> None:
-        controls = tab_focusable_controls(interactive_controls(self))
-        ordered = visual_order(self, controls)
-        for first, second in zip(ordered, ordered[1:]):
-            QWidget.setTabOrder(first, second)
+        set_visual_tab_order(self.window())
 
     def _snapshot_changed(self, snapshot: Snapshot) -> None:
         if not snapshot.phone.available:
@@ -134,3 +173,7 @@ class StudioShell(QWidget):
             update = getattr(page, "update_snapshot", None)
             if callable(update):
                 update(snapshot)
+
+    def closeEvent(self, event) -> None:
+        self.router.hide_current()
+        super().closeEvent(event)

@@ -2,9 +2,9 @@
 
 ## Status
 
-M27-M31 are merged to main through PR #9 (merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`). M32 replaces the temporary Island implementation on the `redesign-m32` stack. Manual acceptance remains pending for every milestone. No redesign milestone has been accepted; only the owner may mark a milestone Accepted.
+M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. M33.1 remains on `izaanyaqoob57-hub-redesign-m33-1` (PR #12 unmerged to main); M33.2 was merged into that stack through PR #13 (merge commit `4d7ea8a`). M33.3 is the base for the combined M33.4-M33.6 branch `r25786808-ctrl-redesign-m33-4`; its single review PR targets `izaanyaqoob57-hub-redesign-m33-3`. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-54 (M32).**
+**Next free change number: C-62.**
 
 ### R36 line-count plan
 
@@ -23,14 +23,81 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M29 | CI-green | Kit, immutable snapshots, IPC worker/hub, ThemeManager, desk controller and nine Lucide SVG icons are implemented; PR #6 build and windows-server checks pass. Manual acceptance remains pending. |
 | M30 | CI-green | Studio shell and first pages are implemented. Optimized harness reuses windows and renders per scale, tests the full page/look/Island matrix without dropping checks, records phase timings, and selects a lighter 1.0x/1.5x CI matrix except for Island/theme work. Locally, 357 server tests and all 232 checks pass; full review images total 2,271,226 bytes. The latest full review run took about 37 seconds locally; the CI harness step took 29 seconds. Both required CI jobs are green on PR #7. Manual acceptance remains pending. |
 | M31 | Merged to main | PR #9 merge commit `29d7da54d120488e2c0d557ee1c6a3eeba76cb2a`; Looks page, C8 coverage and the first R36 extraction are on main. `ui/app.py` was 797 lines at M31. Manual acceptance remains pending. |
-| M32 | CI-green; manual check pending | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview are implemented on `redesign-m32`. `ui/app.py` is an 11-line compatibility facade for M32. The 390-test server suite passes, all 592 full-matrix review checks pass at 1.0, 1.25 and 1.5, and both CI jobs pass. Committed images total 3,174,092 PNG bytes. Draft PR #10 targets main. Real-PC, real-phone and Windows visual acceptance remain pending. |
-| M33 | Code complete, waiting for CI and manual check | Island settings page, live preview, module order/enable controls and settings migration are implemented on `redesign-m33`, stacked on M32. The app entry remains an 11-line compatibility facade. The 393-test server suite passes; all 592 full-matrix visual checks pass at 1.0, 1.25 and 1.5 and PNG artifacts total 3,261,301 bytes. Real-PC, real-phone and Windows visual acceptance remain pending. |
-| M33 | Not started | Stacked after M32's gate. |
+| M32 | Merged to main | Island v2 state machine, geometry, opaque surface, modules, Windows wrappers, animation and shared preview were merged through PR #10. Real-PC, real-phone and Windows visual acceptance remain separate from the merge. |
+| M33 Part 1 | Merged to main | The `redesign-m33` settings-page changes were included in the stack merged by PR #10. M33 Part 2 is a separate redesign sequence and does not change the merge's manual/device acceptance status. |
+| M33.1 | Draft PR #12; CI green | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. Both required PR checks pass. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Owner acceptance remains pending. |
+| M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
+| M33.3 | Draft PR #14 to main; CI green | Adds the ten K14 Island styles, style-driven Island/preview painting, the 1.6 s volume and brightness bars, persisted style/bar settings and the M33.1-compatible style picker (tiles, Match colours, Undo). Volume changes arrive immediately through Core Audio endpoint notifications, with the 1 Hz worker read kept as fallback. The 425-test server suite (148 subtests) passes, the styles harness has 966 entries with 0 failures (including 6 `float` baseline matches at 1.0x/1.25x/1.5x), and review artifacts total 2,556,038 bytes in `docs/redesign/review/M33.3/`. Both required PR checks pass. Owner acceptance remains pending. |
+| M33.4 | Locally complete; CI and owner checks pending | Island page and preview redesign, C34 readable-font harness, responsive style tiles, snapshot CLI and C35 comparison artifacts are implemented. The current full suite passes 450 tests and the full UI harness passes 614 checks; real-PC and manual acceptance remain pending. |
+| M33.5 | Locally complete; CI and owner checks pending | Home, Controls, Apps and Settings modules are implemented off by default. The dedicated module matrix passes all 112 Peek/Expanded checks; brightness remains read-only and Apps review never reads the host Start Menu. |
+| M33.6 | Locally complete; CI and owner checks pending | Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core helpers and WinAPI wrappers, and do not include Scenes or island priority mode. The full module matrix passes; real-PC and manual acceptance remain pending. |
+
+### M33.4: Island page and preview
+
+C34 now selects and verifies a readable review font before rendering. The historical M33.1 and M33.2 review images were regenerated from their respective milestone revisions; M33.3 style review images were regenerated from the M33.3 branch state. All three per-scale historical runs passed without failed checks. Review images changed:
+
+- `docs/redesign/review/M33.1/studio/island_1x.png`
+- `docs/redesign/review/M33.1/studio/island_1.25x.png`
+- `docs/redesign/review/M33.1/studio/island_1.5x.png`
+- `docs/redesign/review/M33.1/studio/studio_1x.png`
+- `docs/redesign/review/M33.1/studio/studio_1.25x.png`
+- `docs/redesign/review/M33.1/studio/studio_1.5x.png`
+- `docs/redesign/review/M33.2/island_1x.png`
+- `docs/redesign/review/M33.2/island_1.25x.png`
+- `docs/redesign/review/M33.2/island_1.5x.png`
+- `docs/redesign/review/M33.2/studio_1x.png`
+- `docs/redesign/review/M33.2/studio_1.25x.png`
+- `docs/redesign/review/M33.2/studio_1.5x.png`
+- `docs/redesign/review/M33.3/style_cards_1x.png`
+- `docs/redesign/review/M33.3/style_cards_1.25x.png`
+- `docs/redesign/review/M33.3/style_cards_1.5x.png`
+- `docs/redesign/review/M33.3/style_float_1x.png`
+- `docs/redesign/review/M33.3/style_float_1.25x.png`
+- `docs/redesign/review/M33.3/style_float_1.5x.png`
+- `docs/redesign/review/M33.3/style_fluent_1x.png`
+- `docs/redesign/review/M33.3/style_fluent_1.25x.png`
+- `docs/redesign/review/M33.3/style_fluent_1.5x.png`
+- `docs/redesign/review/M33.3/style_line_1x.png`
+- `docs/redesign/review/M33.3/style_line_1.25x.png`
+- `docs/redesign/review/M33.3/style_line_1.5x.png`
+- `docs/redesign/review/M33.3/style_neon_1x.png`
+- `docs/redesign/review/M33.3/style_neon_1.25x.png`
+- `docs/redesign/review/M33.3/style_neon_1.5x.png`
+- `docs/redesign/review/M33.3/style_notch_1x.png`
+- `docs/redesign/review/M33.3/style_notch_1.25x.png`
+- `docs/redesign/review/M33.3/style_notch_1.5x.png`
+- `docs/redesign/review/M33.3/style_paper_1x.png`
+- `docs/redesign/review/M33.3/style_paper_1.25x.png`
+- `docs/redesign/review/M33.3/style_paper_1.5x.png`
+- `docs/redesign/review/M33.3/style_pastel_1x.png`
+- `docs/redesign/review/M33.3/style_pastel_1.25x.png`
+- `docs/redesign/review/M33.3/style_pastel_1.5x.png`
+- `docs/redesign/review/M33.3/style_terminal_1x.png`
+- `docs/redesign/review/M33.3/style_terminal_1.25x.png`
+- `docs/redesign/review/M33.3/style_terminal_1.5x.png`
+- `docs/redesign/review/M33.3/style_twin_1x.png`
+- `docs/redesign/review/M33.3/style_twin_1.25x.png`
+- `docs/redesign/review/M33.3/style_twin_1.5x.png`
+
+M33.4 updates the Studio Island page to match the supplied reference: the preview stage and style tiles use the dark gradient, show the readable resting Island and demo data (“Golden Hour” / “PadRemote demo”), only Float shows the default badge, and the header/sidebar and responsive style grid fit the window. The preview keeps the Island's natural content layout when the saved scale is below 100%, grows vertically, centers within a wide stage, and scrolls horizontally when needed. The snapshot CLI is `python -m padstudio --snapshot island-page --out island-page.png`; it renders from an isolated copy of local settings. C35 now has the complete 10-style × 4-state Playwright reference/app comparison matrix in `docs/redesign/reference/` and `docs/redesign/review/M33.4/`.
+
+Validation: the full server suite passes (450 tests); `python tools/ui_review.py` passes all 614 UI checks with C34 selecting Segoe UI; the dedicated M33.5-M33.6 matrix adds 112 passing Expanded/Peek checks across four looks and two scales. The complete 40-image C35 matrix was regenerated and visually inspected. Full UI artifacts are in `docs/redesign/review/M33.4/full-ui/`, module artifacts are in `docs/redesign/review/M33.5-M33.6/`, and known differences from the owner mock-ups and HTML reference are recorded in `docs/redesign/review/M33.4/COMPARE.md`. CI, real-PC behavior, phone pairing and owner acceptance remain pending; no milestone is marked Accepted.
+
+### M33.5: Home, Controls, Apps and Settings
+
+Added four optional Island modules, all disabled by default. Controls reuses the existing audio path for volume and mute; its brightness display is read-only and says “Brightness can be shown but not changed.” Apps reuses the existing launcher helpers. The review harness injects an empty Apps catalog and does not inspect the host Start Menu. Studio page tests cover settings-watcher cleanup when leaving the Island page and closing the shell.
+
+### M33.6: Timers, Clipboard and Shelf
+
+Added three optional modules, all disabled by default. Timers, Clipboard and Shelf reuse the existing `core/clipboard.py`, `core/shelf.py`, `core/launcher.py` and Windows helpers; no duplicate platform implementations were added. A-23 remains “no”: brightness writes are not implemented. Scenes and `island_priority_mode` remain out of scope. The 112-check module review covers all seven new modules in Expanded and Peek, across amber-glass, aurora, midnight and paper looks at 1.0x and 1.5x. The supplied Lucide pack was unavailable locally; no replacement SVGs were fabricated, so new-module icon parity still needs owner review.
 
 ## Design references
 
 - `docs/redesign/reference/looks-page.png` was intentionally omitted as requested and is not present. Continue from the text of `PLAN-REDESIGN.md`; do not recreate the image.
 - `docs/redesign/reference/PadRemote_Studio_Island_Design_Research_and_Direction.md` is present as the exact supplied document.
+- The owner-supplied `PadRemote Island settings page.html` was used as the M33.1 layout reference. The separately named `docs/redesign/island-styles-preview.html` was not present during M33.1; no substitute preview file was invented. The supplied prototype contains later-milestone elements that remain excluded from M33.1.
+- For M33.3 the owner supplied `PadRemote Island settings page.html` as the style reference; it is committed verbatim as `docs/redesign/island-styles-preview.html` (SHA-256 `A4919E0D35BDB1940A44C5055303F4DA1CF6AB019C04855CBC289C801B24AA2A`).
+- M33.2 uses the owner-supplied Lucide icon pack and its included license; only the required SVGs and license were added.
 
 ## Decisions and open questions
 
@@ -39,8 +106,37 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 - A-3: Yes to the documented theme settings and migration.
 - A-4: Yes to the harness CI step and artifact.
 - A-5: Yes to the documented Island options.
-- No unresolved plan ambiguity or stop condition is currently known.
+- No other stop condition is active.
+- M33.3 volume source choice: the existing native audio backend (`padserver/media.py`, `WindowsMediaBackend`) exposes the endpoint volume and mute state but no change callback. `NativeVolumeSource` now subscribes to Core Audio endpoint notifications through `AudioVolumeWatcher` (`server/padstudio/winapi/audio_volume.py`: `IAudioEndpointVolumeCallback::OnNotify` registered with `RegisterControlChangeNotify` on a dedicated MTA thread) and marshals samples to the UI thread with a queued Qt signal, so the volume bar appears immediately. The hub-worker read once per second (≤1 Hz, R48) remains as a silent fallback when registration fails, so in that fallback the bar can appear up to 1 s late. The listener is started during `IslandWindow` construction (before `show`) so its one-time COM endpoint registration is paid up front, keeping the collapsed Island idle-CPU measurement clean (R48). The reads and listener mutate nothing; muted swaps to the `volume-x.svg` glyph and keeps the value (C22).
+- M33.3 brightness source choice: read-only `WmiMonitorBrightness` through the COM WMI scripting interface on the hub worker thread every 3 s (A-20; R42 row in `docs/redesign/WINDOWS-SUPPORT.md`), with a PowerShell `Get-CimInstance` fallback. The worker primes initial brightness and volume jobs during `IslandWindow` construction and seeds the baseline values so the collapsed Island stays under the R48 1% idle CPU target. No source means no bar and the Island page shows "Brightness is not available on this display".
+- M33.3 style list: all ten specs pass C31/C32 in all eight looks at 1.0x, 1.25x and 1.5x, and `float` matches the committed pre-M33.3 baseline captures pixel for pixel (R35, R56).
 
 ## Acceptance status
 
 All real-PC, real-phone, Windows visual, and manual acceptance steps remain pending. A passing harness or CI job is not manual acceptance.
+
+### M33.1 owner checklist (pending)
+
+1. Compare the page layout with the supplied reference.
+2. Confirm the sticky live preview responds to Size, idle style and tab selection.
+3. Reorder modules by drag and keyboard, and confirm the last enabled module cannot be turned off.
+4. Confirm there is no clipping and the sliders are aligned.
+5. Confirm all previous Island settings remain available and save correctly.
+6. Compare the result with `docs/redesign/review/island-before.png`.
+
+### M33.2 owner checklist (pending)
+
+1. Confirm Island tabs show icons and hovering each icon shows its module name.
+2. Confirm the active tab shows both its icon and name.
+3. Switch Tab style to Labels and back to Icons.
+4. Confirm Studio sidebar icons are visible in light and dark looks.
+
+### M33.3 owner checklist (pending)
+
+1. Click each of the ten styles on the Island page: the real Island changes at once and the preview matches it.
+2. Undo returns the previous style.
+3. Press the volume keys: the volume bar appears in the chosen style and goes away after about 2 seconds.
+4. On a laptop, change brightness: the bar shows; on a desktop monitor the page says it is not available.
+5. Every style stays readable in a dark and a light look.
+6. The default (`float`) looks the same as before the update.
+7. Jitter check (R49).

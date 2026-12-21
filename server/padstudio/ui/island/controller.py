@@ -16,11 +16,15 @@ from ..metrics import (
     ISLAND_ANIMATION_MS,
     ISLAND_OFFSET_DP,
     ISLAND_HORIZONTAL_OFFSET_DP,
+    ISLAND_EXPANDED_WIDTH,
     ISLAND_PERCENT_SCALE,
     ISLAND_CONTENT_FADE_MS,
+    ISLAND_TAB_COLUMNS,
+    ISLAND_TAB_NARROW_WIDTH,
 )
 from .geometry import island_size
 from .state import IslandState, IslandStateMachine
+from .styles import style_for, style_radius
 
 
 class IslandController(QObject):
@@ -55,6 +59,24 @@ class IslandController(QObject):
         if self.reduce_motion == "off":
             return False
         return not self.system_animations_enabled
+
+    def _spec(self):
+        return style_for(self.window.settings.get("island_style"))
+
+    def _view_state(self, state: IslandState) -> None:
+        spec = self._spec()
+        self.window.view.set_style(spec.id)
+        self.window.view.set_state(
+            state,
+            active_module=self.machine.active_module,
+            peek_module=self.machine.peek_module,
+            enabled_modules=self.machine.modules,
+            peek_kind=self.machine.peek_kind,
+            bar_kind=self.machine.bar_kind,
+            bar_value=self.machine.bar_value,
+            bar_muted=self.machine.bar_muted,
+            style_id=spec.id,
+        )
 
     def click(self) -> None:
         previous = self.machine.state
@@ -98,19 +120,61 @@ class IslandController(QObject):
                 self._schedule(duration_ms)
         return accepted
 
+    def request_bar_peek(
+        self,
+        kind: str,
+        value: int,
+        *,
+        muted: bool = False,
+        duration_ms: int | None = None,
+    ) -> bool:
+        previous = self.machine.state
+        accepted = self.machine.request_bar_peek(
+            kind, value, muted=muted, now=self._now(),
+            duration_ms=duration_ms,
+        )
+        if accepted:
+            if previous is self.machine.state:
+                self._view_state(self.machine.state)
+                self.window.surface.update()
+                self.window.view.update()
+            else:
+                self._apply_state(previous)
+            delay = (
+                self.machine.bar_deadline is not None
+                and max(0, round(
+                    (self.machine.bar_deadline - self._now()) * 1000
+                ))
+            )
+            if delay:
+                self._schedule(delay)
+            elif duration_ms is not None:
+                self._schedule(duration_ms)
+        return accepted
+
     def end_peek(self, module: str | None = None) -> bool:
         previous = self.machine.state
         ended = self.machine.end_peek(module)
         if ended:
-            self._apply_state(previous)
+            if previous is self.machine.state:
+                self._view_state(self.machine.state)
+                self.window.surface.update()
+            else:
+                self._apply_state(previous)
         return ended
 
-    def set_conditions(self, *, pad_active: bool, fullscreen: bool) -> None:
+    def set_conditions(
+        self, *, pad_active: bool, fullscreen: bool,
+        hidden_by_rule: bool | None = None,
+        hidden_by_user: bool | None = None,
+    ) -> None:
         previous = self.machine.state
         self.machine.set_conditions(
             pad_active=pad_active,
             fullscreen=fullscreen,
             now=self._now(),
+            hidden_by_rule=hidden_by_rule,
+            hidden_by_user=hidden_by_user,
         )
         self._apply_state(previous)
 
@@ -120,12 +184,7 @@ class IslandController(QObject):
         if self.reduced_motion and self.animation.state() == QVariantAnimation.State.Running:
             self.animation.stop()
             self.window.view.finish_transition()
-            self.window.view.set_state(
-                self.machine.state,
-                active_module=self.machine.active_module,
-                peek_module=self.machine.peek_module,
-                enabled_modules=self.machine.modules,
-            )
+            self._view_state(self.machine.state)
             self._set_geometry(self._to_rect, self._to_radius)
 
     def refresh(self) -> None:
@@ -172,12 +231,7 @@ class IslandController(QObject):
         ):
             self.stop()
             self.window.view.finish_transition()
-            self.window.view.set_state(
-                current,
-                active_module=self.machine.active_module,
-                peek_module=self.machine.peek_module,
-                enabled_modules=self.machine.modules,
-            )
+            self._view_state(current)
             self._set_geometry(target, radius)
             return
         current_rect = self.window.geometry()
@@ -191,12 +245,7 @@ class IslandController(QObject):
         self._from_radius = current_radius
         self._to_radius = radius
         self.window.view.prepare_transition()
-        self.window.view.set_state(
-            current,
-            active_module=self.machine.active_module,
-            peek_module=self.machine.peek_module,
-            enabled_modules=self.machine.modules,
-        )
+        self._view_state(current)
         self.animation.setEasingCurve(
             QEasingCurve.Type.OutCubic
             if grows
@@ -207,10 +256,19 @@ class IslandController(QObject):
         self.animation.start()
 
     def _target_rect(self, state: IslandState) -> QRect:
+        spec = self._spec()
+        peek_kind = (
+            self.machine.peek_kind if state is IslandState.PEEK else None
+        )
         size = island_size(
             state,
             scale=self.window.settings.get("island_scale"),
             module=self.machine.active_module,
+            style_id=spec.id,
+            peek_kind=peek_kind,
+            module_count=len(self.machine.modules),
+            tab_columns=self._tab_columns(),
+            page_height=self._page_height(self.machine.active_module),
         )
         screen = QApplication.primaryScreen()
         if screen is None:
@@ -223,6 +281,8 @@ class IslandController(QObject):
         offset_dp = self.window.settings.get("island_offset_dp")
         if isinstance(offset_dp, bool) or not isinstance(offset_dp, int):
             offset_dp = ISLAND_OFFSET_DP
+        if spec.joined_edge:
+            offset_dp = 0
         offset = round(
             max(0, offset_dp)
             * self.window.settings.get("island_scale")
@@ -236,17 +296,54 @@ class IslandController(QObject):
             * self.window.settings.get("island_scale")
             / ISLAND_PERCENT_SCALE
         )
-        return QRect(
-            bounds.center().x() - size.width // 2 + horizontal,
-            bounds.top() + offset,
-            size.width,
-            size.height,
+        x = bounds.center().x() - size.width // 2 + horizontal
+        x = max(bounds.left(), min(x, bounds.right() - size.width + 1))
+        y = max(
+            bounds.top(),
+            min(bounds.top() + offset, bounds.bottom() - size.height + 1),
         )
+        return QRect(x, y, size.width, size.height)
+
+    def _page_height(self, module: str) -> int | None:
+        widget = self.window.view.modules.get(module)
+        preferred = getattr(widget, "preferred_height", None)
+        if not callable(preferred):
+            return None
+        try:
+            value = preferred()
+        except Exception:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return None
+        return value
+
+    def _tab_columns(self) -> int:
+        width = round(
+            ISLAND_EXPANDED_WIDTH
+            * self.window.settings.get("island_scale")
+            / ISLAND_PERCENT_SCALE
+        )
+        icons = self.window.settings.get("island_tab_icons") == "icons"
+        count = len(self.machine.modules)
+        if width <= ISLAND_TAB_NARROW_WIDTH:
+            if icons:
+                return 2 if count <= 4 else ISLAND_TAB_COLUMNS
+            return 2
+        return ISLAND_TAB_COLUMNS if icons else 3
 
     def _target_radius(self, state: IslandState, rect: QRect) -> float:
-        if state in {IslandState.MINIMAL, IslandState.COMPACT}:
-            return min(rect.width() / 2, rect.height() / 2)
-        return self.window.theme_manager.theme.shape.island
+        spec = self._spec()
+        theme = self.window.theme_manager.theme
+        return style_radius(
+            spec,
+            state.value,
+            rect.width(),
+            rect.height(),
+            scale=self.window.settings.get("island_scale"),
+            theme_island_radius=theme.shape.island,
+            theme_large_radius=theme.shape.large,
+            shape_override=self.window.settings.get("island_shape") if isinstance(self.window.settings.get("island_shape"), str) else "auto",
+        )
 
     def _apply_frame(self, value) -> None:
         progress = float(value)

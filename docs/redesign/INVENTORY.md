@@ -24,6 +24,7 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `island_enabled` | `true` | Start/show Island |
 | `island_position` | `top_center` | Island placement |
 | `island_offset_dp` | `8` | Placement offset |
+| `island_tab_icons` | `"icons"` | Island tab display: `"icons"` or `"labels"` |
 | `island_open_on` | `click` | Click or hover open mode |
 | `island_close_delay_ms` | `600` | Close delay |
 | `island_peek_s` | `3` | Track-change peek duration |
@@ -46,6 +47,47 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `udp_port` | `48651` | Pointer UDP port |
 
 `tests/test_studio.py::StudioCoreTests.test_settings_round_trip` covers persistence; all defaults and the strict allowed-key set are defined in `padstudio/core/settings.py`.
+
+## M33.1 Island control mapping
+
+The M33.1 page replaces the Part 1 Island settings layout without removing its controls or changing the persisted behavior.
+
+| Part 1 control | Persisted setting | M33.1 location |
+| --- | --- | --- |
+| Show the Island | `island_enabled` | PageHeader master switch |
+| Position | `island_position` | Position card, read-only “Top centre”; the existing `top_center` value is retained |
+| Shift along edge | `island_horizontal_offset_dp` | Position card slider and Reset button |
+| Size | `island_scale` | Appearance card size slider |
+| Reduce motion | `ui_reduce_motion` | Appearance card System/On/Off control |
+| When idle | `island_idle_style` | Behaviour card |
+| Open with | `island_open_on` | Behaviour card; Hover delay is shown only when Hover is selected |
+| Hover delay | `island_hover_delay_ms` | Behaviour card, conditional on Hover |
+| Hide in full-screen apps | `island_hide_fullscreen` | Behaviour card |
+| Module enablement and order | `island_modules` | Modules cards; switches, drag reorder and Alt+Up/Alt+Down |
+
+`island_offset_dp` remains the existing runtime edge inset and is not repurposed as the horizontal shift. The M33.1 page does not alter it or the existing close-delay and peek-duration behavior.
+
+## M33.2 Island tab style
+
+The Appearance card's Tab style control persists `island_tab_icons`. `"icons"` shows icon-only inactive tabs and the icon plus label for the active tab; `"labels"` restores text tabs without icons. Only currently implemented Island modules are shown.
+
+## M33.3 Island styles and notification bars
+
+The Style block lists all ten styles as tiles and persists `island_style` (`notch`, `float`, `twin`, `cards`, `fluent`, `neon`, `paper`, `pastel`, `terminal`, `line`; default and unknown-value fallback `float`). Picking a tile applies the style at once with the shared Undo toast. **Match colours** applies only the selected style's `suggested_look` to `look_id` (it never changes `island_style`). The pre-existing `look_id` and every other persisted setting keep their behavior.
+
+| Control | Persisted setting | Notes |
+| --- | --- | --- |
+| Style tiles (10) | `island_style` | K14 `IslandStyleSpec` table in `ui/island/styles.py`; unknown values fall back to `float` |
+| Match colours | `look_id` | Applies the selected style's suggested look; Undo restores the previous style only when a style changed |
+| Volume bar | `island_bar_volume` | Default `true`; 1.6 s Peek bar on volume/mute changes |
+| Brightness bar | `island_bar_brightness` | Default `true`; 1.6 s Peek bar on brightness changes; absent source shows "Brightness is not available on this display" |
+| Shape override hook | `island_shape` | Default `"auto"`; a future non-auto value overrides only the style shape (M34) |
+
+`settings_version` 3 migration adds `island_style = "float"`, `island_shape = "auto"`, and boolean bar switches defaulting to `true`, coercing malformed values. Notification bars reuse the Peek state, return to the prior state after 1.6 s, extend on repeated changes, and are suppressed for fullscreen, app rule, user hide and `pad_active`. Volume changes are delivered immediately by the read-only Core Audio endpoint callback (`AudioVolumeWatcher`, marshalled to the UI thread with a queued Qt signal), with the `WindowsMediaBackend` read once per second kept as a fallback when registration fails; brightness is read from `WmiMonitorBrightness` through COM WMI on the hub worker thread (every 3 s) with a PowerShell fallback. The preview state switcher adds Volume and Brightness, and Play demo cycles Resting, Volume, Brightness and Open. Review evidence: `tests/test_m33_3_styles.py`, `tests/test_ui_smoke.py`, and `docs/redesign/review/M33.3/`.
+
+## M33.5/M33.6 Island modules
+
+Home, Controls, Apps and Settings are M33.5 modules. Timers, Clipboard and Shelf are M33.6 modules. The three original modules remain first; new module IDs are appended but the persisted module default remains `["phone", "now", "system"]`. Controls reuse the existing native audio/media actions and do not write brightness. Apps reuse `core/launcher.py` and `winapi/launcher.py`. Clipboard reuse `core/clipboard.py` and `winapi/clipboard.py`. Shelf reuse `core/shelf.py` and the existing launcher worker. Scenes and `island_priority_mode` are not implemented.
 
 ## Loopback IPC
 
