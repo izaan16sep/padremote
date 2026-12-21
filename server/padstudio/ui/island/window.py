@@ -273,7 +273,7 @@ class IslandWindow(QWidget):
         self.settings_watcher = SettingsWatcher(self.settings.path)
         self.settings_watcher.changed.connect(self._settings_changed)
         self.condition_timer = QTimer(self)
-        self.condition_timer.setInterval(ISLAND_MILLISECONDS_PER_SECOND)
+        self.condition_timer.setInterval(2 * ISLAND_MILLISECONDS_PER_SECOND)
         self.condition_timer.timeout.connect(self._check_conditions)
         self._temporary_hide_timer = QTimer(self)
         self._temporary_hide_timer.setSingleShot(True)
