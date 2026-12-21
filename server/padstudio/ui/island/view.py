@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PySide6.QtWidgets import (
     QGridLayout,
@@ -17,15 +17,29 @@ from ..metrics import (
     ISLAND_EXPANDED_HORIZONTAL_MARGIN,
     ISLAND_EXPANDED_VERTICAL_MARGIN,
     ISLAND_PHONE_PEEK_HEIGHT,
+    ISLAND_TAB_COLUMNS,
+    ISLAND_TAB_NARROW_WIDTH,
     ISLAND_TAB_GAP,
     ISLAND_DOT_SIZE,
     ISLAND_PERCENT_SCALE,
 )
+from ..focus import set_visual_tab_order
 from ..services.models import Snapshot
 from ..strings import text
 from ..kit.icon import Icon
 from ..kit.icon_chip import IconChip
-from .modules import NowModule, PhoneModule, SystemModule
+from .modules import (
+    AppsModule,
+    ClipboardModule,
+    ControlsModule,
+    HomeModule,
+    NowModule,
+    PhoneModule,
+    SettingsModule,
+    ShelfModule,
+    SystemModule,
+    TimersModule,
+)
 from .paint import island_opacity
 from .preview import IslandPreview
 from .state import IslandState, winning_glance
@@ -255,6 +269,9 @@ class _BarPage(QWidget):
 
 
 class IslandView(QWidget):
+    drop_files = Signal(list)
+    expand_module_requested = Signal(str)
+
     def __init__(
         self,
         theme_manager,
@@ -262,10 +279,12 @@ class IslandView(QWidget):
         now: NowModule,
         system: SystemModule,
         parent=None,
+        additional_modules: dict[str, QWidget] | None = None,
     ) -> None:
         super().__init__(parent)
         self.theme_manager = theme_manager
         self.modules = {"phone": phone, "now": now, "system": system}
+        self.modules.update(additional_modules or {})
         self.setProperty("role", "island-content")
         self._state = IslandState.COMPACT
         self._peek_module: str | None = None
@@ -274,11 +293,14 @@ class IslandView(QWidget):
         self._bar_value = 0
         self._bar_muted = False
         self._style_id = "float"
+        self._icons_enabled = True
         self.spec = style_for("float")
         self._enabled_modules = ("phone", "now", "system")
         self._controller = None
         self._last_media_title = ""
+        self._last_snapshot: Snapshot | None = None
         self.setMouseTracking(True)
+        self.setAcceptDrops(True)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
         self.glance_icon = QLabel()
@@ -337,6 +359,14 @@ class IslandView(QWidget):
         phone_layout.setContentsMargins(16, 0, 16, 0)
         phone_layout.addWidget(self.phone_peek_label)
 
+        self.module_peek_label = QLabel()
+        self.module_peek_label.setAccessibleName(text("island_module_peek"))
+        self.module_peek_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.module_peek_label.setWordWrap(True)
+        self.module_peek_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True,
+        )
+
         self.bar_page = _BarPage(theme_manager, self)
         self.tabs = QWidget()
         tabs_layout = QGridLayout(self.tabs)
@@ -348,6 +378,13 @@ class IslandView(QWidget):
             ("phone", "island_module_phone", "smartphone"),
             ("now", "island_module_now", "music"),
             ("system", "island_module_system", "cpu"),
+            ("home", "island_module_home", "house"),
+            ("controls", "island_module_controls", "sliders-horizontal"),
+            ("apps", "island_module_apps", "app-window"),
+            ("settings", "island_module_settings", "settings"),
+            ("timers", "island_module_timers", "timer"),
+            ("clipboard", "island_module_clipboard", "clipboard"),
+            ("shelf", "island_module_shelf", "folder-down"),
         ):
             button = IconChip(
                 icon_name,
@@ -385,7 +422,10 @@ class IslandView(QWidget):
         expanded_layout.addWidget(self.tabs)
 
         self.stack = QStackedWidget(self)
-        self._pages = (compact, self.dot_page, self.preview, self.phone_peek)
+        self._pages = (
+            compact, self.dot_page, self.preview,
+            self.phone_peek, self.module_peek_label,
+        )
         for page in (*self._pages, self.bar_page, expanded):
             self.stack.addWidget(page)
         layout = QVBoxLayout(self)
@@ -441,6 +481,7 @@ class IslandView(QWidget):
         self._layout_tabs()
 
     def set_tab_icons(self, enabled: bool) -> None:
+        self._icons_enabled = enabled
         for button in self.tab_buttons.values():
             button.set_icons_enabled(enabled)
         self._layout_tabs()
@@ -451,8 +492,21 @@ class IslandView(QWidget):
         layout = self.tabs.layout()
         while layout.count():
             layout.takeAt(0)
-        columns = 2 if self.width() <= 400 else len(self.tab_buttons)
-        for index, button in enumerate(self.tab_buttons.values()):
+        buttons = [
+            self.tab_buttons[module]
+            for module in self._enabled_modules
+            if module in self.tab_buttons
+        ]
+        count = len(buttons)
+        if self.width() <= ISLAND_TAB_NARROW_WIDTH:
+            if self._icons_enabled:
+                columns = 2 if count <= 4 else ISLAND_TAB_COLUMNS
+            else:
+                columns = 2
+        else:
+            columns = ISLAND_TAB_COLUMNS if self._icons_enabled else 3
+        columns = max(1, min(columns, max(1, count)))
+        for index, button in enumerate(buttons):
             layout.addWidget(button, index // columns, index % columns)
         layout.activate()
 
@@ -470,23 +524,38 @@ class IslandView(QWidget):
         self.glance_label.setToolTip(display)
         self.glance_label.setAccessibleDescription(display)
 
-    def update_snapshot(self, snapshot: Snapshot) -> None:
-        for module in self.modules.values():
-            module.update_snapshot(snapshot)
-        glance_data = {
-            module: self.modules[module].glance()
-            if module != "system"
-            else self.modules[module].glance(snapshot)
-            for module in self._enabled_modules
-        }
+    def refresh_glance(self) -> None:
+        snapshot = self._last_snapshot
+        glance_data = {}
+        for module in self._enabled_modules:
+            widget = self.modules.get(module)
+            if widget is None:
+                continue
+            try:
+                if module == "system":
+                    if snapshot is None:
+                        continue
+                    glance_data[module] = widget.glance(snapshot)
+                else:
+                    glance_data[module] = widget.glance()
+            except Exception:
+                continue
+        if not glance_data:
+            return
         selected = winning_glance(
             self._enabled_modules,
             {module: value[1] for module, value in glance_data.items()},
         )
-        if selected is None:
-            selected = self._enabled_modules[0]
+        if selected is None or selected not in glance_data:
+            selected = next(iter(glance_data))
         label, _priority, icon = glance_data[selected]
         self.set_glance(selected, label, icon)
+
+    def update_snapshot(self, snapshot: Snapshot) -> None:
+        self._last_snapshot = snapshot
+        for module in self.modules.values():
+            module.update_snapshot(snapshot)
+        self.refresh_glance()
         media = snapshot.media
         self._last_media_title = media.title or text("nothing_playing")
         self.activity_label.setText(
@@ -538,16 +607,31 @@ class IslandView(QWidget):
             )
             self.stack.setCurrentWidget(self.bar_page)
         elif state is IslandState.PEEK:
-            self.stack.setCurrentWidget(
-                self.phone_peek if peek_module == "phone" else self.preview
-            )
+            if peek_module == "phone":
+                self.stack.setCurrentWidget(self.phone_peek)
+            elif peek_module == "now":
+                self.stack.setCurrentWidget(self.preview)
+            else:
+                module = self.modules.get(peek_module or "")
+                peek_text = getattr(module, "peek_text", None)
+                if callable(peek_text):
+                    self.module_peek_label.setText(
+                        style_label(peek_text(), self.spec)
+                    )
+                elif module is not None:
+                    self.module_peek_label.setText(
+                        style_label(module.glance()[0], self.spec)
+                    )
+                self.stack.setCurrentWidget(self.module_peek_label)
         elif state is IslandState.EXPANDED:
             module = (
                 active_module
                 if active_module in self._enabled_modules
                 else self._enabled_modules[0]
             )
-            self.module_stack.setCurrentWidget(self.modules[module])
+            widget = self.modules.get(module)
+            if widget is not None:
+                self.module_stack.setCurrentWidget(widget)
             self.stack.setCurrentWidget(self.expanded)
         else:
             self.stack.setCurrentWidget(self._pages[0])
@@ -558,6 +642,8 @@ class IslandView(QWidget):
         self.module_stack.layout().activate()
         self._layout_tabs()
         self.expanded.layout().activate()
+        if state is IslandState.EXPANDED:
+            set_visual_tab_order(self)
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -583,6 +669,38 @@ class IslandView(QWidget):
         elif spec.id == "notch" and self._state is IslandState.COMPACT:
             # The notch's rounded bottom corners leave the top corners flat.
             pass
+
+    def _shelf_accepts_drop(self) -> bool:
+        if "shelf" not in self._enabled_modules:
+            return False
+        module = self.modules.get("shelf")
+        return bool(getattr(module, "accepts_drop", False))
+
+    def dragEnterEvent(self, event) -> None:
+        if self._shelf_accepts_drop() and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dragMoveEvent(self, event) -> None:
+        if self._shelf_accepts_drop() and event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            return
+        event.ignore()
+
+    def dropEvent(self, event) -> None:
+        if not self._shelf_accepts_drop() or not event.mimeData().hasUrls():
+            event.ignore()
+            return
+        paths = [
+            url.toLocalFile()
+            for url in event.mimeData().urls()
+            if url.isLocalFile() and url.toLocalFile()
+        ]
+        if paths:
+            self.drop_files.emit(paths)
+            self.expand_module_requested.emit("shelf")
+        event.acceptProposedAction()
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._controller is not None:

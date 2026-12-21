@@ -90,6 +90,18 @@ class IconChip(QPushButton):
                 return
         super().keyPressEvent(event)
 
+    def focusInEvent(self, event) -> None:
+        super().focusInEvent(event)
+        colors = self.theme_manager.theme.colors
+        self.setStyleSheet(
+            "border: 4px solid "
+            f"{colors['on_accent'] if self.isChecked() else colors['accent']};"
+        )
+
+    def focusOutEvent(self, event) -> None:
+        super().focusOutEvent(event)
+        self.setStyleSheet("")
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._sync_state(self.isChecked())

@@ -45,6 +45,8 @@ Working name PadRemote · Builder: DeepSeek V4.1 Flash via OpenCode · Version 2
 | M30 | CI-green on redesign-m30, waiting for manual check. Studio shell and first pages are implemented; all 357 tests, 232 full-matrix review checks, and both required CI jobs passed. |
 | M31 | Locally complete; CI and manual checks pending. Looks page, C8 coverage, first R36 extraction, 370 server tests, 232 full-matrix checks; `ui/app.py` is 797 lines. |
 | M33.4 | Code and local visual checks complete; CI, real-PC and owner checks pending. Island page/preview layout, readable review fonts, responsive style tiles and the 40-pair C35 comparison matrix are implemented. |
+| M33.5 | Locally complete; CI, real-PC and owner checks pending. Home, Controls, Apps and Settings modules are implemented off by default, with read-only brightness and existing launcher/audio actions reused. |
+| M33.6 | Locally complete; CI, real-PC and owner checks pending. Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core/shelf, core/clipboard and productivity helpers, and do not implement Scenes or island priority mode. |
 
 Project folder on the PC: `C:\Users\izaan1\Downloads\Android App` (server code in `server\`).
 

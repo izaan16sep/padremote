@@ -14,7 +14,11 @@ from ..metrics import (
 )
 
 
-MODULES = ("phone", "now", "system")
+MODULES = (
+    "phone", "now", "system", "home", "controls", "apps", "settings",
+    "timers", "clipboard", "shelf",
+)
+DEFAULT_MODULES = ("phone", "now", "system")
 BAR_KINDS = ("volume", "brightness")
 
 
@@ -50,13 +54,13 @@ class IslandStateMachine:
     def __init__(
         self,
         idle_style: str = "compact",
-        modules: tuple[str, ...] | list[str] = MODULES,
+        modules: tuple[str, ...] | list[str] = DEFAULT_MODULES,
         open_on: str = "click",
         hover_delay_ms: int = ISLAND_HOVER_DELAY_MS,
         close_delay_ms: int = ISLAND_CLOSE_DELAY_MS,
     ) -> None:
         ordered = tuple(module for module in modules if module in MODULES)
-        self.modules = ordered or ("phone",)
+        self.modules = ordered or DEFAULT_MODULES
         self.idle_style = idle_style if idle_style in {"compact", "minimal"} else "compact"
         self.open_on = open_on if open_on in {"click", "hover"} else "click"
         self.hover_delay_ms = max(0, hover_delay_ms)
@@ -68,6 +72,7 @@ class IslandStateMachine:
         self.app_rule_hidden = False
         self.user_hidden = False
         self._state_before_fullscreen: IslandState | None = None
+        self._state_before_user_hide: IslandState | None = None
         self._peek_kind: str | None = None
         self._peek_module: str | None = None
         self._peek_priority = 0
@@ -134,7 +139,7 @@ class IslandStateMachine:
         close_delay_ms: int,
     ) -> None:
         ordered = tuple(module for module in modules if module in MODULES)
-        self.modules = ordered or ("phone",)
+        self.modules = ordered or DEFAULT_MODULES
         self.idle_style = (
             idle_style if idle_style in {"compact", "minimal"} else "compact"
         )
@@ -278,6 +283,7 @@ class IslandStateMachine:
         hidden_by_user: bool | None = None,
     ) -> None:
         self.advance(now)
+        was_user_hidden = self.user_hidden
         self.pad_active = bool(pad_active)
         if hidden_by_rule is not None:
             self.app_rule_hidden = bool(hidden_by_rule)
@@ -300,6 +306,19 @@ class IslandStateMachine:
                 self._state_before_fullscreen or self._collapsed_state()
             )
             self._state_before_fullscreen = None
+        if self.user_hidden:
+            if not was_user_hidden:
+                self._clear_peek()
+                self._state_before_user_hide = self.state
+            else:
+                self._clear_peek()
+            self.state = IslandState.HIDDEN
+            return
+        if was_user_hidden:
+            self.state = (
+                self._state_before_user_hide or self._collapsed_state()
+            )
+            self._state_before_user_hide = None
         if self.pad_active or self.app_rule_hidden or self.user_hidden:
             if self._peek_kind == "bar":
                 self._clear_peek()
@@ -309,7 +328,7 @@ class IslandStateMachine:
                 self._hover_deadline = None
 
     def open(self) -> bool:
-        if self.fullscreen:
+        if self.fullscreen or self.user_hidden:
             return False
         if self._peek_kind == "bar":
             self._clear_peek(restore_bar=False)

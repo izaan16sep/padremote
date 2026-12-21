@@ -35,7 +35,7 @@ from ..ui.services.models import (
     Snapshot,
     SystemSnapshot,
 )
-from ..ui.island.state import IslandState
+from ..ui.island.state import IslandState, MODULES
 from ..core.settings import SettingsStore
 
 
@@ -516,6 +516,67 @@ def render_review(
                                 phase_seconds["backdrop_composition"] += (
                                     time.perf_counter() - started
                                 )
+                    if (
+                        island is not None
+                        and look_id == "midnight"
+                            and only in (None, "island", "modules")
+                    ):
+                        island.machine.configure(
+                            idle_style="compact",
+                            modules=MODULES,
+                            open_on="click",
+                            hover_delay_ms=island.machine.hover_delay_ms,
+                            close_delay_ms=island.machine.close_delay_ms,
+                        )
+                        if island.machine.state is not IslandState.EXPANDED:
+                            island.controller.click()
+                        for module in (
+                            "home", "controls", "apps", "settings",
+                            "timers", "clipboard", "shelf",
+                        ):
+                            started = time.perf_counter()
+                            if not island.controller.select_tab(module):
+                                raise RuntimeError(
+                                    f"Island review could not select {module}"
+                                )
+                            island.repaint()
+                            app.processEvents()
+                            elapsed_ms = (
+                                time.perf_counter() - started
+                            ) * 1000
+                            image, qt_image = _rendered_images(island)
+                            key = (
+                                f"island-module-{scale:g}-{module}-midnight"
+                            )
+                            check = _check_window(
+                                island,
+                                qt_image,
+                                elapsed_ms,
+                                32,
+                                include_shape=True,
+                                accent=accent,
+                            )
+                            report["checks"][key] = check
+                            if not check["passed"]:
+                                print(
+                                    f"UI review: {key} failed: "
+                                    f"{check['checks']}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
+                            dimensions = (image.width, image.height)
+                            backdrops = backdrop_cache.get(dimensions)
+                            if backdrops is None:
+                                backdrops = dict(make_backdrops(*dimensions))
+                                backdrop_cache[dimensions] = backdrops
+                            composed = Image.alpha_composite(
+                                backdrops["black"].convert("RGBA"),
+                                image,
+                            )
+                            island_cells.append((
+                                f"{module} · Midnight · scale {scale:g}",
+                                composed,
+                            ))
                 app.setFont(original_font)
                 if island is not None:
                     island.close()

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from ...core.theme.model import Theme
 from ..island.modules import NowModule, PhoneModule, SystemModule
+from ..island.settings_watcher import SettingsWatcher
 from ..island.state import IslandState
 from ..island.styles import STYLES, style_for, style_radius
 from ..island.surface import IslandSurface
@@ -41,9 +42,25 @@ from ._island_preview import MiniIslandStage
 
 
 _MODULES = {
-    "phone": ("Phone", "Connection and pairing status", "smartphone"),
-    "now": ("Now", "Track and playback controls", "music"),
-    "system": ("System", "CPU, memory and GPU status", "cpu"),
+    "phone": ("island_module_phone", "island_module_phone_description", "smartphone"),
+    "now": ("island_module_now", "island_module_now_description", "music"),
+    "system": ("island_module_system", "island_module_system_description", "cpu"),
+    "home": ("island_module_home", "island_module_home_description", "house"),
+    "controls": (
+        "island_module_controls", "island_module_controls_description",
+        "sliders-horizontal",
+    ),
+    "apps": ("island_module_apps", "island_module_apps_description", "app-window"),
+    "settings": (
+        "island_module_settings", "island_module_settings_description",
+        "settings",
+    ),
+    "timers": ("island_module_timers", "island_module_timers_description", "timer"),
+    "clipboard": (
+        "island_module_clipboard", "island_module_clipboard_description",
+        "clipboard",
+    ),
+    "shelf": ("island_module_shelf", "island_module_shelf_description", "folder-down"),
 }
 _DEMO_SNAPSHOT = Snapshot(
     phone=PhoneSnapshot(connected=True, name="PadRemote demo", available=True),
@@ -617,7 +634,7 @@ class _ModuleCard(QFrame):
         self.page = page
         self.setAcceptDrops(True)
         self.setProperty("role", "module-card")
-        self.setAccessibleName(_MODULES[module][0])
+        self.setAccessibleName(text(_MODULES[module][0]))
         self.setMinimumHeight(72)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 8, 12, 8)
@@ -634,10 +651,10 @@ class _ModuleCard(QFrame):
         labels_layout = QVBoxLayout(labels)
         labels_layout.setContentsMargins(0, 0, 0, 0)
         labels_layout.setSpacing(2)
-        self.name_label = QLabel(_MODULES[module][0], labels)
-        self.name_label.setAccessibleName(_MODULES[module][0])
-        self.description_label = QLabel(_MODULES[module][1], labels)
-        self.description_label.setAccessibleName(_MODULES[module][1])
+        self.name_label = QLabel(text(_MODULES[module][0]), labels)
+        self.name_label.setAccessibleName(self.name_label.text())
+        self.description_label = QLabel(text(_MODULES[module][1]), labels)
+        self.description_label.setAccessibleName(self.description_label.text())
         self.description_label.setProperty("role", "muted")
         self.description_label.setWordWrap(False)
         labels_layout.addWidget(self.name_label)
@@ -647,9 +664,13 @@ class _ModuleCard(QFrame):
         self.position_label.setAccessibleName("Module position")
         layout.addWidget(self.position_label)
         self.toggle = Toggle(parent=self)
-        self.toggle.setAccessibleName(f"Enable {_MODULES[module][0]} module")
-        self.toggle.setAccessibleDescription("On or off")
-        self.toggle.setToolTip("On or off")
+        self.toggle.setAccessibleName(
+            text("island_module_enable").format(
+                module=text(_MODULES[module][0]),
+            )
+        )
+        self.toggle.setAccessibleDescription(text("island_module_toggle_help"))
+        self.toggle.setToolTip(text("island_module_toggle_help"))
         self.toggle.setChecked(module in page._order)
         self.toggle.toggled.connect(
             lambda checked, selected=module:
@@ -698,6 +719,8 @@ class IslandPage(Page):
         self.navigate = navigate
         self._order = self._enabled_modules()
         self._syncing = False
+        self._settings_watcher: SettingsWatcher | None = None
+        self._last_external_signature: tuple[object, ...] | None = None
 
         self.status_pill = Pill()
         self.status_pill.setAccessibleDescription("Island visibility status")
@@ -954,6 +977,105 @@ class IslandPage(Page):
                 available = False
             self.set_brightness_available(available)
         self._schedule_visual_tab_order()
+        self._start_settings_watcher()
+
+    def _start_settings_watcher(self) -> None:
+        path = getattr(self.settings, "path", None)
+        if path is None or self._settings_watcher is not None:
+            return
+        try:
+            watcher = SettingsWatcher(path, interval_ms=150)
+        except Exception:
+            return
+        watcher.changed.connect(self._external_settings_changed)
+        self._settings_watcher = watcher
+
+    def _external_settings_changed(self, values: object) -> None:
+        if not isinstance(values, dict):
+            return
+        signature = (
+            values.get("island_style"),
+            values.get("island_scale"),
+            values.get("island_modules"),
+            values.get("ui_reduce_motion"),
+            values.get("island_enabled"),
+            values.get("island_tab_icons"),
+            values.get("island_idle_style"),
+            values.get("island_open_on"),
+            values.get("island_bar_volume"),
+            values.get("island_bar_brightness"),
+            values.get("island_hide_fullscreen"),
+        )
+        if signature == self._last_external_signature:
+            return
+        self._last_external_signature = signature
+        previous_style = self.settings.get("island_style")
+        self.settings.data = dict(values)
+        self._syncing = True
+        try:
+            self.visible_toggle.blockSignals(True)
+            self.visible_toggle.setChecked(
+                self.settings.get("island_enabled") is True
+            )
+            self.visible_toggle.blockSignals(False)
+            self._order = self._enabled_modules()
+            self._render_modules()
+            self._sync_style_selection()
+            self.scale.blockSignals(True)
+            scale = self.settings.get("island_scale")
+            if isinstance(scale, int) and not isinstance(scale, bool):
+                self.scale.setValue(scale)
+                self.scale_value.setText(f"{scale}%")
+                self.scale_value.setAccessibleName(f"{scale}%")
+            self.scale.blockSignals(False)
+            motion = self.settings.get("ui_reduce_motion")
+            for value, button in zip(
+                ("system", "on", "off"), self.reduce_motion.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == motion)
+                button.blockSignals(False)
+            tab_icons = self.settings.get("island_tab_icons")
+            for value, button in zip(
+                ("icons", "labels"), self.tab_style.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == tab_icons)
+                button.blockSignals(False)
+            idle = self.settings.get("island_idle_style")
+            for value, button in zip(
+                ("compact", "minimal"), self.idle.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == idle)
+                button.blockSignals(False)
+            open_on = self.settings.get("island_open_on")
+            for value, button in zip(
+                ("click", "hover"), self.open_on.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == open_on)
+                button.blockSignals(False)
+            for toggle, key in (
+                (self.volume_bar_toggle, "island_bar_volume"),
+                (self.brightness_bar_toggle, "island_bar_brightness"),
+                (self.hide_fullscreen_row.toggle, "island_hide_fullscreen"),
+            ):
+                toggle.blockSignals(True)
+                toggle.setChecked(self.settings.get(key) is True)
+                toggle.blockSignals(False)
+        finally:
+            self._syncing = False
+        self._sync_values()
+        if self.settings.get("island_style") != previous_style:
+            self.preview_stage.crossfade()
+        self._schedule_visual_tab_order()
+
+    def closeEvent(self, event) -> None:
+        if self._settings_watcher is not None:
+            self._settings_watcher.stop()
+            self._settings_watcher = None
+        super().closeEvent(event)
 
     @property
     def preview(self):
@@ -1245,6 +1367,9 @@ class IslandPage(Page):
             card.set_position(
                 self._order.index(module) + 1 if module in self._order else None,
             )
+            card.toggle.blockSignals(True)
+            card.toggle.setChecked(module in self._order)
+            card.toggle.blockSignals(False)
             self.module_layout.addWidget(card)
             card.show()
 

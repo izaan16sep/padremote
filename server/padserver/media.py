@@ -285,6 +285,30 @@ class WindowsMediaBackend:
             if initialized:
                 self._comtypes.CoUninitialize()
 
+    def set_volume(self, value: int) -> bool:
+        """Set the master volume (M33.5 Controls module)."""
+        if (
+            self._audio_utilities is None
+            or self._comtypes is None
+            or isinstance(value, bool)
+            or not isinstance(value, int)
+            or not 0 <= value <= 100
+        ):
+            return False
+        initialized = False
+        try:
+            self._comtypes.CoInitialize()
+            initialized = True
+            endpoint = self._audio_utilities.GetSpeakers().EndpointVolume
+            endpoint.SetMasterVolumeLevelScalar(value / 100.0, None)
+            return True
+        except Exception as exc:
+            self._log_once("volume", "Could not change PC volume: %s", exc)
+            return False
+        finally:
+            if initialized:
+                self._comtypes.CoUninitialize()
+
     def audio_apps(self) -> list[dict]:
         if self._audio_utilities is None or self._comtypes is None:
             return []

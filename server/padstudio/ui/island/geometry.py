@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from ..metrics import (
@@ -13,6 +14,7 @@ from ..metrics import (
     ISLAND_PEEK_SIZE,
     ISLAND_PERCENT_SCALE,
     ISLAND_TAB_GAP,
+    ISLAND_TAB_COLUMNS,
     ISLAND_TAB_HEIGHT,
 )
 from .state import IslandState
@@ -46,16 +48,31 @@ def island_size(
     compact_width: int | None = None,
     style_id: str = "float",
     peek_kind: str | None = None,
+    module_count: int = 3,
+    tab_columns: int = ISLAND_TAB_COLUMNS,
+    page_height: int | None = None,
 ) -> IslandSize:
     if state is IslandState.HIDDEN:
         return IslandSize(0, 0)
     if state is IslandState.EXPANDED:
-        page_height = ISLAND_PAGE_HEIGHTS.get(module, ISLAND_PAGE_HEIGHTS["phone"])
+        if (
+            isinstance(page_height, bool)
+            or not isinstance(page_height, int)
+            or page_height <= 0
+        ):
+            page_height = ISLAND_PAGE_HEIGHTS.get(
+                module, ISLAND_PAGE_HEIGHTS["phone"]
+            )
+        rows = max(1, math.ceil(max(1, module_count) / max(1, tab_columns)))
+        tabs_height = (
+            rows * ISLAND_TAB_HEIGHT
+            + (rows - 1) * ISLAND_TAB_GAP
+        )
         height = (
             ISLAND_EXPANDED_MARGINS[0]
             + page_height
             + ISLAND_TAB_GAP
-            + ISLAND_TAB_HEIGHT
+            + tabs_height
             + ISLAND_EXPANDED_MARGINS[1]
         )
         return IslandSize(
