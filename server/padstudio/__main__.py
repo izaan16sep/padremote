@@ -10,6 +10,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="padstudio")
     parser.add_argument("--studio", action="store_true")
     parser.add_argument("--island", action="store_true")
+    parser.add_argument("--safe", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--page", choices=(
         "home", "phone", "island", "looks", "widgets",
@@ -34,7 +35,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.safe and not args.island:
+        raise SystemExit("--safe requires --island")
     if args.snapshot:
+        if args.safe:
+            raise SystemExit("--safe is only valid when starting the Island")
         return _capture_snapshot(
             args.snapshot,
             args.out or Path("island-page.png"),
@@ -66,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         guard.release()
         return 2
     try:
-        return run(island=args.island, page=args.page)
+        return run(island=args.island, page=args.page, safe=args.safe)
     finally:
         guard.release()
 

@@ -9,33 +9,62 @@ from ..metrics import (
     ISLAND_GLASS_MIN_OPACITY,
     ISLAND_PERCENT_SCALE,
 )
-from .styles import IslandStyleSpec
+from .styles import IslandStyleSpec, shape_for
 
 
-def shell_rect(rect: QRectF, spec: IslandStyleSpec) -> QRectF:
+def shell_rect(
+    rect: QRectF, spec: IslandStyleSpec, shape_override: str = "auto",
+) -> QRectF:
     """Inset a little when a style paints a soft shadow inside its window."""
-    if spec.shadow:
+    if spec.shadow and shape_for(spec, shape_override) != "bare":
         return rect.adjusted(3, 3, -3, -3)
     return QRectF(rect)
 
 
-def style_path(rect: QRectF, spec: IslandStyleSpec, radius: float) -> QPainterPath:
+def style_path(
+    rect: QRectF, spec: IslandStyleSpec, radius: float, *,
+    shape_override: str = "auto", edge: str = "top",
+) -> QPainterPath:
     path = QPainterPath()
-    if spec.shape == "notch" or (spec.shape == "rounded" and radius <= 0):
-        if spec.shape != "notch":
-            path.addRect(rect)
-            return path
+    shape = shape_for(spec, shape_override)
+    if shape == "notch":
         left, top = rect.left(), rect.top()
         right, bottom = rect.right(), rect.bottom()
         r = max(0.0, min(radius, rect.width() / 2.0, rect.height() / 2.0))
-        path.moveTo(left, top)
-        path.lineTo(right, top)
-        path.lineTo(right, bottom - r)
-        path.quadTo(right, bottom, right - r, bottom)
-        path.lineTo(left + r, bottom)
-        path.quadTo(left, bottom, left, bottom - r)
-        path.lineTo(left, top)
+        if edge == "bottom":
+            path.moveTo(left + r, top)
+            path.lineTo(right - r, top)
+            path.quadTo(right, top, right, top + r)
+            path.lineTo(right, bottom)
+            path.lineTo(left, bottom)
+            path.lineTo(left, top + r)
+            path.quadTo(left, top, left + r, top)
+        elif edge == "left":
+            path.moveTo(left, top)
+            path.lineTo(right - r, top)
+            path.quadTo(right, top, right, top + r)
+            path.lineTo(right, bottom - r)
+            path.quadTo(right, bottom, right - r, bottom)
+            path.lineTo(left, bottom)
+        elif edge == "right":
+            path.moveTo(left + r, top)
+            path.lineTo(right, top)
+            path.lineTo(right, bottom)
+            path.lineTo(left + r, bottom)
+            path.quadTo(left, bottom, left, bottom - r)
+            path.lineTo(left, top + r)
+            path.quadTo(left, top, left + r, top)
+        else:
+            path.moveTo(left, top)
+            path.lineTo(right, top)
+            path.lineTo(right, bottom - r)
+            path.quadTo(right, bottom, right - r, bottom)
+            path.lineTo(left + r, bottom)
+            path.quadTo(left, bottom, left, bottom - r)
         path.closeSubpath()
+        return path
+    if shape == "rounded" and radius <= 0:
+        path.addRect(rect)
         return path
     path.addRoundedRect(rect, max(0.0, radius), max(0.0, radius))
     return path
@@ -59,6 +88,8 @@ def paint_island_shell(
     opacity: float | None = None,
     border_alpha: int = ISLAND_BORDER_ALPHA,
     selected_outline: bool = True,
+    shape_override: str = "auto",
+    edge: str = "top",
 ) -> None:
     """Paint an Island surface/peek/preview shell in the current theme look.
 
@@ -69,7 +100,7 @@ def paint_island_shell(
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     colors = theme.colors
 
-    if spec.id == "float":
+    if spec.id == "float" and shape_override == "auto":
         alpha = island_opacity(theme) if opacity is None else opacity
         painter.setCompositionMode(
             QPainter.CompositionMode.CompositionMode_Source
@@ -99,18 +130,24 @@ def paint_island_shell(
         painter.restore()
         return
 
-    if spec.shape == "bare":
+    shape = shape_for(spec, shape_override)
+    if shape == "bare":
         painter.restore()
         return
 
     if spec.shadow:
         shadow = QColor(0, 0, 0, 72)
-        shadow_path = style_path(rect.translated(0, 2), spec, radius)
+        shadow_path = style_path(
+            rect.translated(0, 2), spec, radius,
+            shape_override=shape_override, edge=edge,
+        )
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(shadow)
         painter.drawPath(shadow_path)
 
-    path = style_path(rect, spec, radius)
+    path = style_path(
+        rect, spec, radius, shape_override=shape_override, edge=edge,
+    )
     alpha = island_opacity(theme) if opacity is None else opacity
     fill = QColor(colors["island"])
     fill.setAlpha(round(255 * alpha))

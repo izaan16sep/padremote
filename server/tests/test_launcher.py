@@ -70,6 +70,9 @@ class LauncherDispatchTests(unittest.TestCase):
         self.assertEqual(studio_main(["--studio", "--headless"]), 0)
         self.assertEqual(studio_main(["--island", "--headless"]), 0)
         self.assertEqual(studio_main(["--page", "looks", "--headless"]), 0)
+        self.assertTrue(parse_args(["--island", "--safe"]).safe)
+        with self.assertRaises(SystemExit):
+            studio_main(["--safe", "--headless"])
 
     def test_each_studio_page_is_accepted(self):
         for page in (

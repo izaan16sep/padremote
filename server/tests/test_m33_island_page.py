@@ -51,7 +51,7 @@ class IslandPageTests(unittest.TestCase):
     def test_island_settings_write_at_once(self):
         page = IslandPage(self.settings, self.theme)
         page.visible_toggle.setChecked(False)
-        page.horizontal.setValue(125)
+        page.shift.setValue(125)
         page.scale.setValue(150)
         page.idle.buttons[1].click()
         page.open_on.buttons[1].click()
@@ -62,7 +62,7 @@ class IslandPageTests(unittest.TestCase):
         self.assertFalse(self.settings.get("island_enabled"))
         self.assertFalse(self.settings.get("island_hide_fullscreen"))
         self.assertEqual(
-            self.settings.get("island_horizontal_offset_dp"), 125,
+            self.settings.get("island_offset_along_dp"), 125,
         )
         self.assertEqual(self.settings.get("island_scale"), 150)
         self.assertEqual(self.settings.get("island_idle_style"), "minimal")
@@ -70,6 +70,42 @@ class IslandPageTests(unittest.TestCase):
         self.assertEqual(self.settings.get("island_open_on"), "hover")
         self.assertEqual(self.settings.get("island_hover_delay_ms"), 1000)
         self.assertEqual(self.settings.get("ui_reduce_motion"), "on")
+        page.close()
+
+    def test_placement_controls_save_and_reset_only_position_values(self):
+        page = IslandPage(self.settings, self.theme)
+        page.align.buttons[0].click()
+        page.distance.setValue(24)
+        page.shift.setValue(-120)
+        page.lock_row.toggle.setChecked(False)
+        page.shape.buttons[3].click()
+        page.expanded_size.buttons[2].click()
+        self.assertEqual(self.settings.get("island_align"), "start")
+        self.assertEqual(self.settings.get("island_offset_dp"), 24)
+        self.assertEqual(self.settings.get("island_offset_along_dp"), -120)
+        self.assertFalse(self.settings.get("island_locked"))
+        self.assertEqual(self.settings.get("island_shape"), "notch")
+        self.assertEqual(self.settings.get("island_size_preset"), "large")
+        page.screen_map.canvas._edge_buttons[(0, "bottom")].click()
+        self.assertEqual(self.settings.get("island_edge"), "bottom")
+        self.assertIsInstance(self.settings.get("island_monitor"), dict)
+        self.settings.set("look_id", "aurora")
+        self.settings.save()
+        page.reset_position.click()
+        self.assertEqual(self.settings.get("island_edge"), "top")
+        self.assertEqual(self.settings.get("island_align"), "center")
+        self.assertEqual(self.settings.get("island_offset_dp"), 8)
+        self.assertEqual(self.settings.get("island_offset_along_dp"), 0)
+        self.assertEqual(self.settings.get("island_monitor"), "primary")
+        self.assertEqual(self.settings.get("look_id"), "aurora")
+        self.assertFalse(self.settings.get("island_locked"))
+        self.assertEqual(self.settings.get("island_shape"), "notch")
+        self.assertEqual(self.settings.get("island_size_preset"), "large")
+        self.assertEqual(
+            page._placement_from_settings().shape,
+            "notch",
+        )
+        self.assertNotIn("next update", page.position_section.accessibleName().lower())
         page.close()
 
     def test_module_order_and_last_enabled_guard(self):

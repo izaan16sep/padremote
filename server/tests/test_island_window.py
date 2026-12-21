@@ -4,11 +4,12 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -16,6 +17,7 @@ from padstudio.core.settings import SettingsStore
 from padstudio.core.theme.library import LookLibrary
 from padstudio.ui.theme_manager import ThemeManager
 from padstudio.ui.island.state import IslandState
+from padstudio.ui.island.placement import Rect, Screen
 from padstudio.ui.island.surface import IslandSurface
 from padstudio.ui.island.window import IslandWindow
 from padstudio.winapi import animations, fullscreen, windowstyle
@@ -191,6 +193,142 @@ class IslandWindowTests(unittest.TestCase):
             },
         )
         window.close()
+
+    def test_safe_mode_uses_run_only_defaults_without_rewriting_settings(self):
+        path = Path(self.temporary.name) / "settings.json"
+        settings = SettingsStore(path)
+        settings.set("island_enabled", False)
+        settings.set("island_edge", "bottom")
+        settings.set(
+            "island_monitor",
+            {"name": "gone", "serial": "gone", "model": "gone"},
+        )
+        settings.set("island_locked", False)
+        settings.set("island_shape", "rounded")
+        settings.set("look_material", "acrylic")
+        settings.save()
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+            safe_mode=True,
+        )
+        self.assertTrue(settings.get("island_enabled"))
+        self.assertEqual(settings.get("island_edge"), "top")
+        self.assertEqual(settings.get("island_monitor"), "primary")
+        self.assertTrue(settings.get("island_locked"))
+        self.assertEqual(settings.get("island_shape"), "auto")
+        self.assertIsNone(settings.get("look_material"))
+        disk = SettingsStore(path)
+        self.assertFalse(disk.get("island_enabled"))
+        self.assertEqual(disk.get("island_edge"), "bottom")
+        self.assertFalse(disk.get("island_locked"))
+        self.assertEqual(disk.get("island_shape"), "rounded")
+        self.assertEqual(disk.get("look_material"), "acrylic")
+        window.close()
+
+    def test_locked_island_ignores_drag_events(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+        )
+        self.assertNotIn(
+            window.phone_module.pair_button, window._drag_targets,
+        )
+        self.assertFalse(window.eventFilter(
+            window.view, QEvent(QEvent.Type.MouseButtonPress),
+        ))
+        self.assertIsNone(window._drag_origin)
+        window.close()
+
+    def test_unlocked_drag_snaps_and_persists_placement_atomically(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        settings.set("island_locked", False)
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+        )
+        start = QPoint(window.x() + 40, window.y() + 18)
+
+        def event(event_type, point, button=Qt.MouseButton.LeftButton, buttons=Qt.MouseButton.LeftButton):
+            return SimpleNamespace(
+                type=lambda: event_type,
+                globalPosition=lambda: SimpleNamespace(toPoint=lambda: point),
+                button=lambda: button,
+                buttons=lambda: buttons,
+            )
+
+        window.eventFilter(
+            window.view,
+            event(QEvent.Type.MouseButtonPress, start),
+        )
+        self.assertTrue(window.eventFilter(
+            window.view,
+            event(QEvent.Type.MouseMove, start + QPoint(80, 60)),
+        ))
+        self.assertTrue(window.eventFilter(
+            window.view,
+            event(
+                QEvent.Type.MouseButtonRelease,
+                start + QPoint(80, 60),
+                buttons=Qt.MouseButton.NoButton,
+            ),
+        ))
+        self.assertIsInstance(settings.get("island_monitor"), dict)
+        self.assertIn(
+            settings.get("island_edge"),
+            {"top", "right", "bottom", "left"},
+        )
+        self.assertGreaterEqual(settings.get("island_offset_dp"), 0)
+        self.assertLessEqual(settings.get("island_offset_dp"), 48)
+        self.assertEqual(
+            SettingsStore(settings.path).get("island_offset_along_dp"),
+            settings.get("island_offset_along_dp"),
+        )
+        window.close()
+
+    def test_offscreen_placement_recovers_for_run_without_saving(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        settings.set("island_edge", "top")
+        settings.set("island_align", "start")
+        settings.set("island_offset_along_dp", -800)
+        settings.set("island_modules", ["now"])
+        settings.save()
+        screen = Screen(
+            "DISPLAY1", "serial", "model",
+            Rect(0, 0, 1920, 1080), Rect(0, 0, 1920, 1040),
+            primary=True,
+        )
+        with (
+            patch(
+                "padstudio.ui.island.window.screen_descriptors",
+                return_value=[screen],
+            ),
+            patch(
+                "padstudio.ui.island.controller.screen_descriptors",
+                return_value=[screen],
+            ),
+        ):
+            window = IslandWindow(
+                theme_manager=self.manager,
+                settings=settings,
+                style_applier=lambda _window: False,
+            )
+            window.show()
+            self.app.processEvents()
+            self.assertEqual(window._runtime_placement.align, "center")
+            self.assertEqual(window._runtime_placement.edge, "top")
+            self.assertEqual(window.machine.peek_module, "now")
+            self.assertEqual(window.settings.get("island_offset_along_dp"), -800)
+            self.assertEqual(
+                window.view.glance_label.text(),
+                "Island moved back to the default spot",
+            )
+            self.assertEqual(window.machine.state, IslandState.PEEK)
+            window.close()
 
     def test_controller_animates_rectangle_and_radius_together(self):
         settings = SettingsStore(Path(self.temporary.name) / "settings.json")

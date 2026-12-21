@@ -9,6 +9,7 @@ from ..metrics import (
     ISLAND_COMPACT_WIDTH,
     ISLAND_EXPANDED_MARGINS,
     ISLAND_EXPANDED_WIDTH,
+    ISLAND_EXPANDED_WIDTHS,
     ISLAND_MINIMAL_SIZE,
     ISLAND_PAGE_HEIGHTS,
     ISLAND_PEEK_SIZE,
@@ -51,6 +52,7 @@ def island_size(
     module_count: int = 3,
     tab_columns: int = ISLAND_TAB_COLUMNS,
     page_height: int | None = None,
+    size_preset: str = "medium",
 ) -> IslandSize:
     if state is IslandState.HIDDEN:
         return IslandSize(0, 0)
@@ -75,8 +77,11 @@ def island_size(
             + tabs_height
             + ISLAND_EXPANDED_MARGINS[1]
         )
+        expanded_width = ISLAND_EXPANDED_WIDTHS.get(
+            size_preset, ISLAND_EXPANDED_WIDTH,
+        )
         return IslandSize(
-            _scaled(ISLAND_EXPANDED_WIDTH, scale),
+            _scaled(expanded_width, scale),
             _scaled(height, scale),
         )
     if state is IslandState.PEEK and peek_kind == "bar":

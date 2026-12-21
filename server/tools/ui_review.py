@@ -36,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--only", choices=[
             "studio", "island", "island_page", "looks", "kit", "swatches",
-            "styles", "modules",
+            "styles", "modules", "placement",
         ]
     )
     parser.add_argument("--widths", nargs="+", type=int)

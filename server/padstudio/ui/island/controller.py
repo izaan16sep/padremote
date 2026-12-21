@@ -14,17 +14,18 @@ from PySide6.QtWidgets import QApplication
 
 from ..metrics import (
     ISLAND_ANIMATION_MS,
-    ISLAND_OFFSET_DP,
-    ISLAND_HORIZONTAL_OFFSET_DP,
     ISLAND_EXPANDED_WIDTH,
+    ISLAND_EXPANDED_WIDTHS,
     ISLAND_PERCENT_SCALE,
     ISLAND_CONTENT_FADE_MS,
     ISLAND_TAB_COLUMNS,
     ISLAND_TAB_NARROW_WIDTH,
 )
 from .geometry import island_size
+from .placement import compute_rect
 from .state import IslandState, IslandStateMachine
 from .styles import style_for, style_radius
+from ...winapi.monitors import screen_descriptors
 
 
 class IslandController(QObject):
@@ -269,40 +270,24 @@ class IslandController(QObject):
             module_count=len(self.machine.modules),
             tab_columns=self._tab_columns(),
             page_height=self._page_height(self.machine.active_module),
+            size_preset=self.window.settings.get("island_size_preset"),
         )
-        screen = QApplication.primaryScreen()
-        if screen is None:
+        application = QApplication.instance()
+        screens = screen_descriptors(application) if application is not None else []
+        if not screens:
             current = self.window.geometry()
             return QRect(
                 current.topLeft(),
                 QSize(size.width, size.height),
             )
-        bounds = screen.availableGeometry()
-        offset_dp = self.window.settings.get("island_offset_dp")
-        if isinstance(offset_dp, bool) or not isinstance(offset_dp, int):
-            offset_dp = ISLAND_OFFSET_DP
-        if spec.joined_edge:
-            offset_dp = 0
-        offset = round(
-            max(0, offset_dp)
-            * self.window.settings.get("island_scale")
-            / ISLAND_PERCENT_SCALE
+        placement = self.window._placement()
+        rect = compute_rect(
+            placement,
+            screens,
+            size,
+            scale=self.window.settings.get("island_scale") / ISLAND_PERCENT_SCALE,
         )
-        horizontal_offset_dp = self.window.settings.get("island_horizontal_offset_dp")
-        if isinstance(horizontal_offset_dp, bool) or not isinstance(horizontal_offset_dp, int):
-            horizontal_offset_dp = ISLAND_HORIZONTAL_OFFSET_DP
-        horizontal = round(
-            max(-400, min(400, horizontal_offset_dp))
-            * self.window.settings.get("island_scale")
-            / ISLAND_PERCENT_SCALE
-        )
-        x = bounds.center().x() - size.width // 2 + horizontal
-        x = max(bounds.left(), min(x, bounds.right() - size.width + 1))
-        y = max(
-            bounds.top(),
-            min(bounds.top() + offset, bounds.bottom() - size.height + 1),
-        )
-        return QRect(x, y, size.width, size.height)
+        return QRect(rect.x, rect.y, rect.width, rect.height)
 
     def _page_height(self, module: str) -> int | None:
         widget = self.window.view.modules.get(module)
@@ -318,9 +303,12 @@ class IslandController(QObject):
         return value
 
     def _tab_columns(self) -> int:
+        preset = self.window.settings.get("island_size_preset")
+        base_width = ISLAND_EXPANDED_WIDTHS.get(
+            preset, ISLAND_EXPANDED_WIDTH,
+        )
         width = round(
-            ISLAND_EXPANDED_WIDTH
-            * self.window.settings.get("island_scale")
+            base_width * self.window.settings.get("island_scale")
             / ISLAND_PERCENT_SCALE
         )
         icons = self.window.settings.get("island_tab_icons") == "icons"
@@ -342,6 +330,7 @@ class IslandController(QObject):
             scale=self.window.settings.get("island_scale"),
             theme_island_radius=theme.shape.island,
             theme_large_radius=theme.shape.large,
+            theme_medium_radius=theme.shape.medium,
             shape_override=self.window.settings.get("island_shape") if isinstance(self.window.settings.get("island_shape"), str) else "auto",
         )
 
@@ -372,3 +361,4 @@ class IslandController(QObject):
         self.window.view.stack.setFixedSize(rect.size())
         self.window.setGeometry(rect)
         self.window.surface.set_corner_radius(radius)
+        self.window._sync_shape()

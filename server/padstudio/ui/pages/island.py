@@ -7,7 +7,7 @@ from PySide6.QtGui import (
     QColor, QDrag, QKeySequence, QLinearGradient, QPainter, QPixmap, QShortcut,
 )
 from PySide6.QtWidgets import (
-    QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
+    QApplication, QButtonGroup, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
     QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
@@ -15,7 +15,7 @@ from ...core.theme.model import Theme
 from ..island.modules import NowModule, PhoneModule, SystemModule
 from ..island.settings_watcher import SettingsWatcher
 from ..island.state import IslandState
-from ..island.styles import STYLES, style_for, style_radius
+from ..island.styles import STYLES, shape_for, style_for, style_radius
 from ..island.surface import IslandSurface
 from ..island.view import IslandView
 from ..services.models import (
@@ -30,13 +30,22 @@ from ..kit.settings_row import SettingsRow
 from ..kit.slider import Slider
 from ..kit.toast import Toast
 from ..kit.toggle import Toggle
+from ..kit.screen_map import ScreenMap
 from ..metrics import (
+    ISLAND_OFFSET_DP,
+    ISLAND_OFFSET_ALONG_MAX_DP,
+    ISLAND_OFFSET_ALONG_MIN_DP,
+    ISLAND_OFFSET_MAX_DP,
+    ISLAND_OFFSET_MIN_DP,
     ISLAND_PERCENT_SCALE,
     ISLAND_STAGE_GRADIENT_END,
     ISLAND_STAGE_GRADIENT_START,
     ISLAND_STAGE_MIN_HEIGHT,
     ISLAND_STAGE_PADDING,
 )
+from ..island.placement import Placement, Screen
+from ...core.settings import reset_island_position
+from ...winapi.monitors import ScreenWatcher, screen_descriptors
 from ..shell.pages import Page
 from ._island_preview import MiniIslandStage
 
@@ -348,10 +357,6 @@ class _IslandPreviewStage(QFrame):
         if isinstance(scale, bool) or not isinstance(scale, int):
             scale = 100
         preview_scale = max(ISLAND_PERCENT_SCALE, scale)
-        horizontal = self.settings.get("island_horizontal_offset_dp")
-        if isinstance(horizontal, bool) or not isinstance(horizontal, int):
-            horizontal = 0
-        horizontal = max(-400, min(400, horizontal))
         modules = self.settings.get("island_modules")
         enabled = tuple(
             module for module in modules
@@ -364,7 +369,8 @@ class _IslandPreviewStage(QFrame):
         self.last_synced_settings = {
             "island_scale": scale,
             "preview_scale": preview_scale,
-            "island_horizontal_offset_dp": horizontal,
+            "island_size_preset": self.settings.get("island_size_preset"),
+            "island_shape": self.settings.get("island_shape"),
             "island_idle_style": self.settings.get("island_idle_style"),
             "island_modules": enabled,
             "island_tab_icons": self.settings.get("island_tab_icons"),
@@ -373,6 +379,10 @@ class _IslandPreviewStage(QFrame):
             "active_module": self.active_module,
         }
         self.island_surface.set_style(spec.id)
+        shape_override = self.settings.get("island_shape")
+        if not isinstance(shape_override, str):
+            shape_override = "auto"
+        self.island_surface.set_shape(shape_override, "top")
         self.island_view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
         )
@@ -425,6 +435,7 @@ class _IslandPreviewStage(QFrame):
         size = island_size(
             state, scale=preview_scale, module=self.active_module,
             style_id=spec.id, peek_kind=peek_kind,
+            size_preset=self.settings.get("island_size_preset"),
         )
         width = size.width
         height = size.height
@@ -456,9 +467,6 @@ class _IslandPreviewStage(QFrame):
         )
         self.island_surface.move(self.island_surface.x(), top)
         self._position_island()
-        shape_override = self.settings.get("island_shape")
-        if not isinstance(shape_override, str):
-            shape_override = "auto"
         self.island_surface.set_corner_radius(style_radius(
             spec,
             state.value,
@@ -467,6 +475,7 @@ class _IslandPreviewStage(QFrame):
             scale=preview_scale,
             theme_island_radius=self.theme_manager.theme.shape.island,
             theme_large_radius=self.theme_manager.theme.shape.large,
+            theme_medium_radius=self.theme_manager.theme.shape.medium,
             shape_override=shape_override,
         ))
         self.island_surface.raise_()
@@ -475,22 +484,11 @@ class _IslandPreviewStage(QFrame):
     def _position_island(self) -> None:
         if not hasattr(self, "island_surface"):
             return
-        scale = self.settings.get("island_scale")
-        if isinstance(scale, bool) or not isinstance(scale, int):
-            scale = 100
-        preview_scale = max(ISLAND_PERCENT_SCALE, scale)
-        horizontal = self.settings.get("island_horizontal_offset_dp")
-        if isinstance(horizontal, bool) or not isinstance(horizontal, int):
-            horizontal = 0
         content_width = self.stage_content.width()
         width = self.island_surface.width()
-        offset = round(horizontal * preview_scale / 100)
         left = max(
             8,
-            min(
-                content_width - width - 8,
-                (content_width - width) // 2 + offset,
-            ),
+            min(content_width - width - 8, (content_width - width) // 2),
         )
         self.island_surface.move(left, self.island_surface.y())
 
@@ -934,35 +932,86 @@ class IslandPage(Page):
         content_layout.addWidget(self.modules_section)
         self._render_modules()
 
-        self.position_section = _SectionCard(
-            text("island_position_heading"), content,
+        self.position_section = _SectionCard(text("island_placement"), content)
+        application = QApplication.instance()
+        screens = (
+            screen_descriptors(application) if application is not None else []
         )
-        self.position_row = SettingsRow(
-            text("island_position"), text("island_position_description"), content,
+        self.screen_map = ScreenMap(theme_manager, self.position_section)
+        self.screen_map.set_screens(screens)
+        self.screen_watcher: ScreenWatcher | None = None
+        self.screen_map.placementSelected.connect(
+            self._placement_screen_selected,
         )
-        self.position_label = QLabel(text("island_position_top_center"))
-        self.position_label.setAccessibleName(text("island_position_top_center"))
-        self.position_row.layout().addWidget(self.position_label)
-        self.position_section.add_row(self.position_row)
-        self.horizontal_row, self.horizontal, self.horizontal_value = (
-            self._slider_row(
-                "island_horizontal_offset",
-                "island_horizontal_offset_description",
-                "island_horizontal_offset_dp",
-                -400,
-                400,
-                1,
-                " dp",
-            )
+        self.position_section.add_content(self.screen_map)
+        self.align_row, self.align = self._segmented_row(
+            "island_align",
+            "island_align_description",
+            ("island_align_start", "island_align_center", "island_align_end"),
+            ("start", "center", "end"),
+            self.settings.get("island_align"),
+            "island_align",
         )
-        self.position_section.add_row(self.horizontal_row)
+        self.position_section.add_row(self.align_row)
+        self.distance_row, self.distance, self.distance_value = self._slider_row(
+            "island_distance",
+            "island_distance_description",
+            "island_offset_dp",
+            ISLAND_OFFSET_MIN_DP,
+            ISLAND_OFFSET_MAX_DP,
+            1,
+            " dp",
+        )
+        self.position_section.add_row(self.distance_row)
+        self.shift_row, self.shift, self.shift_value = self._slider_row(
+            "island_shift",
+            "island_shift_description",
+            "island_offset_along_dp",
+            ISLAND_OFFSET_ALONG_MIN_DP,
+            ISLAND_OFFSET_ALONG_MAX_DP,
+            1,
+            " dp",
+        )
+        self.position_section.add_row(self.shift_row)
+        self.lock_row = self._toggle_row(
+            "island_lock", "island_lock_description", "island_locked",
+        )
+        self.position_section.add_row(self.lock_row)
+        self.shape_row, self.shape = self._segmented_row(
+            "island_shape",
+            "island_shape_description",
+            (
+                "island_shape_auto", "island_shape_pill",
+                "island_shape_rounded", "island_shape_notch",
+            ),
+            ("auto", "pill", "rounded", "notch"),
+            self.settings.get("island_shape"),
+            "island_shape",
+        )
+        self.position_section.add_row(self.shape_row)
+        self.expanded_size_row, self.expanded_size = self._segmented_row(
+            "island_expanded_size",
+            "island_expanded_size_description",
+            (
+                "island_size_small", "island_size_medium",
+                "island_size_large",
+            ),
+            ("small", "medium", "large"),
+            self.settings.get("island_size_preset"),
+            "island_size_preset",
+        )
+        self.position_section.add_row(self.expanded_size_row)
         self.reset_position = QPushButton(text("island_position_reset"))
         self.reset_position.setAccessibleName(text("island_position_reset"))
-        self.reset_position.clicked.connect(lambda: self.horizontal.setValue(0))
-        self.horizontal_row.control_group.layout().addWidget(
-            self.reset_position,
-        )
+        self.reset_position.clicked.connect(self._reset_position)
+        reset_row = QWidget(self.position_section)
+        reset_layout = QHBoxLayout(reset_row)
+        reset_layout.setContentsMargins(16, 0, 16, 8)
+        reset_layout.addStretch(1)
+        reset_layout.addWidget(self.reset_position)
+        self.position_section.add_content(reset_row)
         content_layout.addWidget(self.position_section)
+        self._sync_placement_controls()
         content_layout.addStretch(1)
 
         self.theme_manager.theme_changed.connect(self._sync_theme)
@@ -1003,6 +1052,14 @@ class IslandPage(Page):
             values.get("island_bar_volume"),
             values.get("island_bar_brightness"),
             values.get("island_hide_fullscreen"),
+            values.get("island_edge"),
+            values.get("island_align"),
+            values.get("island_offset_dp"),
+            values.get("island_offset_along_dp"),
+            values.get("island_monitor"),
+            values.get("island_locked"),
+            values.get("island_shape"),
+            values.get("island_size_preset"),
         )
         if signature == self._last_external_signature:
             return
@@ -1065,12 +1122,14 @@ class IslandPage(Page):
         finally:
             self._syncing = False
         self._sync_values()
+        self._sync_placement_controls()
         if self.settings.get("island_style") != previous_style:
             self.preview_stage.crossfade()
         self._schedule_visual_tab_order()
 
     def closeEvent(self, event) -> None:
         self._stop_settings_watcher()
+        self._stop_screen_watcher()
         super().closeEvent(event)
 
     def _stop_settings_watcher(self) -> None:
@@ -1084,11 +1143,125 @@ class IslandPage(Page):
 
     def on_show(self) -> None:
         self._start_settings_watcher()
+        self._start_screen_watcher()
         self.preview_stage.set_page_visible(True)
 
     def on_hide(self) -> None:
         self._stop_settings_watcher()
+        self._stop_screen_watcher()
         self.preview_stage.set_page_visible(False)
+
+    def _start_screen_watcher(self) -> None:
+        application = QApplication.instance()
+        if application is not None and self.screen_watcher is None:
+            self.screen_watcher = ScreenWatcher(
+                application, self._screens_changed,
+            )
+
+    def _stop_screen_watcher(self) -> None:
+        if self.screen_watcher is not None:
+            self.screen_watcher.stop()
+            self.screen_watcher = None
+
+    def _screens_changed(self) -> None:
+        application = QApplication.instance()
+        screens = (
+            screen_descriptors(application) if application is not None else []
+        )
+        self.screen_map.set_screens(screens)
+        self._sync_placement_controls()
+
+    def _placement_from_settings(self) -> Placement:
+        monitor = self.settings.get("island_monitor")
+        if not isinstance(monitor, (str, dict)):
+            monitor = "primary"
+        edge = self.settings.get("island_edge")
+        align = self.settings.get("island_align")
+        offset = self.settings.get("island_offset_dp")
+        along = self.settings.get("island_offset_along_dp")
+        shape = self.settings.get("island_shape")
+        size = self.settings.get("island_size_preset")
+        if not isinstance(offset, int) or isinstance(offset, bool):
+            offset = ISLAND_OFFSET_DP
+        if not isinstance(along, int) or isinstance(along, bool):
+            along = 0
+        if not isinstance(shape, str) or shape not in {
+            "auto", "pill", "rounded", "notch",
+        }:
+            shape = "auto"
+        if not isinstance(size, str) or size not in {
+            "small", "medium", "large",
+        }:
+            size = "medium"
+        effective_shape = shape_for(
+            style_for(self.settings.get("island_style")), shape,
+        )
+        return Placement(
+            monitor=monitor,
+            edge=edge if edge in {"top", "right", "bottom", "left"} else "top",
+            align=align if align in {"start", "center", "end"} else "center",
+            offset_dp=offset,
+            along_dp=along,
+            shape=(
+                effective_shape if effective_shape in {
+                    "auto", "pill", "rounded", "notch",
+                } else "auto"
+            ),
+            size_preset=size,
+        )
+
+    def _sync_placement_controls(self) -> None:
+        if not hasattr(self, "screen_map"):
+            return
+        placement = self._placement_from_settings()
+        self.screen_map.set_placement(placement)
+        for control, selected, choices in (
+            (self.align, placement.align, ("start", "center", "end")),
+            (self.shape, placement.shape, ("auto", "pill", "rounded", "notch")),
+            (
+                self.expanded_size, placement.size_preset,
+                ("small", "medium", "large"),
+            ),
+        ):
+            for value, button in zip(choices, control.buttons):
+                button.blockSignals(True)
+                button.setChecked(value == selected)
+                button.blockSignals(False)
+        for slider, value, label in (
+            (self.distance, placement.offset_dp, self.distance_value),
+            (self.shift, placement.along_dp, self.shift_value),
+        ):
+            slider.blockSignals(True)
+            slider.setValue(value)
+            slider.blockSignals(False)
+            label.setText(self._format_value(slider.value(), " dp"))
+            label.setAccessibleName(label.text())
+        self.lock_row.toggle.blockSignals(True)
+        self.lock_row.toggle.setChecked(
+            self.settings.get("island_locked") is True,
+        )
+        self.lock_row.toggle.blockSignals(False)
+
+    def _placement_screen_selected(self, monitor: object, edge: str) -> None:
+        if not isinstance(monitor, dict) or edge not in {
+            "top", "right", "bottom", "left",
+        }:
+            return
+        self._save_placement({
+            "island_monitor": monitor,
+            "island_edge": edge,
+        })
+
+    def _save_placement(self, values: dict) -> None:
+        saved = self.settings.update_atomically(values)
+        self.settings.data = saved
+        self._sync_placement_controls()
+        self.preview_stage.sync_settings()
+
+    def _reset_position(self) -> None:
+        self.settings.data = reset_island_position(self.settings)
+        self._sync_placement_controls()
+        self.preview_stage.sync_settings()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -1425,6 +1598,15 @@ class IslandPage(Page):
         self._render_modules()
 
     def _save(self, key: str, value) -> None:
-        self.settings.set(key, value)
-        self.settings.save()
+        placement_keys = {
+            "island_edge", "island_align", "island_offset_dp",
+            "island_offset_along_dp", "island_monitor", "island_locked",
+            "island_shape", "island_size_preset",
+        }
+        if key in placement_keys:
+            self.settings.data = self.settings.update_atomically({key: value})
+            self._sync_placement_controls()
+        else:
+            self.settings.set(key, value)
+            self.settings.save()
         self.preview_stage.sync_settings()

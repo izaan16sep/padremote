@@ -112,6 +112,20 @@ class IslandGeometryTests(unittest.TestCase):
             IslandSize(440, 208),
         )
         self.assertEqual(
+            island_size(
+                IslandState.EXPANDED, module="phone",
+                size_preset="small",
+            ),
+            IslandSize(400, 208),
+        )
+        self.assertEqual(
+            island_size(
+                IslandState.EXPANDED, module="phone",
+                size_preset="large",
+            ),
+            IslandSize(480, 208),
+        )
+        self.assertEqual(
             island_size(IslandState.EXPANDED, module="now", scale=150),
             IslandSize(660, 288),
         )

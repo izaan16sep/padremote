@@ -2,10 +2,18 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from copy import deepcopy
 from pathlib import Path
 
 from ..ui.island.state import DEFAULT_MODULES, MODULES
+from ..ui.metrics import (
+    ISLAND_OFFSET_ALONG_MAX_DP,
+    ISLAND_OFFSET_ALONG_MIN_DP,
+    ISLAND_OFFSET_DP,
+    ISLAND_OFFSET_MAX_DP,
+    ISLAND_OFFSET_MIN_DP,
+)
 
 log = logging.getLogger(__name__)
 
@@ -13,8 +21,14 @@ log = logging.getLogger(__name__)
 DEFAULTS = {
     "island_enabled": True,
     "island_position": "top_center",
-    "island_offset_dp": 8,
+    "island_offset_dp": ISLAND_OFFSET_DP,
     "island_horizontal_offset_dp": 0,
+    "island_edge": "top",
+    "island_align": "center",
+    "island_offset_along_dp": 0,
+    "island_monitor": "primary",
+    "island_locked": True,
+    "island_size_preset": "medium",
     "island_open_on": "click",
     "island_close_delay_ms": 600,
     "island_peek_s": 3,
@@ -57,11 +71,64 @@ DEFAULTS = {
     "island_modules": list(DEFAULT_MODULES),
 }
 
+ISLAND_PLACEMENT_DEFAULTS = {
+    "island_edge": "top",
+    "island_align": "center",
+    "island_offset_dp": ISLAND_OFFSET_DP,
+    "island_offset_along_dp": 0,
+    "island_monitor": "primary",
+}
+
 
 def migrate_settings(values: dict) -> dict:
     migrated = deepcopy(DEFAULTS)
     migrated.update(deepcopy(values))
     migrated["settings_version"] = 3
+    legacy_positions = {
+        "top_center": ("top", "center"),
+        "top_left": ("top", "start"),
+        "top_right": ("top", "end"),
+        "bottom_center": ("bottom", "center"),
+    }
+    legacy_edge, legacy_align = legacy_positions.get(
+        values.get("island_position"), ("top", "center"),
+    )
+    if "island_edge" not in values:
+        migrated["island_edge"] = legacy_edge
+    if "island_align" not in values:
+        migrated["island_align"] = legacy_align
+    if "island_offset_along_dp" not in values:
+        old_offset = values.get("island_horizontal_offset_dp", 0)
+        migrated["island_offset_along_dp"] = (
+            old_offset if isinstance(old_offset, int) and not isinstance(old_offset, bool)
+            else 0
+        )
+    if migrated.get("island_edge") not in {"top", "right", "bottom", "left"}:
+        migrated["island_edge"] = "top"
+    if migrated.get("island_align") not in {"start", "center", "end"}:
+        migrated["island_align"] = "center"
+    if migrated.get("island_monitor") != "primary":
+        monitor = migrated.get("island_monitor")
+        if (
+            not isinstance(monitor, dict)
+            or any(not isinstance(monitor.get(key), str) for key in ("name", "serial", "model"))
+        ):
+            migrated["island_monitor"] = "primary"
+        else:
+            migrated["island_monitor"] = {
+                key: monitor[key] for key in ("name", "serial", "model")
+            }
+    if not isinstance(migrated.get("island_locked"), bool):
+        migrated["island_locked"] = True
+    if migrated.get("island_size_preset") not in {"small", "medium", "large"}:
+        migrated["island_size_preset"] = "medium"
+    edge_offset = migrated.get("island_offset_dp")
+    if isinstance(edge_offset, bool) or not isinstance(edge_offset, int):
+        migrated["island_offset_dp"] = ISLAND_OFFSET_DP
+    else:
+        migrated["island_offset_dp"] = max(
+            ISLAND_OFFSET_MIN_DP, min(ISLAND_OFFSET_MAX_DP, edge_offset),
+        )
     if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
         migrated["ui_reduce_motion"] = "system"
     if not isinstance(migrated.get("island_modules"), list):
@@ -110,6 +177,14 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_horizontal_offset_dp"] = max(
             -400, min(400, horizontal),
         )
+    along = migrated.get("island_offset_along_dp")
+    if isinstance(along, bool) or not isinstance(along, int):
+        migrated["island_offset_along_dp"] = 0
+    else:
+        migrated["island_offset_along_dp"] = max(
+            ISLAND_OFFSET_ALONG_MIN_DP,
+            min(ISLAND_OFFSET_ALONG_MAX_DP, along),
+        )
     return migrated
 
 
@@ -117,6 +192,7 @@ class SettingsStore:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.data = deepcopy(DEFAULTS)
+        self.run_overrides: dict = {}
         self.load()
 
     def load(self) -> dict:
@@ -138,14 +214,36 @@ class SettingsStore:
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
+        temporary = self.path.with_name(
+            f".{self.path.name}.{os.getpid()}.{id(self)}.tmp"
+        )
         temporary.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
         temporary.replace(self.path)
 
+    def update_atomically(self, values: dict) -> dict:
+        """Merge selected keys from the latest file before atomically saving."""
+        if any(key not in DEFAULTS for key in values):
+            unknown = next(key for key in values if key not in DEFAULTS)
+            raise KeyError(unknown)
+        self.load()
+        self.data.update(deepcopy(values))
+        self.data = migrate_settings(self.data)
+        self.save()
+        return deepcopy(self.data)
+
     def get(self, key: str):
+        if key in self.run_overrides:
+            return deepcopy(self.run_overrides[key])
         return self.data.get(key, deepcopy(DEFAULTS.get(key)))
+
+    def set_run_overrides(self, values: dict) -> None:
+        self.run_overrides = deepcopy(values)
 
     def set(self, key: str, value) -> None:
         if key not in DEFAULTS:
             raise KeyError(key)
         self.data[key] = value
+
+
+def reset_island_position(settings: SettingsStore) -> dict:
+    return settings.update_atomically(ISLAND_PLACEMENT_DEFAULTS)

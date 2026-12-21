@@ -5,6 +5,8 @@ import sys
 from dataclasses import dataclass
 from ctypes import wintypes
 
+from ..ui.island.placement import Rect, Screen
+
 
 @dataclass(frozen=True)
 class Monitor:
@@ -24,6 +26,85 @@ def select_monitor(monitors: list[Monitor], number: int) -> Monitor | None:
         return None
     index = number - 1
     return monitors[index] if index < len(monitors) else None
+
+
+def screen_descriptors(application) -> list[Screen]:
+    """Read Qt screen metadata through this adapter so it can be faked."""
+    screens = application.screens()
+    primary = application.primaryScreen()
+    result = []
+    for screen in screens:
+        geometry = screen.geometry()
+        work_area = screen.availableGeometry()
+        result.append(Screen(
+            name=screen.name(),
+            serial=screen.serialNumber(),
+            model=screen.model(),
+            geometry=Rect(
+                geometry.x(), geometry.y(),
+                geometry.width(), geometry.height(),
+            ),
+            work_area=Rect(
+                work_area.x(), work_area.y(),
+                work_area.width(), work_area.height(),
+            ),
+            scale=float(screen.devicePixelRatio()),
+            primary=screen is primary,
+        ))
+    return result
+
+
+class ScreenWatcher:
+    def __init__(self, application, callback) -> None:
+        self.application = application
+        self.callback = callback
+        self._connections = []
+        self._screen_connections = {}
+        self._connect(application.screenAdded, self._screen_added)
+        self._connect(application.screenRemoved, self._screen_removed)
+        self._connect(application.primaryScreenChanged, self._changed)
+        for screen in application.screens():
+            self._bind_screen(screen)
+
+    def stop(self) -> None:
+        for signal, slot in self._connections:
+            signal.disconnect(slot)
+        self._connections.clear()
+        for screen in tuple(self._screen_connections):
+            self._unbind_screen(screen)
+
+    def _connect(self, signal, slot) -> None:
+        signal.connect(slot)
+        self._connections.append((signal, slot))
+
+    def _bind_screen(self, screen) -> None:
+        if screen in self._screen_connections:
+            return
+        connections = []
+        for name in ("geometryChanged", "availableGeometryChanged"):
+            signal = getattr(screen, name, None)
+            if signal is not None:
+                signal.connect(self._changed)
+                connections.append((signal, self._changed))
+        self._screen_connections[screen] = connections
+
+    def _unbind_screen(self, screen) -> None:
+        for signal, slot in self._screen_connections.pop(screen, ()):
+            try:
+                signal.disconnect(slot)
+            except (RuntimeError, TypeError):
+                pass
+
+    def _screen_added(self, screen) -> None:
+        self._bind_screen(screen)
+        self._changed()
+
+    def _screen_removed(self, screen) -> None:
+        self._unbind_screen(screen)
+        self._changed()
+
+    def _changed(self, *_args) -> None:
+        self.callback()
 
 
 class _RECT(ctypes.Structure):

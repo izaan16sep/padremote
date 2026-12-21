@@ -4,7 +4,7 @@
 
 M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. M33.1 remains on `izaanyaqoob57-hub-redesign-m33-1` (PR #12 unmerged to main); M33.2 was merged into that stack through PR #13 (merge commit `4d7ea8a`). M33.3 is the base for the combined M33.4-M33.6 branch `r25786808-ctrl-redesign-m33-4`; its single review PR targets `izaanyaqoob57-hub-redesign-m33-3`. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-62.**
+**Next free change number: C-63.**
 
 ### R36 line-count plan
 
@@ -31,6 +31,13 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33.4 | Locally complete; CI and owner checks pending | Island page and preview redesign, C34 readable-font harness, responsive style tiles, snapshot CLI and C35 comparison artifacts are implemented. The current full suite passes 450 tests and the full UI harness passes 614 checks; real-PC and manual acceptance remain pending. |
 | M33.5 | Locally complete; CI and owner checks pending | Home, Controls, Apps and Settings modules are implemented off by default. The dedicated module matrix passes all 112 Peek/Expanded checks; brightness remains read-only and Apps review never reads the host Start Menu. |
 | M33.6 | Locally complete; CI and owner checks pending | Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core helpers and WinAPI wrappers, and do not include Scenes or island priority mode. The full module matrix passes; real-PC and manual acceptance remain pending. |
+| M34 | Locally complete; CI and owner checks pending | Island placement and shape are implemented on a branch stacked on `r25786808-ctrl-redesign-m33-4`. The full server suite passes (465 tests, 188 subtests); the full UI harness passes all 615 checks, including C15's 1,440 geometry cases. M33 PR #15 has merged into its parent branch `izaanyaqoob57-hub-redesign-m33-3`; the M34 branch remains stacked on its M33 head and is not accepted. The owner-provided R49 baseline jitter p99 is unmeasured; real-PC verification and owner acceptance remain pending. |
+
+### M34: Island placement and shape
+
+M34 preserves all four legacy `island_position` mappings and the original key, migrates placement settings to version 3, and adds pure K7 rectangle calculation. The Island can dock to any work-area edge, align along it, choose a monitor, use pill/rounded/notch shapes, drag and snap while unlocked, and recover to a temporary primary-screen default when less than 95% visible. Recovery does not rewrite saved placement. The Island page now uses ScreenMap and the required placement controls; reset is available in Studio and the tray. Safe mode applies runtime-only defaults.
+
+Review evidence is stored in `docs/redesign/review/M34/`. C15 covers 1,440 geometry cases across 1.0x, 1.25x and 1.5x review scales, including single and mixed-DPI dual-screen layouts; the full UI harness passes all 615 checks with no failures. The real-PC baseline jitter p99 requested by R49 has not been measured; no value is recorded. M33 PR #15 has merged into `izaanyaqoob57-hub-redesign-m33-3`; M34 remains stacked on `r25786808-ctrl-redesign-m33-4` and is not accepted pending real-PC and owner checks.
 
 ### M33.4: Island page and preview
 

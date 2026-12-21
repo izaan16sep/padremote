@@ -123,6 +123,12 @@ def style_density_margin(spec: IslandStyleSpec, normal: int) -> int:
     return normal
 
 
+def shape_for(spec: IslandStyleSpec, shape_override: object = "auto") -> str:
+    if shape_override in {"pill", "rounded", "notch"}:
+        return str(shape_override)
+    return spec.shape
+
+
 def style_radius(
     spec: IslandStyleSpec,
     state_value: str,
@@ -132,6 +138,7 @@ def style_radius(
     scale: int = 100,
     theme_island_radius: float = 18.0,
     theme_large_radius: float = 15.0,
+    theme_medium_radius: float = 10.0,
     shape_override: str = "auto",
 ) -> float:
     """The corner radius shared by the Island, its preview and the harness."""
@@ -149,11 +156,16 @@ def style_radius(
         factor = max(75, min(150, int(scale))) / 100.0
     except (TypeError, ValueError):
         factor = 1.0
-    shape = override if override != "auto" else spec.shape
+    shape = shape_for(spec, override)
     if shape == "bare":
         return 0.0
     if shape == "pill":
         return min(width, height) / 2.0
+    if override == "rounded":
+        return min(
+            float(theme_medium_radius) * factor,
+            min(width, height) / 2.0,
+        )
     if shape == "notch":
         base = 22.0 if spec.shape != "notch" else max(22.0, spec.radius_scale)
     elif shape == "auto":
