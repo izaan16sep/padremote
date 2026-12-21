@@ -159,7 +159,7 @@ def build_qss(theme, scale: float = 1.0) -> str:
         f'  border: 1px solid {colors["accent"]};',
         "}",
         "QPushButton[role=\"icon-chip\"]:focus {",
-        f'  border: {ISLAND_ICON_CHIP_FOCUS_BORDER + 1}px solid {colors["accent"]};',
+        f'  border: {ISLAND_ICON_CHIP_FOCUS_BORDER}px solid {colors["accent"]};',
         "}",
         "QPushButton[role=\"icon-chip\"]:focus:checked {",
         f'  border: {ISLAND_ICON_CHIP_FOCUS_BORDER}px solid {colors["on_accent"]};',
