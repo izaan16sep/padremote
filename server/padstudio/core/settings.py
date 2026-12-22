@@ -37,6 +37,8 @@ DEFAULTS = {
     "island_autohide_s": 5,
     "island_hide_apps": [],
     "island_hide_from_capture": False,
+    "island_blur": "off",
+    "island_smart_glass": True,
     "island_privacy_dots": True,
     "island_conflict_ignored": [],
     "game_mode": False,
@@ -192,10 +194,12 @@ def migrate_settings(values: dict) -> dict:
         migrated[key] = clean
     for key in (
         "island_hide_from_capture", "island_privacy_dots",
-        "game_mode", "game_mode_strip",
+        "island_smart_glass", "game_mode", "game_mode_strip",
     ):
         if not isinstance(migrated.get(key), bool):
             migrated[key] = DEFAULTS[key]
+    if migrated.get("island_blur") not in {"off", "auto"}:
+        migrated["island_blur"] = "off"
     from ..ui.island.styles import STYLE_IDS
     if migrated.get("island_style") not in STYLE_IDS:
         migrated["island_style"] = "float"

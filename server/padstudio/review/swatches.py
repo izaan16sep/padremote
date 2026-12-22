@@ -80,7 +80,33 @@ def make_backdrops(width: int, height: int) -> list[tuple[str, Image.Image]]:
                 30 + round(130 * ratio),
                 10 + round(30 * ratio),
             )
+    soft = Image.new("RGB", (width, height))
+    soft_pixels = soft.load()
+    for y in range(height):
+        for x in range(width):
+            ratio = (x + y) / max(1, width + height - 2)
+            soft_pixels[x, y] = (
+                40 + round(80 * ratio),
+                65 + round(100 * ratio),
+                105 + round(110 * ratio),
+            )
+    textured_small = Image.new("RGB", (
+        max(1, width // 8), max(1, height // 8),
+    ))
+    textured_randomizer = random.Random(773)
+    textured_small.putdata([
+        (
+            textured_randomizer.randrange(256),
+            textured_randomizer.randrange(256),
+            textured_randomizer.randrange(256),
+        )
+        for _ in range(textured_small.width * textured_small.height)
+    ])
+    textured = textured_small.resize(
+        (width, height), Image.Resampling.BILINEAR,
+    )
     return [
         ("white", white), ("black", black), ("checkerboard", checker),
-        ("busy", busy), ("amber", amber),
+        ("busy", busy), ("amber", amber), ("soft", soft),
+        ("textured", textured),
     ]

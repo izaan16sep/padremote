@@ -104,6 +104,8 @@ class Hub(QObject):
         if not isinstance(response, dict):
             return
         response_kind = response.get("t")
+        if response_kind == "backdrop":
+            return
         if response_kind in ("brightness", "volume", "privacy"):
             kind = response_kind
         else:

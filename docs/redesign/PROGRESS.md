@@ -4,7 +4,7 @@
 
 M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. PR #13 merged M33.2 into the M33.1 stack; M33.4-M33.6 were merged to main through PR #14 after PR #15 merged into `izaanyaqoob57-hub-redesign-m33-3`. The M34 branch was created from `r25786808-ctrl-redesign-m33-4` before that merge. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-63.**
+**Next free change number: C-64.**
 
 ### R36 line-count plan
 
@@ -33,6 +33,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33.6 | Merged to main through PR #14 | Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core helpers and WinAPI wrappers, and do not include Scenes or island priority mode. The full module matrix passes; real-PC and manual acceptance remain pending. |
 | M34 | Locally complete; CI and owner checks pending | Island placement and shape are implemented on a branch based on `r25786808-ctrl-redesign-m33-4`; the M33 stack has since merged to main through PR #14. The full server suite passes (465 tests, 188 subtests); the full UI harness passes all 615 checks, including C15's 1,440 geometry cases. M34 is not accepted. The owner-provided R49 baseline jitter p99 is unmeasured; real-PC verification and owner acceptance remain pending. |
 | M35 | Locally complete; CI and owner checks pending | Awareness, hiding, coexistence, privacy indicators and optional game mode are implemented on a branch stacked on M34. The full server suite passes (475 tests); the full UI review passes all 618 checks, including C19, C21 and C22. Local validation used Python 3.13 because Python 3.11 is unavailable. Real-PC behavior and owner acceptance remain unverified; M35 is not accepted. |
+| M36 | Locally complete; CI and owner checks pending | Software backdrop blur, Acrylic and smart glass are implemented on a branch stacked on M35. The full server suite passes (482 tests); the full UI review passes all 955 check entries (6,890 sub-checks, 0 failures), including the 336-case backdrop matrix and C16/C17. Local validation used Python 3.13. `island_blur` remains off by default. Capture-exclusion feedback and all real-PC evidence remain unverified; M36 is not accepted. |
 
 ### M34: Island placement and shape
 
@@ -52,6 +53,16 @@ The full server suite passes (475 tests), and the full UI review passes all 618 
 4. Open camera and microphone apps; confirm the dots appear and disappear, using `python tools/privacy_probe.py` if needed.
 5. Confirm live wallpaper pauses/resumes for a Direct3D fullscreen game and inspect the optional slim strip.
 6. Measure and record the R49 jitter baseline.
+
+### M36: Backdrop blur, Acrylic and smart glass
+
+M36 adds `blur` and `noise` theme fields, enables the Acrylic material, and renders a Pillow-based software blur/tint on the Island surface. The K9 provider captures only after capture exclusion is applied; capture is limited to Windows build 19041 or newer and is refreshed on a two-second cadence or after the Island settles. No capture is requested when blur is off, the Island is hidden, the pad is active, or a full-screen application is detected. `island_blur` remains off by default. Blur-off and unsupported-capture paths fall back to Glass; when Windows transparency effects are disabled, the surface falls back to Solid. Smart glass raises tint opacity in 0.04 steps toward 4.5:1 text contrast without going below the look's opacity.
+
+The M36 visual review renders seven deterministic backdrops across eight looks, both Glass and Acrylic, and 1.0x, 1.25x and 1.5x scales. Glass is rendered as Part 1's translucent surface (`island_blur` off: tint without blur) and Acrylic as the blurred, tinted backdrop the provider feeds when blur is on, so the two sheets differ. C16 covers build/backend fallback selection; C1/C2/C3 and C17 cover opaque interior pixels, rounded corners and text contrast. The M36-specific harness matrix passes all 336 image checks and its backend checks. The full server suite passes (482 tests); the full UI review passes all 955 check entries (6,890 sub-checks, 0 failures, selftest passed) on Python 3.13. Two earlier full-harness runs hit the C12 build/paint 250 ms timing check under concurrent load on this machine; the final clean run passed with 0 failures.
+
+R50 remains a capture-exclusion feedback risk: `WDA_EXCLUDEFROMCAPTURE` may behave differently across capture paths or Windows configurations. Build fakes and deterministic image fixtures do not establish that real screen recordings or screenshots exclude the Island. Real-PC evidence remains unverified, including capture exclusion, screen capture behavior, blur refresh timing, pad/full-screen gating, Windows transparency preference behavior and visual contrast. The owner must verify these on Windows before acceptance; M36 is not accepted.
+
+The implementation rationale and fallback decision are in `docs/redesign/spikes/backdrop.md`; the M36 Windows API rows (software backdrop capture, transparency preference) are in `docs/redesign/WINDOWS-SUPPORT.md`. Review captures and reports are in `docs/redesign/review/M36/`.
 
 ### M33.4: Island page and preview
 

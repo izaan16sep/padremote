@@ -204,6 +204,8 @@ class LookLibrary:
             colors=colors,
             material=str(merged.get("material", "solid")),
             glass_opacity=float(merged.get("glass_opacity", 0.78)),
+            blur=merged.get("blur", 24),
+            noise=merged.get("noise", 0.03),
             roundness=roundness,
             shape=roundness_to_shape(roundness),
             type=ThemeType(
@@ -231,6 +233,8 @@ class LookLibrary:
             "colors": dict(theme.colors),
             "material": theme.material,
             "glass_opacity": theme.glass_opacity,
+            "blur": theme.blur,
+            "noise": theme.noise,
             "roundness": theme.roundness,
             "type": {
                 "text_family": theme.type.text_family,
@@ -268,6 +272,8 @@ class LookLibrary:
             },
             "material": "solid",
             "glass_opacity": 0.78,
+            "blur": 24,
+            "noise": 0.03,
             "roundness": 0.7,
             "type": {"text_family": "ui", "scale": 1.0},
             "motion": {"scale": 1.0},

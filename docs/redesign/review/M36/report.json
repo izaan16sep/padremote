@@ -1,0 +1,4079 @@
+{
+  "checks": {
+    "C16_backend_choice": {
+      "passed": true,
+      "checks": {
+        "C16_build_and_backend_fallbacks": true,
+        "C16_blur_off_keeps_glass": true
+      },
+      "builds": [
+        {
+          "build": 17763,
+          "passed": true
+        },
+        {
+          "build": 19041,
+          "passed": true
+        },
+        {
+          "build": 19045,
+          "passed": true
+        },
+        {
+          "build": 22621,
+          "passed": true
+        }
+      ]
+    },
+    "glass-1-amber-glass-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1-amber-glass-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "glass-1-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1-amber-glass-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.941
+    },
+    "glass-1-amber-glass-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.951
+    },
+    "glass-1-amber-glass-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.56
+    },
+    "glass-1-amber-glass-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.469
+    },
+    "glass-1-aurora-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1-aurora-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "glass-1-aurora-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1-aurora-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.102
+    },
+    "glass-1-aurora-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.296
+    },
+    "glass-1-aurora-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.758
+    },
+    "glass-1-aurora-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.46
+    },
+    "glass-1-contrast-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1-contrast-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "glass-1-contrast-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1-contrast-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.269
+    },
+    "glass-1-contrast-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.419
+    },
+    "glass-1-contrast-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.156
+    },
+    "glass-1-contrast-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.19
+    },
+    "glass-1-frost-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1-frost-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "glass-1-frost-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1-frost-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.059
+    },
+    "glass-1-frost-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.282
+    },
+    "glass-1-frost-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.617
+    },
+    "glass-1-frost-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.714
+    },
+    "glass-1-midnight-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1-midnight-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "glass-1-midnight-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1-midnight-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.249
+    },
+    "glass-1-midnight-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.399
+    },
+    "glass-1-midnight-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.927
+    },
+    "glass-1-midnight-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.75
+    },
+    "glass-1-mocha-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1-mocha-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "glass-1-mocha-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1-mocha-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.498
+    },
+    "glass-1-mocha-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.606
+    },
+    "glass-1-mocha-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.02
+    },
+    "glass-1-mocha-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.273
+    },
+    "glass-1-paper-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1-paper-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "glass-1-paper-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1-paper-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.503
+    },
+    "glass-1-paper-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.609
+    },
+    "glass-1-paper-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.181
+    },
+    "glass-1-paper-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.151
+    },
+    "glass-1-terminal-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1-terminal-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "glass-1-terminal-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1-terminal-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.815
+    },
+    "glass-1-terminal-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.026
+    },
+    "glass-1-terminal-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.529
+    },
+    "glass-1-terminal-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.219
+    },
+    "acrylic-1-amber-glass-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "acrylic-1-amber-glass-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "acrylic-1-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.851
+    },
+    "acrylic-1-amber-glass-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.259
+    },
+    "acrylic-1-amber-glass-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.626
+    },
+    "acrylic-1-amber-glass-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.0
+    },
+    "acrylic-1-amber-glass-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.275
+    },
+    "acrylic-1-aurora-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "acrylic-1-aurora-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "acrylic-1-aurora-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.127
+    },
+    "acrylic-1-aurora-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.707
+    },
+    "acrylic-1-aurora-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.086
+    },
+    "acrylic-1-aurora-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.224
+    },
+    "acrylic-1-aurora-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.543
+    },
+    "acrylic-1-contrast-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "acrylic-1-contrast-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "acrylic-1-contrast-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.548
+    },
+    "acrylic-1-contrast-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.242
+    },
+    "acrylic-1-contrast-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.396
+    },
+    "acrylic-1-contrast-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.755
+    },
+    "acrylic-1-contrast-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.09
+    },
+    "acrylic-1-frost-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "acrylic-1-frost-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "acrylic-1-frost-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.923
+    },
+    "acrylic-1-frost-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.42
+    },
+    "acrylic-1-frost-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.962
+    },
+    "acrylic-1-frost-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.03
+    },
+    "acrylic-1-frost-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.303
+    },
+    "acrylic-1-midnight-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "acrylic-1-midnight-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "acrylic-1-midnight-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.239
+    },
+    "acrylic-1-midnight-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.673
+    },
+    "acrylic-1-midnight-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.086
+    },
+    "acrylic-1-midnight-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.393
+    },
+    "acrylic-1-midnight-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.656
+    },
+    "acrylic-1-mocha-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "acrylic-1-mocha-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "acrylic-1-mocha-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.278
+    },
+    "acrylic-1-mocha-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.731
+    },
+    "acrylic-1-mocha-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.165
+    },
+    "acrylic-1-mocha-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.38
+    },
+    "acrylic-1-mocha-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.624
+    },
+    "acrylic-1-paper-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "acrylic-1-paper-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "acrylic-1-paper-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.464
+    },
+    "acrylic-1-paper-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.861
+    },
+    "acrylic-1-paper-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.225
+    },
+    "acrylic-1-paper-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.635
+    },
+    "acrylic-1-paper-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.866
+    },
+    "acrylic-1-terminal-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "acrylic-1-terminal-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "acrylic-1-terminal-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.857
+    },
+    "acrylic-1-terminal-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.295
+    },
+    "acrylic-1-terminal-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.698
+    },
+    "acrylic-1-terminal-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.008
+    },
+    "acrylic-1-terminal-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.285
+    },
+    "glass-1.25-amber-glass-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1.25-amber-glass-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "glass-1.25-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1.25-amber-glass-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.828
+    },
+    "glass-1.25-amber-glass-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.951
+    },
+    "glass-1.25-amber-glass-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.56
+    },
+    "glass-1.25-amber-glass-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.496
+    },
+    "glass-1.25-aurora-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1.25-aurora-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "glass-1.25-aurora-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1.25-aurora-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.011
+    },
+    "glass-1.25-aurora-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.252
+    },
+    "glass-1.25-aurora-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.715
+    },
+    "glass-1.25-aurora-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.464
+    },
+    "glass-1.25-contrast-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1.25-contrast-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "glass-1.25-contrast-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1.25-contrast-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.133
+    },
+    "glass-1.25-contrast-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.362
+    },
+    "glass-1.25-contrast-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.156
+    },
+    "glass-1.25-contrast-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.239
+    },
+    "glass-1.25-frost-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1.25-frost-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "glass-1.25-frost-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1.25-frost-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.959
+    },
+    "glass-1.25-frost-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.249
+    },
+    "glass-1.25-frost-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.604
+    },
+    "glass-1.25-frost-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.732
+    },
+    "glass-1.25-midnight-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1.25-midnight-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "glass-1.25-midnight-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1.25-midnight-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.102
+    },
+    "glass-1.25-midnight-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.303
+    },
+    "glass-1.25-midnight-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.793
+    },
+    "glass-1.25-midnight-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.782
+    },
+    "glass-1.25-mocha-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1.25-mocha-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "glass-1.25-mocha-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1.25-mocha-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.424
+    },
+    "glass-1.25-mocha-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.606
+    },
+    "glass-1.25-mocha-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.912
+    },
+    "glass-1.25-mocha-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.281
+    },
+    "glass-1.25-paper-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1.25-paper-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "glass-1.25-paper-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1.25-paper-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.35
+    },
+    "glass-1.25-paper-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.481
+    },
+    "glass-1.25-paper-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.077
+    },
+    "glass-1.25-paper-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.172
+    },
+    "glass-1.25-terminal-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1.25-terminal-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "glass-1.25-terminal-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1.25-terminal-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.708
+    },
+    "glass-1.25-terminal-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.883
+    },
+    "glass-1.25-terminal-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.4
+    },
+    "glass-1.25-terminal-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.251
+    },
+    "acrylic-1.25-amber-glass-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "acrylic-1.25-amber-glass-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "acrylic-1.25-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.384
+    },
+    "acrylic-1.25-amber-glass-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.442
+    },
+    "acrylic-1.25-amber-glass-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.473
+    },
+    "acrylic-1.25-amber-glass-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.0
+    },
+    "acrylic-1.25-amber-glass-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.01
+    },
+    "acrylic-1.25-aurora-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "acrylic-1.25-aurora-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "acrylic-1.25-aurora-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.651
+    },
+    "acrylic-1.25-aurora-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.792
+    },
+    "acrylic-1.25-aurora-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.937
+    },
+    "acrylic-1.25-aurora-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.206
+    },
+    "acrylic-1.25-aurora-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.289
+    },
+    "acrylic-1.25-contrast-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "acrylic-1.25-contrast-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "acrylic-1.25-contrast-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.965
+    },
+    "acrylic-1.25-contrast-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.369
+    },
+    "acrylic-1.25-contrast-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.212
+    },
+    "acrylic-1.25-contrast-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.704
+    },
+    "acrylic-1.25-contrast-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.788
+    },
+    "acrylic-1.25-frost-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "acrylic-1.25-frost-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "acrylic-1.25-frost-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.512
+    },
+    "acrylic-1.25-frost-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.514
+    },
+    "acrylic-1.25-frost-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.831
+    },
+    "acrylic-1.25-frost-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.007
+    },
+    "acrylic-1.25-frost-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.082
+    },
+    "acrylic-1.25-midnight-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "acrylic-1.25-midnight-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "acrylic-1.25-midnight-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.788
+    },
+    "acrylic-1.25-midnight-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.857
+    },
+    "acrylic-1.25-midnight-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.903
+    },
+    "acrylic-1.25-midnight-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.241
+    },
+    "acrylic-1.25-midnight-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.422
+    },
+    "acrylic-1.25-mocha-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "acrylic-1.25-mocha-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "acrylic-1.25-mocha-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.911
+    },
+    "acrylic-1.25-mocha-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.801
+    },
+    "acrylic-1.25-mocha-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.097
+    },
+    "acrylic-1.25-mocha-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.367
+    },
+    "acrylic-1.25-mocha-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.416
+    },
+    "acrylic-1.25-paper-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "acrylic-1.25-paper-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "acrylic-1.25-paper-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.997
+    },
+    "acrylic-1.25-paper-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.073
+    },
+    "acrylic-1.25-paper-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.088
+    },
+    "acrylic-1.25-paper-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.486
+    },
+    "acrylic-1.25-paper-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.645
+    },
+    "acrylic-1.25-terminal-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "acrylic-1.25-terminal-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "acrylic-1.25-terminal-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.391
+    },
+    "acrylic-1.25-terminal-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.512
+    },
+    "acrylic-1.25-terminal-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.55
+    },
+    "acrylic-1.25-terminal-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.852
+    },
+    "acrylic-1.25-terminal-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.024
+    },
+    "glass-1.5-amber-glass-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1.5-amber-glass-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "glass-1.5-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "glass-1.5-amber-glass-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.594
+    },
+    "glass-1.5-amber-glass-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.951
+    },
+    "glass-1.5-amber-glass-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.56
+    },
+    "glass-1.5-amber-glass-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.397
+    },
+    "glass-1.5-aurora-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1.5-aurora-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "glass-1.5-aurora-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "glass-1.5-aurora-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.742
+    },
+    "glass-1.5-aurora-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.296
+    },
+    "glass-1.5-aurora-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.732
+    },
+    "glass-1.5-aurora-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.46
+    },
+    "glass-1.5-contrast-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1.5-contrast-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "glass-1.5-contrast-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "glass-1.5-contrast-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.84
+    },
+    "glass-1.5-contrast-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 13.419
+    },
+    "glass-1.5-contrast-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.156
+    },
+    "glass-1.5-contrast-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.19
+    },
+    "glass-1.5-frost-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1.5-frost-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "glass-1.5-frost-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "glass-1.5-frost-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.76
+    },
+    "glass-1.5-frost-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.282
+    },
+    "glass-1.5-frost-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.617
+    },
+    "glass-1.5-frost-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.714
+    },
+    "glass-1.5-midnight-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1.5-midnight-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "glass-1.5-midnight-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "glass-1.5-midnight-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.944
+    },
+    "glass-1.5-midnight-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.399
+    },
+    "glass-1.5-midnight-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.818
+    },
+    "glass-1.5-midnight-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.68
+    },
+    "glass-1.5-mocha-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1.5-mocha-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "glass-1.5-mocha-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "glass-1.5-mocha-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.24
+    },
+    "glass-1.5-mocha-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.606
+    },
+    "glass-1.5-mocha-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.02
+    },
+    "glass-1.5-mocha-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.273
+    },
+    "glass-1.5-paper-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1.5-paper-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "glass-1.5-paper-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "glass-1.5-paper-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.219
+    },
+    "glass-1.5-paper-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.609
+    },
+    "glass-1.5-paper-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.077
+    },
+    "glass-1.5-paper-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.066
+    },
+    "glass-1.5-terminal-white": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1.5-terminal-black": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "glass-1.5-terminal-checkerboard": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "glass-1.5-terminal-busy": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.485
+    },
+    "glass-1.5-terminal-amber": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.026
+    },
+    "glass-1.5-terminal-soft": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.529
+    },
+    "glass-1.5-terminal-textured": {
+      "passed": true,
+      "material": "glass",
+      "blur": "off",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.219
+    },
+    "acrylic-1.5-amber-glass-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.871
+    },
+    "acrylic-1.5-amber-glass-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.523
+    },
+    "acrylic-1.5-amber-glass-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.694
+    },
+    "acrylic-1.5-amber-glass-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.442
+    },
+    "acrylic-1.5-amber-glass-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.428
+    },
+    "acrylic-1.5-amber-glass-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.872
+    },
+    "acrylic-1.5-amber-glass-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.841
+    },
+    "acrylic-1.5-aurora-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.806
+    },
+    "acrylic-1.5-aurora-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 16.216
+    },
+    "acrylic-1.5-aurora-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.967
+    },
+    "acrylic-1.5-aurora-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.842
+    },
+    "acrylic-1.5-aurora-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.832
+    },
+    "acrylic-1.5-aurora-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.161
+    },
+    "acrylic-1.5-aurora-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.131
+    },
+    "acrylic-1.5-contrast-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.368
+    },
+    "acrylic-1.5-contrast-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 20.027
+    },
+    "acrylic-1.5-contrast-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.353
+    },
+    "acrylic-1.5-contrast-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.453
+    },
+    "acrylic-1.5-contrast-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.028
+    },
+    "acrylic-1.5-contrast-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.704
+    },
+    "acrylic-1.5-contrast-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.554
+    },
+    "acrylic-1.5-frost-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.217
+    },
+    "acrylic-1.5-frost-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 14.409
+    },
+    "acrylic-1.5-frost-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.784
+    },
+    "acrylic-1.5-frost-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.593
+    },
+    "acrylic-1.5-frost-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.701
+    },
+    "acrylic-1.5-frost-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.891
+    },
+    "acrylic-1.5-frost-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.918
+    },
+    "acrylic-1.5-midnight-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.089
+    },
+    "acrylic-1.5-midnight-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.35
+    },
+    "acrylic-1.5-midnight-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.087
+    },
+    "acrylic-1.5-midnight-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.857
+    },
+    "acrylic-1.5-midnight-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.903
+    },
+    "acrylic-1.5-midnight-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.241
+    },
+    "acrylic-1.5-midnight-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.213
+    },
+    "acrylic-1.5-mocha-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 5.789
+    },
+    "acrylic-1.5-mocha-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 12.552
+    },
+    "acrylic-1.5-mocha-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.155
+    },
+    "acrylic-1.5-mocha-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.785
+    },
+    "acrylic-1.5-mocha-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.016
+    },
+    "acrylic-1.5-mocha-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.265
+    },
+    "acrylic-1.5-mocha-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 8.289
+    },
+    "acrylic-1.5-paper-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 6.504
+    },
+    "acrylic-1.5-paper-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.057
+    },
+    "acrylic-1.5-paper-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.316
+    },
+    "acrylic-1.5-paper-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.038
+    },
+    "acrylic-1.5-paper-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.048
+    },
+    "acrylic-1.5-paper-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.474
+    },
+    "acrylic-1.5-paper-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 9.456
+    },
+    "acrylic-1.5-terminal-white": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 7.637
+    },
+    "acrylic-1.5-terminal-black": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 15.849
+    },
+    "acrylic-1.5-terminal-checkerboard": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.701
+    },
+    "acrylic-1.5-terminal-busy": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 11.492
+    },
+    "acrylic-1.5-terminal-amber": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.508
+    },
+    "acrylic-1.5-terminal-soft": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.838
+    },
+    "acrylic-1.5-terminal-textured": {
+      "passed": true,
+      "material": "acrylic",
+      "blur": "auto",
+      "checks": {
+        "C1_opaque_backdrop_interior": true,
+        "C2_rounded_corners": true,
+        "C3_backdrop_text_contrast": true,
+        "C17_smart_glass_contrast": true
+      },
+      "minimum_contrast": 10.839
+    }
+  },
+  "images": [
+    "..\\docs\\redesign\\review\\M36\\backdrop_glass_blur-off_1x.png",
+    "..\\docs\\redesign\\review\\M36\\backdrop_acrylic_blur-on_1x.png",
+    "..\\docs\\redesign\\review\\M36\\backdrop_glass_blur-off_1.25x.png",
+    "..\\docs\\redesign\\review\\M36\\backdrop_acrylic_blur-on_1.25x.png",
+    "..\\docs\\redesign\\review\\M36\\backdrop_glass_blur-off_1.5x.png",
+    "..\\docs\\redesign\\review\\M36\\backdrop_acrylic_blur-on_1.5x.png"
+  ],
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "selftest": "passed",
+  "timings_seconds": {
+    "selftest": 0.039,
+    "total": 131.764
+  }
+}

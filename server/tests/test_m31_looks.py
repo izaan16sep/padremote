@@ -59,10 +59,13 @@ class LooksPageTests(unittest.TestCase):
         self.assertEqual(self.manager.look_id, "midnight")
         self.assertEqual(self.settings.get("look_id"), "midnight")
 
-    def test_acrylic_is_disabled_with_an_explanation(self):
+    def test_acrylic_is_available_with_an_explanation(self):
         acrylic = self.page.material.buttons[2]
-        self.assertFalse(acrylic.isEnabled())
-        self.assertEqual(acrylic.toolTip(), "Coming in the next update")
+        self.assertTrue(acrylic.isEnabled())
+        self.assertIn("Software blur", acrylic.toolTip())
+        acrylic.click()
+        self.assertEqual(self.manager.theme.material, "acrylic")
+        self.assertEqual(self.settings.get("look_material"), "acrylic")
 
     def test_custom_look_persists_and_corrupt_file_logs_once(self):
         saved = self.page.save_custom_look("My custom")

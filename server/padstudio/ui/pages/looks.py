@@ -163,19 +163,34 @@ class LooksPage(Page):
         self.material = SegmentedControl([
             text("looks_solid"), text("looks_glass"), text("looks_acrylic"),
         ])
-        self.material.buttons[2].setEnabled(False)
         self.material.buttons[2].setToolTip(text("looks_acrylic_tooltip"))
         for button, value in zip(
             self.material.buttons, ("solid", "glass", "acrylic"),
         ):
             button.setAccessibleName(text(f"looks_{value}"))
-            if value != "acrylic":
-                button.clicked.connect(
-                    lambda checked=False, selected=value:
-                    self._apply_override(material=selected)
-                )
+            button.clicked.connect(
+                lambda checked=False, selected=value:
+                self._apply_override(material=selected)
+            )
         material_row.layout().addWidget(self.material)
         self.content_layout.addWidget(material_row)
+        self.acrylic_fallback = QWidget(self.content)
+        fallback_layout = QHBoxLayout(self.acrylic_fallback)
+        fallback_layout.setContentsMargins(8, 0, 8, 0)
+        self.acrylic_fallback_label = QLabel(
+            text("looks_acrylic_fallback"), self.acrylic_fallback,
+        )
+        self.acrylic_fallback_label.setProperty("role", "muted")
+        fallback_layout.addWidget(self.acrylic_fallback_label, 1)
+        self.open_island_setting = Button(
+            text("looks_open_setting"), "secondary", self.acrylic_fallback,
+        )
+        self.open_island_setting.clicked.connect(
+            self._open_island_blur_setting,
+        )
+        fallback_layout.addWidget(self.open_island_setting)
+        self.content_layout.addWidget(self.acrylic_fallback)
+        self.acrylic_fallback.hide()
 
         accent_row = SettingsRow(
             text("looks_accent"), text("looks_accent_description"),
@@ -515,6 +530,10 @@ class LooksPage(Page):
                 self.material.buttons, ("solid", "glass", "acrylic"),
             ):
                 button.setChecked(value == material)
+            self.acrylic_fallback.setVisible(
+                material == "acrylic"
+                and self.settings.get("island_blur") == "off"
+            )
             accent = (
                 self.theme_manager.overrides.accent
                 or theme.colors["accent"]
@@ -526,6 +545,15 @@ class LooksPage(Page):
                                     else round(roundness * 100))
         finally:
             self._syncing = False
+
+    def on_show(self) -> None:
+        self._sync_controls(self.theme_manager.theme)
+
+    def _open_island_blur_setting(self) -> None:
+        shell = getattr(self.window(), "shell", None)
+        navigate = getattr(shell, "navigate", None)
+        if callable(navigate):
+            navigate("island")
 
     def _column_count(self) -> int:
         width = self.width()

@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -10,7 +11,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QEvent, QPoint, Qt
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
 
 from padstudio.core.settings import SettingsStore
@@ -169,7 +170,53 @@ class IslandWindowTests(unittest.TestCase):
             image.pixelColor(116, 18).alpha(),
             round(255 * 0.72) - 1,
         )
+        backdrop = QImage(
+            surface.size(), QImage.Format.Format_ARGB32_Premultiplied,
+        )
+        backdrop.fill(QColor(13, 40, 90))
+        surface.set_backdrop(backdrop, "backdrop")
+        image.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(image)
+        surface.render(painter, QPoint())
+        painter.end()
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)
+        self.assertEqual(image.pixelColor(116, 18), QColor(13, 40, 90))
         surface.close()
+
+    def test_blur_capture_exclusion_tracks_visibility_and_close(self):
+        settings = SettingsStore(Path(self.temporary.name) / "settings.json")
+        settings.set("island_blur", "auto")
+        self.manager.theme = replace(self.manager.theme, material="acrylic")
+        calls = []
+        window = IslandWindow(
+            theme_manager=self.manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+            capture_exclusion_setter=lambda _hwnd, enabled: (
+                calls.append(enabled) or True
+            ),
+        )
+        with (
+            patch(
+                "padstudio.ui.island.window.capture_exclusion_supported",
+                return_value=True,
+            ),
+            patch.object(window, "_request_backdrop_capture"),
+        ):
+            window.show()
+            self.app.processEvents()
+            window._apply_capture_exclusion()
+            self.assertEqual(calls, [True])
+            window.hide()
+            self.app.processEvents()
+            self.assertEqual(calls, [True, False])
+
+            window.show()
+            self.app.processEvents()
+            window._apply_capture_exclusion()
+            self.assertEqual(calls, [True, False, True])
+            window.close()
+            self.assertEqual(calls, [True, False, True, False])
 
     def test_window_size_matches_initial_state_and_surface(self):
         settings = SettingsStore(Path(self.temporary.name) / "settings.json")

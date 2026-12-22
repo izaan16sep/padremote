@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import colorsys
+import math
 from dataclasses import replace
 
 from .colors import (
@@ -69,13 +70,19 @@ def validate(theme) -> ValidationResult:
     material = theme.material
     if mode not in {"dark", "light"}:
         return ValidationResult(theme, tuple(issues), True, V10_REJECT)
-    if material not in {"solid", "glass"}:
+    if material not in {"solid", "glass", "acrylic"}:
         return ValidationResult(theme, tuple(issues), True, V10_REJECT)
 
     roundness = max(0.0, min(1.0, float(theme.roundness)))
-    if roundness != theme.roundness:
-        roundness = roundness
     glass_opacity = max(0.72, min(1.0, float(theme.glass_opacity)))
+    blur = _clamp_theme_number(theme.blur, 24.0, 0.0, 48.0)
+    noise = _clamp_theme_number(theme.noise, 0.03, 0.0, 0.08)
+    for role, before, after in (
+        ("blur", theme.blur, blur),
+        ("noise", theme.noise, noise),
+    ):
+        if before != after:
+            issues.append(Issue(role, "V15", str(before), str(after)))
     type_scale = max(0.9, min(1.2, float(theme.type.scale)))
     shape = roundness_to_shape(roundness)
     theme = replace(
@@ -83,6 +90,8 @@ def validate(theme) -> ValidationResult:
         colors=colors,
         roundness=roundness,
         glass_opacity=glass_opacity,
+        blur=blur,
+        noise=noise,
         shape=shape,
         type=replace(theme.type, scale=type_scale),
     )
@@ -223,3 +232,13 @@ def validate(theme) -> ValidationResult:
             return ValidationResult(theme, tuple(issues), True, V14_REJECT)
     theme = replace(theme, colors=colors)
     return ValidationResult(theme, tuple(issues), False, "")
+
+
+def _clamp_theme_number(value: object, default: float, lower: float, upper: float) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if not math.isfinite(number):
+        return default
+    return max(lower, min(upper, number))
