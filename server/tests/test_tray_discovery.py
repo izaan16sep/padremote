@@ -124,6 +124,7 @@ class TrayTests(unittest.TestCase):
                 "Pair phone",
                 "Open padstudio",
                 "Show Island",
+                "Reset Island position",
                 "Forget all phones",
                 "Start with Windows",
                 "Quit",

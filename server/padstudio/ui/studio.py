@@ -431,6 +431,7 @@ class StudioWindow(QMainWindow):
         page_factories = {
             "home": lambda: HomePage(
                 self.settings, lambda page_id: self.shell.navigate(page_id),
+                theme_manager=self.theme_manager,
             ),
             "phone": lambda: PhonePage(self.phone_worker),
             "island": lambda: IslandPage(

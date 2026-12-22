@@ -22,9 +22,14 @@ from ..metrics import (
     ISLAND_TAB_GAP,
     ISLAND_DOT_SIZE,
     ISLAND_PERCENT_SCALE,
+    PRIVACY_DOT_GAP,
+    PRIVACY_DOT_INSET,
+    PRIVACY_DOT_RADIUS,
+    PRIVACY_DOT_SIZE,
+    PRIVACY_MINIMAL_DOT_SIZE,
 )
 from ..focus import set_visual_tab_order
-from ..services.models import Snapshot
+from ..services.models import PrivacySnapshot, Snapshot
 from ..strings import text
 from ..kit.icon import Icon
 from ..kit.icon_chip import IconChip
@@ -85,6 +90,18 @@ class _FadeOverlay(QWidget):
         painter = QPainter(self)
         painter.setOpacity(self._opacity)
         painter.drawImage(self.rect(), self._image)
+
+
+class _PrivacyOverlay(QWidget):
+    def __init__(self, view: "IslandView") -> None:
+        super().__init__(view)
+        self.view = view
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+
+    def paintEvent(self, event) -> None:
+        del event
+        self.view._draw_privacy_dots(QPainter(self))
 
 
 class StyleBar(QWidget):
@@ -299,6 +316,9 @@ class IslandView(QWidget):
         self._controller = None
         self._last_media_title = ""
         self._last_snapshot: Snapshot | None = None
+        self._privacy_status = PrivacySnapshot()
+        self._privacy_dots_enabled = True
+        self._module_priorities: dict[str, int] = {}
         self.setMouseTracking(True)
         self.setAcceptDrops(True)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -433,6 +453,10 @@ class IslandView(QWidget):
         layout.setSpacing(0)
         layout.addWidget(self.stack)
         self._fade = _FadeOverlay(self)
+        self._privacy_overlay = _PrivacyOverlay(self)
+        self._privacy_overlay.setGeometry(self.rect())
+        self._privacy_overlay.raise_()
+        self.theme_manager.theme_changed.connect(self._privacy_overlay.update)
 
     def set_controller(self, controller) -> None:
         self._controller = controller
@@ -478,6 +502,8 @@ class IslandView(QWidget):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._fade.setGeometry(self.rect())
+        self._privacy_overlay.setGeometry(self.rect())
+        self._privacy_overlay.raise_()
         self._layout_tabs()
 
     def set_tab_icons(self, enabled: bool) -> None:
@@ -540,6 +566,9 @@ class IslandView(QWidget):
                     glance_data[module] = widget.glance()
             except Exception:
                 continue
+        self._module_priorities = {
+            module: data[1] for module, data in glance_data.items()
+        }
         if not glance_data:
             return
         selected = winning_glance(
@@ -551,8 +580,23 @@ class IslandView(QWidget):
         label, _priority, icon = glance_data[selected]
         self.set_glance(selected, label, icon)
 
+    def has_active_module_priority(self, threshold: int) -> bool:
+        return any(
+            priority > threshold
+            for priority in self._module_priorities.values()
+        )
+
     def update_snapshot(self, snapshot: Snapshot) -> None:
         self._last_snapshot = snapshot
+        privacy_changed = self._privacy_status != snapshot.privacy
+        self.dot.set_privacy(
+            snapshot.privacy.available,
+            snapshot.privacy.camera,
+            snapshot.privacy.microphone,
+        )
+        self._privacy_status = snapshot.privacy
+        if privacy_changed:
+            self._privacy_overlay.update()
         for module in self.modules.values():
             module.update_snapshot(snapshot)
         self.refresh_glance()
@@ -595,6 +639,7 @@ class IslandView(QWidget):
         self._peek_module = peek_module
         self._enabled_modules = enabled_modules or ("phone",)
         self.dot.setVisible(state is IslandState.MINIMAL)
+        self._privacy_overlay.setVisible(state is not IslandState.MINIMAL)
         for module, button in self.tab_buttons.items():
             button.setVisible(module in self._enabled_modules)
             button.setChecked(module == active_module)
@@ -644,6 +689,7 @@ class IslandView(QWidget):
         self.expanded.layout().activate()
         if state is IslandState.EXPANDED:
             set_visual_tab_order(self)
+        self._privacy_overlay.update()
         self.update()
 
     def paintEvent(self, event) -> None:
@@ -669,6 +715,59 @@ class IslandView(QWidget):
         elif spec.id == "notch" and self._state is IslandState.COMPACT:
             # The notch's rounded bottom corners leave the top corners flat.
             pass
+    def set_privacy_dots_enabled(self, enabled: bool) -> None:
+        self._privacy_dots_enabled = bool(enabled)
+        self.dot.set_privacy_enabled(enabled)
+        self._privacy_overlay.update()
+        self.update()
+
+    def privacy_dot_kinds(self) -> tuple[str, ...]:
+        if not getattr(self, "_privacy_dots_enabled", True):
+            return ()
+        status = getattr(self, "_privacy_status", None)
+        if status is None or not status.available:
+            return ()
+        return tuple(
+            kind for kind, active in (
+                ("camera", status.camera),
+                ("microphone", status.microphone),
+            )
+            if active
+        )
+
+    def privacy_dot_shapes(self) -> tuple[tuple[str, str], ...]:
+        return tuple(
+            (kind, "circle" if kind == "camera" else "rounded-square")
+            for kind in self.privacy_dot_kinds()
+        )
+
+    def _draw_privacy_dots(self, painter: QPainter) -> None:
+        dots = self.privacy_dot_shapes()
+        if not dots or self._state is IslandState.MINIMAL:
+            painter.end()
+            return
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        size = PRIVACY_DOT_SIZE
+        gap = PRIVACY_DOT_GAP
+        total_width = size * len(dots) + gap * (len(dots) - 1)
+        if self._state is IslandState.COMPACT:
+            x = self.width() - total_width - PRIVACY_DOT_INSET
+            y = (self.height() - size) / 2
+        else:
+            x = self.width() - total_width - PRIVACY_DOT_INSET
+            y = PRIVACY_DOT_INSET
+        for kind, shape_kind in dots:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(self.theme_manager.color(
+                "success" if kind == "camera" else "warning",
+            ))
+            shape = QRectF(x, y, size, size)
+            if shape_kind == "circle":
+                painter.drawEllipse(shape)
+            else:
+                painter.drawRoundedRect(shape, PRIVACY_DOT_RADIUS, PRIVACY_DOT_RADIUS)
+            x += size + gap
+        painter.end()
 
     def _shelf_accepts_drop(self) -> bool:
         if "shelf" not in self._enabled_modules:
@@ -734,12 +833,44 @@ class _IslandDot(QWidget):
         super().__init__(parent)
         self.theme_manager = theme_manager
         self.setFixedSize(ISLAND_DOT_SIZE, ISLAND_DOT_SIZE)
+        self.privacy_enabled = True
+        self.camera = False
+        self.microphone = False
         self.theme_manager.theme_changed.connect(self.update)
+
+    def set_privacy(self, available: bool, camera: bool, microphone: bool) -> None:
+        self.camera = bool(available and camera)
+        self.microphone = bool(available and microphone)
+        self.update()
+
+    def set_privacy_enabled(self, enabled: bool) -> None:
+        self.privacy_enabled = bool(enabled)
+        self.update()
 
     def paintEvent(self, event) -> None:
         del event
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self.theme_manager.color("accent"))
-        painter.drawEllipse(self.rect())
+        if not self.privacy_enabled or not (self.camera or self.microphone):
+            painter.setBrush(self.theme_manager.color("accent"))
+            painter.drawEllipse(self.rect())
+            return
+        active = []
+        if self.camera:
+            active.append(("camera", self.theme_manager.color("success")))
+        if self.microphone:
+            active.append(("microphone", self.theme_manager.color("warning")))
+        size = PRIVACY_MINIMAL_DOT_SIZE
+        gap = PRIVACY_DOT_GAP
+        total_width = size * len(active) + gap * (len(active) - 1)
+        x = (self.width() - total_width) / 2
+        y = (self.height() - size) / 2
+        for kind, color in active:
+            painter.setBrush(color)
+            shape = QRectF(x, y, size, size)
+            if kind == "camera":
+                painter.drawEllipse(shape)
+            else:
+                painter.drawRoundedRect(shape, PRIVACY_DOT_RADIUS, PRIVACY_DOT_RADIUS)
+            x += size + gap

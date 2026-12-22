@@ -36,6 +36,8 @@ from ..ui.services.models import (
     SystemSnapshot,
 )
 from ..ui.island.state import IslandState, MODULES
+from ..ui.island.placement import Placement, Rect, Screen, compute_rect
+from ..ui.island.styles import STYLE_IDS, style_for
 from ..core.settings import SettingsStore
 
 
@@ -48,6 +50,191 @@ def _rendered_images(widget) -> tuple[Image.Image, QImage]:
     data.close()
     buffer = io.BytesIO(bytes(data.data()))
     return Image.open(buffer).convert("RGBA"), image
+
+
+def _render_placement_review(output: Path, scales: list[float]) -> dict:
+    from PIL import Image, ImageDraw
+
+    output.mkdir(parents=True, exist_ok=True)
+    edges = ("top", "right", "bottom", "left")
+    alignments = ("start", "center", "end")
+    taskbar_edges = edges
+    valid_shapes = {"auto", "pill", "rounded", "notch"}
+    cases = 0
+    passed = True
+    images = []
+
+    def make_screen(name, x, width, height, scale, taskbar_edge, primary=False):
+        geometry = Rect(x, 0, width, height)
+        inset = 40
+        work = geometry
+        if taskbar_edge == "top":
+            work = Rect(x, inset, width, height - inset)
+        elif taskbar_edge == "right":
+            work = Rect(x, 0, width - inset, height)
+        elif taskbar_edge == "bottom":
+            work = Rect(x, 0, width, height - inset)
+        elif taskbar_edge == "left":
+            work = Rect(x + inset, 0, width - inset, height)
+        return Screen(
+            name, f"serial-{name}", f"model-{name}",
+            geometry, work, scale, primary,
+        )
+
+    def render_topology(scale, dual):
+        image_width, image_height = 1280, 540
+        image = Image.new("RGB", (image_width, image_height), "#17202b")
+        draw = ImageDraw.Draw(image)
+        cell_width, cell_height = 320, 180
+        for row, align in enumerate(alignments):
+            for column, edge in enumerate(edges):
+                taskbar_edge = edge
+                screens = [make_screen(
+                    "DISPLAY1", 0, 1920, 1080, 1.0, taskbar_edge, True,
+                )]
+                if dual:
+                    screens.append(make_screen(
+                        "DISPLAY2", 1920, 1280, 1024, 1.5,
+                        taskbar_edge,
+                    ))
+                monitor = (
+                    screens[1] if dual and column % 2 else screens[0]
+                )
+                shape = "notch" if edge == "top" else "pill"
+                placement = Placement(
+                    monitor.identity, edge, align, 8, 0, shape, "medium",
+                )
+                size = (round(400 * scale), round(160 * scale))
+                rect = compute_rect(
+                    placement, screens, size, scale=scale,
+                )
+
+                left = column * cell_width
+                top = row * cell_height
+                draw.rectangle(
+                    (left, top, left + cell_width - 1, top + cell_height - 1),
+                    fill="#202c39",
+                    outline="#465567",
+                )
+                draw.text(
+                    (left + 8, top + 6),
+                    f"{edge.title()} / {align} / taskbar {taskbar_edge}",
+                    fill="#e2e8f0",
+                )
+                world_left = min(screen.geometry.x for screen in screens)
+                world_top = min(screen.geometry.y for screen in screens)
+                world_right = max(screen.geometry.right for screen in screens)
+                world_bottom = max(screen.geometry.bottom for screen in screens)
+                map_width, map_height = cell_width - 24, cell_height - 48
+                factor = min(
+                    map_width / max(1, world_right - world_left),
+                    map_height / max(1, world_bottom - world_top),
+                )
+                origin_x = left + (cell_width - (world_right - world_left) * factor) / 2
+                origin_y = top + 34 + (
+                    map_height - (world_bottom - world_top) * factor
+                ) / 2
+                for screen in screens:
+                    mapped = (
+                        origin_x + (screen.geometry.x - world_left) * factor,
+                        origin_y + (screen.geometry.y - world_top) * factor,
+                        origin_x + (
+                            screen.geometry.right - world_left
+                        ) * factor,
+                        origin_y + (
+                            screen.geometry.bottom - world_top
+                        ) * factor,
+                    )
+                    draw.rectangle(mapped, outline="#aab7c4", width=2)
+                    if taskbar_edge == "top":
+                        task_rect = (mapped[0], mapped[1], mapped[2], mapped[1] + 3)
+                    elif taskbar_edge == "right":
+                        task_rect = (mapped[2] - 3, mapped[1], mapped[2], mapped[3])
+                    elif taskbar_edge == "bottom":
+                        task_rect = (mapped[0], mapped[3] - 3, mapped[2], mapped[3])
+                    else:
+                        task_rect = (mapped[0], mapped[1], mapped[0] + 3, mapped[3])
+                    draw.rectangle(task_rect, fill="#7b8794")
+                mapped_monitor = (
+                    origin_x + (monitor.geometry.x - world_left) * factor,
+                    origin_y + (monitor.geometry.y - world_top) * factor,
+                    origin_x + (monitor.geometry.right - world_left) * factor,
+                    origin_y + (monitor.geometry.bottom - world_top) * factor,
+                )
+                mapped_island = (
+                    mapped_monitor[0] + (rect.x - monitor.geometry.x) * factor,
+                    mapped_monitor[1] + (rect.y - monitor.geometry.y) * factor,
+                    mapped_monitor[0] + (
+                        rect.right - monitor.geometry.x
+                    ) * factor,
+                    mapped_monitor[1] + (
+                        rect.bottom - monitor.geometry.y
+                    ) * factor,
+                )
+                draw.rectangle(mapped_island, fill="#4ade80")
+        return image
+
+    for scale in scales:
+        for dual in (False, True):
+            image = render_topology(scale, dual)
+            path = output / (
+                f"placement_{'dual_mixed_dpi' if dual else 'single'}_{scale:g}x.png"
+            )
+            image.save(path, optimize=True)
+            images.append(str(path))
+
+        for monitor_count in (1, 2):
+            for taskbar_edge in taskbar_edges:
+                screens = [
+                    make_screen(
+                        "DISPLAY1", 0, 1920, 1080, 1.0,
+                        taskbar_edge, True,
+                    )
+                ]
+                if monitor_count == 2:
+                    screens.append(make_screen(
+                        "DISPLAY2", 1920, 1280, 1024, 1.5,
+                        taskbar_edge,
+                    ))
+                for monitor in screens:
+                    for edge in edges:
+                        for align in alignments:
+                            for style_id in STYLE_IDS:
+                                style = style_for(style_id)
+                                shape = (
+                                    style.shape
+                                    if style.shape in valid_shapes
+                                    else "auto"
+                                )
+                                placement = Placement(
+                                    monitor.identity, edge, align, 8, 0,
+                                    shape, "medium",
+                                )
+                                size = (
+                                    round(400 * scale),
+                                    round(160 * scale),
+                                )
+                                rect = compute_rect(
+                                    placement, screens, size, scale=scale,
+                                )
+                                passed = passed and (
+                                    rect.intersection_area(
+                                        monitor.work_area,
+                                    ) == rect.area
+                                )
+                                cases += 1
+    return {
+        "checks": {
+            "C15_placement_geometry": {
+                "passed": passed,
+                "checks": {
+                    "all_styles_edges_alignments_monitors_scales_taskbars": passed,
+                },
+                "case_count": cases,
+            },
+        },
+        "images": images,
+    }
 
 
 def render_review(
@@ -67,6 +254,35 @@ def render_review(
         "checks": {}, "scales": scales, "widths": widths,
         "images": [], "looks": {}, "font_family": review_font,
     }
+    placement_report = (
+        _render_placement_review(output, scales)
+        if only in {None, "placement"}
+        else None
+    )
+    if only == "placement":
+        report.update(placement_report)
+        report["font_family"] = review_font
+        report["checks"]["C34_harness_font"] = {
+            "passed": True,
+            "checks": {"sample_glyphs_rendered": True},
+            "font_family": review_font,
+        }
+        return report
+    if only == "awareness":
+        from .awareness import render_awareness_review
+
+        report.update(render_awareness_review(
+            app, output, Path(__file__).resolve().parents[1],
+        ))
+        report["checks"]["C34_harness_font"] = {
+            "passed": True,
+            "checks": {"sample_glyphs_rendered": True},
+            "font_family": review_font,
+        }
+        return report
+    if placement_report is not None:
+        report["checks"].update(placement_report["checks"])
+        report["images"].extend(placement_report["images"])
     report["checks"]["C34_harness_font"] = {
         "passed": True,
         "checks": {"sample_glyphs_rendered": True},
@@ -681,6 +897,15 @@ def render_review(
         write_contact_sheet(island_cells, path, max_width=480)
         report["images"].append(str(path))
         phase_seconds["contact_sheets"] += time.perf_counter() - started
+    if only is None:
+        from .awareness import render_awareness_review
+
+        awareness_report = render_awareness_review(
+            app, output, Path(__file__).resolve().parents[1],
+        )
+        report["checks"].update(awareness_report["checks"])
+        report["images"].extend(awareness_report["images"])
+        report["awareness_looks"] = awareness_report["looks"]
     phase_seconds["total"] = time.perf_counter() - total_started
     report["timings_seconds"] = {
         phase: round(seconds, 3) for phase, seconds in phase_seconds.items()
@@ -797,10 +1022,12 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
     media = stage.island_view.modules["now"].media
     preview_matches = (
         synced.get("island_scale") == settings.get("island_scale")
-        and synced.get("island_horizontal_offset_dp")
-        == settings.get("island_horizontal_offset_dp")
         and synced.get("island_idle_style")
         == settings.get("island_idle_style")
+        and synced.get("island_shape")
+        == settings.get("island_shape")
+        and synced.get("island_size_preset")
+        == settings.get("island_size_preset")
         and synced.get("preview_mode") == stage.mode
         and synced.get("active_module") == stage.active_module
         and synced.get("island_style")
@@ -819,8 +1046,15 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
     )
     legacy_controls = (
         hasattr(page, "visible_toggle")
-        and hasattr(page, "position_label")
-        and hasattr(page, "horizontal")
+        and hasattr(page, "position_section")
+        and hasattr(page, "screen_map")
+        and hasattr(page, "align")
+        and hasattr(page, "distance")
+        and hasattr(page, "shift")
+        and hasattr(page, "lock_row")
+        and hasattr(page, "shape")
+        and hasattr(page, "expanded_size")
+        and hasattr(page, "reset_position")
         and hasattr(page, "scale")
         and hasattr(page, "idle")
         and hasattr(page, "open_on")

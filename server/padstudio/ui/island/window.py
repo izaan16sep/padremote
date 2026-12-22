@@ -1,41 +1,77 @@
 from __future__ import annotations
 
 import sys
+import os
 import time
+import logging
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QAbstractSlider,
+    QApplication,
+    QComboBox,
+    QLineEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ...core.launcher import Launcher
+from ...core.runner import Runner
 from ...core.settings import SettingsStore
 from ...core.theme.library import LookLibrary
 from ...core.theme.model import Overrides
 from ...ipc import IpcClient
 from ...ui.metrics import (
+    ISLAND_OFFSET_DP,
+    ISLAND_POSITION_DRAG_THRESHOLD_PX,
+    ISLAND_POSITION_SNAP_DP,
     ISLAND_TEMPORARY_HIDE_MS,
+    ISLAND_PHONE_PEEK_DURATION_MS,
     ISLAND_TIMER_PEEK_MS,
     ISLAND_TIMER_PEEK_PRIORITY,
     ISLAND_MILLISECONDS_PER_SECOND,
-    ISLAND_OFFSET_DP,
-    ISLAND_HORIZONTAL_OFFSET_DP,
     ISLAND_PERCENT_SCALE,
+    ISLAND_AUTOHIDE_DEFAULT_S,
+    ISLAND_CLOSE_DELAY_MS,
+    ISLAND_COMPACT_SIZE,
+    ISLAND_HOTZONE_EXTRA_DP,
+    ISLAND_VISIBILITY_POLL_MS,
+    ISLAND_SYSTEM_PRIORITY,
+    ISLAND_GAME_STRIP_SIZE,
+    ISLAND_COEXIST_POLL_MS,
+    ISLAND_CONFLICT_PEEK_PRIORITY,
+    ISLAND_CONFLICT_PEEK_MS,
 )
 from ...ui.services.hub import Hub, parse_brightness
 from ...ui.services.ipc_worker import IpcWorker, NO_CHANGE
 from ...ui.strings import text
 from ...ui.theme_manager import ThemeManager
+from ...adapters.wallpaper_engine import WallpaperEngineAdapter
 from ...winapi.animations import show_animations_enabled
 from ...winapi.brightness import read_brightness
 from ...winapi.clipboard import ClipboardListener
 from ...winapi.fullscreen import is_fullscreen
+from ...winapi.foreground import executable_matches, foreground_executable
+from ...winapi.capture import set_capture_exclusion
+from ...winapi.privacy import read_privacy_status
+from ...winapi.monitors import ScreenWatcher, screen_descriptors
 from ...winapi.windowstyle import apply_island_window_style
 from padserver import config as server_config
 
 from .bars import NativeVolumeSource
 from .controller import IslandController
 from .geometry import island_size
+from .placement import Placement, Rect, compute_rect, snap_placement, visible_fraction
+from .placement import screen_for
+from .visibility import HiddenReason, VisibilityInputs, VisibilityPolicy
+from .hotzone import HotZone, hotzone_rect
+from .game_strip import GameStripWindow
+from .coexist import conflicting_executables, conflict_message
+from ...winapi.windows_scan import list_windows
 from .launcher import LaunchWorker
 from .modules import (
     AppsModule,
@@ -53,11 +89,34 @@ from .settings_watcher import SettingsWatcher
 from .shelf_worker import ShelfWorker
 from .state import IslandState, IslandStateMachine
 from .styles import style_for, style_radius
+from .styles import shape_for
 from .surface import IslandSurface
 from .view import IslandView
 
 
 _UNSET = object()
+log = logging.getLogger(__name__)
+_SAFE_RUN_OVERRIDES = {
+    "island_enabled": True,
+    "island_edge": "top",
+    "island_align": "center",
+    "island_offset_along_dp": 0,
+    "island_monitor": "primary",
+    "island_locked": True,
+    "island_shape": "auto",
+    "island_size_preset": "medium",
+    "island_offset_dp": ISLAND_OFFSET_DP,
+    "island_hide_fullscreen": True,
+    "look_material": None,
+    "island_visibility": "always",
+    "island_hide_apps": [],
+    "island_hide_from_capture": False,
+    "island_privacy_dots": False,
+    "game_mode": False,
+    "game_mode_strip": False,
+    "island_blur": "off",
+    "island_smart_glass": True,
+}
 
 
 class IslandWindow(QWidget):
@@ -71,6 +130,7 @@ class IslandWindow(QWidget):
         style_applier: Callable[[QWidget], bool] | None = None,
         parent=None,
         *,
+        safe_mode: bool = False,
         volume_source=None,
         brightness_reader: Callable[[], int | None] | None = None,
         clock: Callable[[], float] | None = None,
@@ -83,11 +143,63 @@ class IslandWindow(QWidget):
         timer_beep=None,
         shelf_worker_factory=None,
         launch_worker=None,
+        foreground_reader=None,
+        capture_exclusion_setter=None,
+        privacy_reader=None,
+        wallpaper_adapter=None,
     ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.settings = settings or SettingsStore(server_config.SETTINGS_PATH)
+        self.safe_mode = safe_mode
+        if safe_mode:
+            self.settings.set_run_overrides(_SAFE_RUN_OVERRIDES)
+        self._runtime_placement: Placement | None = None
+        self._placement_recovery_pending = False
+        self._missing_monitor_logged = False
+        self._foreground_reader = foreground_reader or foreground_executable
+        self._capture_exclusion_setter = (
+            capture_exclusion_setter or set_capture_exclusion
+        )
+        self._privacy_reader = privacy_reader or read_privacy_status
+        self.wallpaper_adapter = (
+            wallpaper_adapter or WallpaperEngineAdapter(Runner())
+        )
+        self._game_mode_active = False
+        self._game_mode_pause_pending = False
+        self._game_mode_paused_wallpaper = False
+        self._capture_exclusion_active = False
+        self._game_strip: GameStripWindow | None = None
+        self._game_worker = IpcWorker(
+            None,
+            jobs={
+                "game_pause": self._game_pause_job,
+                "game_resume": self._game_resume_job,
+            },
+        )
+        self._game_worker.result.connect(self._game_mode_result)
+        self._visibility_activity_at = time.monotonic()
+        self._foreground_checked_at = 0.0
+        self._foreground_app_rule = False
+        self._hotzone_inside = False
+        self._hotzone_hovered = False
+        self._hotzone: HotZone | None = None
+        self._last_conflict: str | None = None
+        self._conflict_peeked = False
+        self._coexist_payload = None
+        self._coexist_worker = IpcWorker(
+            None,
+            jobs={"coexist": self._coexist_poll_job},
+        )
+        self._coexist_worker.result.connect(self._coexist_result)
+        self._drag_origin: QPoint | None = None
+        self._drag_geometry = None
+        self._dragging = False
+        application = QApplication.instance()
+        self._screens = (
+            screen_descriptors(application) if application is not None else []
+        )
         self.theme_manager = theme_manager or self._theme_manager()
         self.machine = IslandStateMachine(
             idle_style=self.settings.get("island_idle_style"),
@@ -120,6 +232,7 @@ class IslandWindow(QWidget):
             jobs={
                 "brightness": self._brightness_poll_job,
                 "volume": self._volume_poll_job,
+                "privacy": self._privacy_poll_job,
             },
         )
         primed = self.hub_worker.prime(("brightness", "volume"))
@@ -170,6 +283,26 @@ class IslandWindow(QWidget):
                 "shelf": self.shelf_module,
             },
         )
+        self.view.installEventFilter(self)
+        self._drag_targets = {self.view, self.surface}
+        self._visibility_targets = {self.view, self.surface}
+        for child in self.view.findChildren(QWidget):
+            ancestor = child
+            interactive = False
+            while ancestor is not None and ancestor is not self.view:
+                if isinstance(
+                    ancestor,
+                    (QAbstractButton, QAbstractSlider, QComboBox, QLineEdit),
+                ):
+                    interactive = True
+                    break
+                ancestor = ancestor.parentWidget()
+            if interactive:
+                continue
+            child.installEventFilter(self)
+            self._drag_targets.add(child)
+            self._visibility_targets.add(child)
+        self.surface.installEventFilter(self)
         surface_layout.addWidget(self.view)
 
         self.launch_worker = launch_worker or LaunchWorker()
@@ -233,7 +366,9 @@ class IslandWindow(QWidget):
         self.view.setFixedSize(size.width, size.height)
         self.view.stack.setFixedSize(size.width, size.height)
         self.surface.set_corner_radius(self._corner_radius(self.machine.state))
+        self._sync_shape()
         (style_applier or apply_island_window_style)(self)
+        self._apply_capture_exclusion()
 
         reduce_motion = self.settings.get("ui_reduce_motion")
         self.controller = IslandController(
@@ -270,15 +405,30 @@ class IslandWindow(QWidget):
         self.controls_module.set_brightness(self._last_brightness)
 
         self._island_enabled = self.settings.get("island_enabled") is True
+        self.view.set_privacy_dots_enabled(
+            self.settings.get("island_privacy_dots") is True,
+        )
         self.settings_watcher = SettingsWatcher(self.settings.path)
         self.settings_watcher.changed.connect(self._settings_changed)
+        self.screen_watcher = (
+            ScreenWatcher(application, self._screens_changed)
+            if application is not None else None
+        )
+        self._sync_position()
         self.condition_timer = QTimer(self)
-        self.condition_timer.setInterval(2 * ISLAND_MILLISECONDS_PER_SECOND)
+        self.condition_timer.setInterval(ISLAND_VISIBILITY_POLL_MS)
         self.condition_timer.timeout.connect(self._check_conditions)
+        self.coexist_timer = QTimer(self)
+        self.coexist_timer.setInterval(ISLAND_COEXIST_POLL_MS)
+        self.coexist_timer.timeout.connect(self._request_coexist_scan)
         self._temporary_hide_timer = QTimer(self)
         self._temporary_hide_timer.setSingleShot(True)
         self._temporary_hide_timer.setInterval(ISLAND_TEMPORARY_HIDE_MS)
         self._temporary_hide_timer.timeout.connect(self._restore_after_hide)
+        self._hotzone_reveal_timer = QTimer(self)
+        self._hotzone_reveal_timer.setSingleShot(True)
+        self._hotzone_reveal_timer.setInterval(self.machine.hover_delay_ms)
+        self._hotzone_reveal_timer.timeout.connect(self._reveal_from_hotzone)
         # Prime the event listener during construction (like the hub worker
         # jobs) so its one-time COM endpoint setup does not overlap the
         # collapsed Island's idle-CPU measurement window (R48).
@@ -290,16 +440,20 @@ class IslandWindow(QWidget):
         super().showEvent(event)
         if self._island_enabled:
             self._check_conditions()
+            if self._placement_recovery_pending:
+                QTimer.singleShot(0, self._show_placement_recovery)
             if self.isVisible():
                 self._start_volume_listener()
                 self.hub.show()
                 if not self.condition_timer.isActive():
                     self.condition_timer.start()
+                self._request_coexist_scan()
+                if not self.coexist_timer.isActive():
+                    self.coexist_timer.start()
 
     def hideEvent(self, event) -> None:
         self.hub.hide()
-        if not self.machine.fullscreen:
-            self.condition_timer.stop()
+        self.coexist_timer.stop()
         super().hideEvent(event)
 
     def _style_spec(self):
@@ -369,6 +523,236 @@ class IslandWindow(QWidget):
         self._volume_poll_previous = value
         return value
 
+    def _privacy_poll_job(self):
+        status = self._privacy_reader()
+        return {
+            "available": status.available is True,
+            "camera": status.camera is True,
+            "microphone": status.microphone is True,
+        }
+
+    def _request_coexist_scan(self) -> None:
+        if not self.isVisible():
+            return
+        size = island_size(
+            IslandState.COMPACT,
+            scale=self.settings.get("island_scale"),
+            style_id=self._style_spec().id,
+        )
+        rect = self.controller._target_rect(IslandState.COMPACT)
+        ignored = self.settings.get("island_conflict_ignored")
+        self._coexist_payload = (
+            Rect(rect.x(), rect.y(), size.width, size.height),
+            tuple(ignored) if isinstance(ignored, list) else (),
+            self.settings.get("island_scale") / ISLAND_PERCENT_SCALE,
+            os.getpid(),
+        )
+        self._coexist_worker.request({"t": "coexist"})
+
+    def _coexist_poll_job(self):
+        payload = self._coexist_payload
+        if payload is None:
+            return []
+        rect, ignored, scale, current_pid = payload
+        return list(conflicting_executables(
+            list_windows(),
+            rect,
+            ignored,
+            scale=scale,
+            current_pid=current_pid,
+        ))
+
+    def _coexist_result(self, response: object) -> None:
+        if not isinstance(response, dict) or response.get("ok") is not True:
+            return
+        value = response.get("value")
+        executable = (
+            value[0]
+            if isinstance(value, list)
+            and value
+            and isinstance(value[0], str)
+            else None
+        )
+        self._last_conflict = executable
+        if executable is None or self._conflict_peeked:
+            return
+        self._conflict_peeked = True
+        self.view.set_glance(
+            self.machine.active_module,
+            conflict_message(executable),
+            self.view.glance_icon.text(),
+        )
+        self.controller.request_peek(
+            self.machine.active_module,
+            ISLAND_CONFLICT_PEEK_PRIORITY,
+            ISLAND_CONFLICT_PEEK_MS,
+        )
+        self.view.module_peek_label.setText(conflict_message(executable))
+        self.view.module_peek_label.setAccessibleName(
+            conflict_message(executable)
+        )
+
+    def _game_pause_job(self):
+        return bool(self.wallpaper_adapter.control("pause").ok)
+
+    def _game_resume_job(self):
+        return bool(self.wallpaper_adapter.control("play").ok)
+
+    def _game_mode_result(self, response: object) -> None:
+        if not isinstance(response, dict):
+            return
+        if response.get("ok") is not True:
+            if response.get("t") == "game_pause":
+                self._game_mode_pause_pending = False
+            log.warning("Wallpaper game-mode action could not be completed.")
+            return
+        if response.get("t") == "game_pause":
+            self._game_mode_pause_pending = False
+            if response.get("value") is True:
+                self._game_mode_paused_wallpaper = True
+                self.settings.set("wallpaper_paused", True)
+                self.settings.save()
+                if not self._game_mode_active:
+                    self._request_game_resume()
+        elif response.get("t") == "game_resume" and response.get("value") is True:
+            self._game_mode_paused_wallpaper = False
+            self.settings.set("wallpaper_paused", False)
+            self.settings.save()
+
+    def _request_game_resume(self) -> None:
+        if self._game_mode_paused_wallpaper:
+            self._game_worker.request({"t": "game_resume"})
+
+    def _sync_game_mode(self, d3d_fullscreen: bool) -> None:
+        active = (
+            self._island_enabled
+            and self.settings.get("game_mode") is True
+            and d3d_fullscreen
+        )
+        if active and not self._game_mode_active:
+            if (
+                self.settings.get("wallpaper_paused") is not True
+                and not self._game_mode_pause_pending
+            ):
+                self._game_mode_pause_pending = True
+                self._game_worker.request({"t": "game_pause"})
+        elif not active and self._game_mode_active:
+            self._request_game_resume()
+        self._game_mode_active = active
+        show_strip = (
+            active and self.settings.get("game_mode_strip") is True
+        )
+        if show_strip and self._screens:
+            if self._game_strip is None:
+                self._game_strip = GameStripWindow(self.theme_manager)
+            self._game_strip.set_snapshot(self.hub.snapshot)
+            placement = self._placement()
+            scale = self.settings.get("island_scale") / ISLAND_PERCENT_SCALE
+            size = (
+                round(ISLAND_GAME_STRIP_SIZE[0] * scale),
+                round(ISLAND_GAME_STRIP_SIZE[1] * scale),
+            )
+            self._game_strip.setFixedSize(*size)
+            rect = compute_rect(
+                placement, self._screens, size,
+                scale=scale,
+            )
+            self._game_strip.setGeometry(
+                rect.x, rect.y, rect.width, rect.height,
+            )
+            if not self._game_strip.isVisible():
+                self._game_strip.show()
+        elif self._game_strip is not None:
+            self._game_strip.hide()
+            self._game_strip.deleteLater()
+            self._game_strip = None
+
+    def _apply_capture_exclusion(self) -> None:
+        enabled = self.settings.get("island_hide_from_capture") is True
+        if not enabled and not self._capture_exclusion_active:
+            return
+        try:
+            applied = self._capture_exclusion_setter(int(self.winId()), enabled)
+        except (OSError, TypeError, ValueError):
+            log.warning("Island capture exclusion could not be updated.")
+            return
+        if not applied:
+            log.warning("Island capture exclusion could not be updated.")
+            return
+        self._capture_exclusion_active = enabled
+
+    def _sync_hotzone(self, allowed: bool) -> None:
+        mode = self.settings.get("island_visibility")
+        allowed = bool(
+            allowed
+            and mode in {"auto_hide", "edge_reveal"}
+            and self._screens
+            and not self.machine.user_hidden
+        )
+        if not allowed:
+            if self._hotzone is not None:
+                self._hotzone.hide()
+                self._hotzone.deleteLater()
+                self._hotzone = None
+            self._hotzone_reveal_timer.stop()
+            self._hotzone_inside = False
+            self._hotzone_hovered = False
+            return
+        if self._hotzone is None:
+            self._hotzone = HotZone(self.theme_manager)
+            self._hotzone.entered.connect(self._hotzone_entered)
+            self._hotzone.left.connect(self._hotzone_left)
+        placement = self._placement()
+        screen = screen_for(placement.monitor, self._screens)
+        geometry = self.geometry()
+        scale = self.settings.get("island_scale") / ISLAND_PERCENT_SCALE
+        length = round(
+            (ISLAND_COMPACT_SIZE[0] + ISLAND_HOTZONE_EXTRA_DP) * scale
+        )
+        rect = hotzone_rect(
+            placement.edge,
+            Rect(
+                geometry.x(), geometry.y(),
+                geometry.width(), geometry.height(),
+            ),
+            screen.geometry,
+            length,
+            scale=scale,
+        )
+        self._hotzone.set_rect(rect)
+        if not self._hotzone.isVisible():
+            self._hotzone.show()
+
+    def _hotzone_entered(self) -> None:
+        self._hotzone_inside = True
+        self._visibility_activity_at = time.monotonic()
+        self._hotzone_reveal_timer.setInterval(self.machine.hover_delay_ms)
+        self._hotzone_reveal_timer.start()
+
+    def _reveal_from_hotzone(self) -> None:
+        if not self._hotzone_inside:
+            return
+        self._hotzone_hovered = True
+        if self.machine.state is IslandState.HIDDEN:
+            self.machine._state_before_hidden = self.machine._collapsed_state()
+        self._check_conditions()
+
+    def _hotzone_left(self) -> None:
+        self._hotzone_inside = False
+        self._hotzone_reveal_timer.stop()
+        if not self._hotzone_hovered:
+            return
+        QTimer.singleShot(
+            max(ISLAND_CLOSE_DELAY_MS, self.machine.close_delay_ms),
+            self._close_hotzone_reveal,
+        )
+
+    def _close_hotzone_reveal(self) -> None:
+        if self._hotzone_inside:
+            return
+        self._hotzone_hovered = False
+        self._check_conditions()
+
     def _bars_allowed(self) -> bool:
         return bool(
             self._island_enabled
@@ -417,6 +801,8 @@ class IslandWindow(QWidget):
         previous = self._last_snapshot
         self._last_snapshot = snapshot
         self.view.update_snapshot(snapshot)
+        if self._game_strip is not None:
+            self._game_strip.set_snapshot(snapshot)
         self.controls_module.set_volume(
             snapshot.media.volume,
             self.hub.volume[1] if self.hub.volume is not None else False,
@@ -568,6 +954,7 @@ class IslandWindow(QWidget):
 
     def _hide_for_hour(self) -> None:
         self._temporary_hide_timer.start()
+        self._sync_hotzone(False)
         self.controller.set_conditions(
             pad_active=self.hub.snapshot.pad_active,
             fullscreen=self.machine.fullscreen,
@@ -580,6 +967,7 @@ class IslandWindow(QWidget):
             fullscreen=self.machine.fullscreen,
             hidden_by_user=False,
         )
+        self._check_conditions()
 
     def _timer_finished(self, _label: str) -> None:
         self.controller.request_peek(
@@ -590,15 +978,85 @@ class IslandWindow(QWidget):
 
     def _check_conditions(self) -> None:
         if not self._island_enabled:
+            self._sync_hotzone(False)
+            self._sync_game_mode(False)
             return
+        mode = self.settings.get("island_visibility")
+        if not isinstance(mode, str):
+            mode = "always"
+        hide_apps = self.settings.get("island_hide_apps")
+        app_rule = False
+        if isinstance(hide_apps, list) and hide_apps:
+            now = time.monotonic()
+            if (
+                now - self._foreground_checked_at
+                >= ISLAND_VISIBILITY_POLL_MS / 1000
+            ):
+                self._foreground_checked_at = now
+                try:
+                    self._foreground_app_rule = executable_matches(
+                        self._foreground_reader(), hide_apps,
+                    )
+                except (OSError, ValueError):
+                    self._foreground_app_rule = False
+            app_rule = self._foreground_app_rule
+        else:
+            self._foreground_checked_at = 0.0
+            self._foreground_app_rule = False
+        d3d_fullscreen = is_fullscreen()
+        fullscreen = (
+            d3d_fullscreen
+            if self.settings.get("island_hide_fullscreen") is True
+            else False
+        )
+        self._sync_game_mode(d3d_fullscreen)
+        pairing = self.hub.snapshot.pairing_open
+        peek_active = (
+            self.machine.state is IslandState.PEEK
+            or self.machine.state is IslandState.EXPANDED
+            or pairing
+        )
+        pointer_away = (
+            not self._hotzone_hovered
+            and not self.geometry().contains(QCursor.pos())
+        )
+        autohide_s = self.settings.get("island_autohide_s")
+        if isinstance(autohide_s, bool) or not isinstance(autohide_s, int):
+            autohide_s = ISLAND_AUTOHIDE_DEFAULT_S
+        decision = VisibilityPolicy.evaluate(VisibilityInputs(
+            mode=mode,
+            enabled=self._island_enabled,
+            fullscreen=fullscreen,
+            app_rule=app_rule,
+            user_hidden=self.machine.user_hidden,
+            idle_expired=(
+                mode == "auto_hide"
+                and pointer_away
+                and time.monotonic() - self._visibility_activity_at
+                >= max(1, autohide_s)
+            ),
+            pointer_in_hotzone=self._hotzone_hovered,
+            peek_active=peek_active,
+            module_priority=(
+                ISLAND_SYSTEM_PRIORITY + 1
+                if self.view.has_active_module_priority(ISLAND_SYSTEM_PRIORITY)
+                else 0
+            ),
+            pairing_open=pairing,
+        ))
+        self._sync_hotzone(
+            mode in {"auto_hide", "edge_reveal"}
+            and not fullscreen
+            and not app_rule,
+        )
+        mode_hidden = HiddenReason.MODE in decision.reasons
         self.controller.set_conditions(
             pad_active=self.hub.snapshot.pad_active,
-            fullscreen=(
-                is_fullscreen()
-                if self.settings.get("island_hide_fullscreen") is True
-                else False
-            ),
-            hidden_by_rule=False,
+            fullscreen=fullscreen,
+            hidden_by_rule=app_rule,
+            hidden_by_user=self.machine.user_hidden,
+            hidden_by_mode=mode_hidden,
+            suppress_peeks=mode == "edge_reveal",
         )
 
     def _settings_changed(self, values: object) -> None:
@@ -609,7 +1067,11 @@ class IslandWindow(QWidget):
         previous_look = self._look_signature()
         previous_style = self._style_spec().id
         previous_shape = self.settings.get("island_shape")
+        previous_placement = self._placement_signature()
         self.settings.data = dict(values)
+        placement_changed = previous_placement != self._placement_signature()
+        if placement_changed:
+            self._runtime_placement = None
         self._island_enabled = self.settings.get("island_enabled") is True
         self.settings_module.sync_settings(self.settings)
         clipboard_enabled = (
@@ -663,12 +1125,18 @@ class IslandWindow(QWidget):
         self.view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
         )
+        self.view.set_privacy_dots_enabled(
+            self.settings.get("island_privacy_dots") is True,
+        )
+        self._apply_capture_exclusion()
         if not self._island_enabled:
             self.controller.stop()
             self.hub.hide()
             self.condition_timer.stop()
             self.hide()
             return
+        if placement_changed:
+            self._check_placement_recovery()
         self._check_conditions()
         if self.machine.fullscreen:
             if not self.condition_timer.isActive():
@@ -679,11 +1147,12 @@ class IslandWindow(QWidget):
             previous_scale != self.settings.get("island_scale")
             or spec.id != previous_style
             or self.settings.get("island_shape") != previous_shape
+            or placement_changed
         ):
             self.controller.refresh()
+            self._request_coexist_scan()
         elif previous_state is not self.machine.state:
             self.controller.apply_transition(previous_state)
-        self._sync_position()
 
     def _look_signature(self) -> tuple[object, ...]:
         return (
@@ -704,37 +1173,210 @@ class IslandWindow(QWidget):
             scale=self.settings.get("island_scale"),
             theme_island_radius=theme.shape.island,
             theme_large_radius=theme.shape.large,
+            theme_medium_radius=theme.shape.medium,
             shape_override=self.settings.get("island_shape") if isinstance(self.settings.get("island_shape"), str) else "auto",
         )
 
     def _sync_position(self) -> None:
-        screen = QApplication.primaryScreen()
-        if screen is None:
+        if not self._screens:
             return
-        bounds = screen.availableGeometry()
-        scale = self.settings.get("island_scale")
+        self._check_placement_recovery()
+        target = self.controller._target_rect(self.machine.state)
+        self.controller._set_geometry(
+            target, self.controller._target_radius(self.machine.state, target),
+        )
+
+    def _placement_signature(self) -> tuple[object, ...]:
+        return tuple(self.settings.get(key) for key in (
+            "island_edge", "island_align", "island_offset_dp",
+            "island_offset_along_dp", "island_monitor", "island_locked",
+            "island_shape", "island_size_preset",
+        ))
+
+    def _shape_override(self) -> str:
+        value = self.settings.get("island_shape")
+        return value if isinstance(value, str) else "auto"
+
+    def _placement_shape(self, spec=None) -> str:
+        shape = shape_for(spec or self._style_spec(), self._shape_override())
+        return shape if shape in {"auto", "pill", "rounded", "notch"} else "auto"
+
+    def _placement(self) -> Placement:
+        if self._runtime_placement is not None:
+            return self._runtime_placement
+        spec = self._style_spec()
+        monitor = self.settings.get("island_monitor")
+        if not isinstance(monitor, (str, dict)):
+            monitor = "primary"
+        if isinstance(monitor, dict) and self._screens and not any(
+            screen.identity == monitor for screen in self._screens
+        ):
+            if not self._missing_monitor_logged:
+                log.warning(
+                    "Island monitor is unavailable; using the primary screen for this run."
+                )
+                self._missing_monitor_logged = True
+            monitor = "primary"
         offset_dp = self.settings.get("island_offset_dp")
         if isinstance(offset_dp, bool) or not isinstance(offset_dp, int):
             offset_dp = ISLAND_OFFSET_DP
-        if self._style_spec().joined_edge:
-            offset_dp = 0
-        offset = round(
-            max(0, offset_dp) * scale / ISLAND_PERCENT_SCALE
+        along_dp = self.settings.get("island_offset_along_dp")
+        if isinstance(along_dp, bool) or not isinstance(along_dp, int):
+            along_dp = 0
+        edge = self.settings.get("island_edge")
+        align = self.settings.get("island_align")
+        return Placement(
+            monitor=monitor,
+            edge=edge if isinstance(edge, str) else "top",
+            align=align if isinstance(align, str) else "center",
+            offset_dp=offset_dp,
+            along_dp=along_dp,
+            shape=self._placement_shape(spec),
+            size_preset=(
+                self.settings.get("island_size_preset")
+                if isinstance(self.settings.get("island_size_preset"), str)
+                else "medium"
+            ),
         )
-        horizontal_offset_dp = self.settings.get("island_horizontal_offset_dp")
-        if isinstance(horizontal_offset_dp, bool) or not isinstance(horizontal_offset_dp, int):
-            horizontal_offset_dp = ISLAND_HORIZONTAL_OFFSET_DP
-        horizontal_offset_dp = max(-400, min(400, horizontal_offset_dp))
-        horizontal = round(
-            horizontal_offset_dp * scale / ISLAND_PERCENT_SCALE
+
+    def _sync_shape(self) -> None:
+        self.surface.set_shape(
+            self._shape_override(), self._placement().edge,
         )
-        x = bounds.center().x() - self.width() // 2 + horizontal
-        x = max(bounds.left(), min(x, bounds.right() - self.width() + 1))
-        y = max(
-            bounds.top(),
-            min(bounds.top() + offset, bounds.bottom() - self.height() + 1),
+
+    def _check_placement_recovery(self) -> None:
+        if self.safe_mode or not self._screens:
+            return
+        placement = self._placement()
+        target = self.controller._target_rect(self.machine.state)
+        try:
+            raw = compute_rect(
+                placement,
+                self._screens,
+                (target.width(), target.height()),
+                scale=self.settings.get("island_scale") / ISLAND_PERCENT_SCALE,
+                clamp=False,
+            )
+        except (TypeError, ValueError):
+            return
+        if visible_fraction(raw, self._screens) >= 0.95:
+            return
+        spec = self._style_spec()
+        self._runtime_placement = Placement(
+            monitor="primary",
+            edge="top",
+            align="center",
+            offset_dp=ISLAND_OFFSET_DP,
+            along_dp=0,
+            shape=placement.shape,
+            size_preset=placement.size_preset,
         )
-        self.move(x, y)
+        self._placement_recovery_pending = True
+
+    def _screens_changed(self) -> None:
+        application = QApplication.instance()
+        self._screens = (
+            screen_descriptors(application) if application is not None else []
+        )
+        if not self._screens:
+            return
+        self._runtime_placement = None
+        monitor = self.settings.get("island_monitor")
+        if (
+            isinstance(monitor, dict)
+            and not any(screen.identity == monitor for screen in self._screens)
+            and not self._missing_monitor_logged
+        ):
+            log.warning(
+                "Island monitor is unavailable; using the primary screen for this run."
+            )
+            self._missing_monitor_logged = True
+        self._check_placement_recovery()
+        self.controller.refresh()
+        self._request_coexist_scan()
+        if self._placement_recovery_pending and self.isVisible():
+            QTimer.singleShot(0, self._show_placement_recovery)
+
+    def _show_placement_recovery(self) -> None:
+        if not self._placement_recovery_pending:
+            return
+        self._placement_recovery_pending = False
+        module = self.machine.active_module
+        self.view.set_glance(
+            module,
+            text("island_placement_recovered"),
+            self.view.glance_icon.text(),
+        )
+        self.controller.request_peek(
+            module, 100, ISLAND_PHONE_PEEK_DURATION_MS,
+        )
+
+    def eventFilter(self, watched, event) -> bool:
+        if watched in self._visibility_targets and event.type() in {
+            QEvent.Type.Enter,
+            QEvent.Type.MouseMove,
+            QEvent.Type.MouseButtonPress,
+        }:
+            self._visibility_activity_at = time.monotonic()
+        if (
+            watched not in self._drag_targets
+            or self.settings.get("island_locked") is not False
+        ):
+            return super().eventFilter(watched, event)
+        if event.type() == QEvent.Type.MouseButtonPress:
+            if event.button() == Qt.MouseButton.LeftButton:
+                self._drag_origin = event.globalPosition().toPoint()
+                self._drag_geometry = self.geometry()
+                self._dragging = False
+            return False
+        if event.type() == QEvent.Type.MouseMove and self._drag_origin is not None:
+            if event.buttons() & Qt.MouseButton.LeftButton:
+                current = event.globalPosition().toPoint()
+                delta = current - self._drag_origin
+                if not self._dragging and (
+                    delta.x() ** 2 + delta.y() ** 2
+                    < ISLAND_POSITION_DRAG_THRESHOLD_PX ** 2
+                ):
+                    return False
+                self._dragging = True
+                self.setGeometry(self._drag_geometry.translated(delta))
+                return True
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            if self._drag_origin is not None:
+                if self._dragging:
+                    self._finish_drag()
+                self._drag_origin = None
+                self._drag_geometry = None
+                was_dragging = self._dragging
+                self._dragging = False
+                return was_dragging
+        return super().eventFilter(watched, event)
+
+    def _finish_drag(self) -> None:
+        if not self._screens or self._drag_geometry is None:
+            return
+        geometry = self.geometry()
+        current = Rect(
+            geometry.x(), geometry.y(), geometry.width(), geometry.height(),
+        )
+        placement = snap_placement(
+            current,
+            self._screens,
+            self._placement(),
+            size=(current.width, current.height),
+            scale=self.settings.get("island_scale") / ISLAND_PERCENT_SCALE,
+            threshold_dp=ISLAND_POSITION_SNAP_DP,
+        )
+        saved = self.settings.update_atomically({
+            "island_monitor": placement.monitor,
+            "island_edge": placement.edge,
+            "island_align": placement.align,
+            "island_offset_dp": placement.offset_dp,
+            "island_offset_along_dp": placement.along_dp,
+        })
+        self.settings.data = saved
+        self._runtime_placement = None
+        self.controller.refresh()
 
     def _open_phone_page(self) -> None:
         self._open_studio_page("phone")
@@ -790,9 +1432,16 @@ class IslandWindow(QWidget):
         return manager
 
     def closeEvent(self, event) -> None:
+        self._request_game_resume()
+        if self._game_strip is not None:
+            self._game_strip.close()
+            self._game_strip = None
         self.controller.stop()
         self.settings_watcher.stop()
+        if self.screen_watcher is not None:
+            self.screen_watcher.stop()
         self.condition_timer.stop()
+        self.coexist_timer.stop()
         self._temporary_hide_timer.stop()
         self._stop_volume_listener()
         self._stop_clipboard_listener()
@@ -804,6 +1453,8 @@ class IslandWindow(QWidget):
         if self.hub.snapshot.pairing_open:
             self.hub_worker.request({"t": "pair_close"})
         self.hub_worker.stop()
+        self._coexist_worker.stop()
+        self._game_worker.stop()
         self.action_worker.stop()
         if self.module_worker is not None:
             self.module_worker.stop()

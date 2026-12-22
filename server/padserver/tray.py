@@ -112,6 +112,22 @@ def start(
             except OSError as exc:
                 log.warning("could not open the Island: %s", exc)
 
+        def on_reset_island_position(icon=None, item=None):
+            try:
+                from padstudio.core.settings import (
+                    SettingsStore,
+                    reset_island_position,
+                )
+
+                reset_island_position(SettingsStore(config.SETTINGS_PATH))
+                print("  Tray: Island position reset.", flush=True)
+            except (OSError, ImportError) as exc:
+                log.error("could not reset the Island position: %s", exc)
+                print(
+                    f"  Tray: could not reset the Island position: {exc}",
+                    flush=True,
+                )
+
         def on_autostart(icon=None, item=None):
             wanted = not autostart_enabled()
             if set_autostart(wanted):
@@ -138,6 +154,7 @@ def start(
             pystray.MenuItem("Pair phone", on_pair, default=True),
             pystray.MenuItem("Open padstudio", on_open_studio),
             pystray.MenuItem("Show Island", on_toggle_island),
+            pystray.MenuItem("Reset Island position", on_reset_island_position),
             pystray.MenuItem("Forget all phones", on_forget_phones),
             pystray.MenuItem(
                 "Start with Windows", on_autostart, checked=lambda item: autostart_enabled()

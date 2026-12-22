@@ -53,6 +53,24 @@ class IslandStateTests(unittest.TestCase):
         machine.set_conditions(pad_active=True, fullscreen=False, now=4.1)
         self.assertEqual(machine.state, IslandState.COMPACT)
 
+    def test_edge_reveal_suppresses_module_and_bar_peeks(self):
+        machine = IslandStateMachine()
+        machine.set_conditions(
+            pad_active=False,
+            fullscreen=False,
+            now=0,
+            suppress_peeks=True,
+        )
+        self.assertFalse(machine.request_peek("now", 60, 1, 4000))
+        self.assertFalse(machine.request_bar_peek("volume", 50, now=1))
+        machine.set_conditions(
+            pad_active=False,
+            fullscreen=False,
+            now=2,
+            suppress_peeks=False,
+        )
+        self.assertTrue(machine.request_peek("now", 60, 2, 4000))
+
     def test_click_tabs_escape_hover_and_close_delay(self):
         machine = IslandStateMachine(modules=["phone", "now"])
         self.assertTrue(machine.click())
@@ -110,6 +128,20 @@ class IslandGeometryTests(unittest.TestCase):
         self.assertEqual(
             island_size(IslandState.EXPANDED, module="phone"),
             IslandSize(440, 208),
+        )
+        self.assertEqual(
+            island_size(
+                IslandState.EXPANDED, module="phone",
+                size_preset="small",
+            ),
+            IslandSize(400, 208),
+        )
+        self.assertEqual(
+            island_size(
+                IslandState.EXPANDED, module="phone",
+                size_preset="large",
+            ),
+            IslandSize(480, 208),
         )
         self.assertEqual(
             island_size(IslandState.EXPANDED, module="now", scale=150),

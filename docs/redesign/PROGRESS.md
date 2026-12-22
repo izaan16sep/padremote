@@ -2,9 +2,9 @@
 
 ## Status
 
-M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. M33.1 remains on `izaanyaqoob57-hub-redesign-m33-1` (PR #12 unmerged to main); M33.2 was merged into that stack through PR #13 (merge commit `4d7ea8a`). M33.3 is the base for the combined M33.4-M33.6 branch `r25786808-ctrl-redesign-m33-4`; its single review PR targets `izaanyaqoob57-hub-redesign-m33-3`. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
+M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. PR #13 merged M33.2 into the M33.1 stack; M33.4-M33.6 were merged to main through PR #14 after PR #15 merged into `izaanyaqoob57-hub-redesign-m33-3`. The M34 branch was created from `r25786808-ctrl-redesign-m33-4` before that merge. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-62.**
+**Next free change number: C-63.**
 
 ### R36 line-count plan
 
@@ -28,9 +28,30 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M33.1 | Draft PR #12; CI green | Island page repair is implemented on `redesign-m33-1`, based on `main` at `e3e4a84`. The 397-test server suite passes; all 592 full Studio review checks and all 48 Island-page checks pass, and the shared-kit visual check passes. Both required PR checks pass. The Island matrix covers four looks, three text scales and three widths. Reports are in `docs/redesign/review/M33.1/`; the pre-change image is `docs/redesign/review/island-before.png`. Owner acceptance remains pending. |
 | M33.2 | Draft PR #13; CI green | Stacked on `izaanyaqoob57-hub-redesign-m33-1` as `izaanyaqoob57-hub-redesign-m33-2`; adds Lucide icon tabs and the Icons/Labels setting. The 407-test server suite (148 subtests) passes, all 592 full-matrix review checks pass, and all 8 look C29 kit checks pass. Both required PR checks pass. Reports are in `docs/redesign/review/M33.2/` and `docs/redesign/review/M33.2/kit/`. Owner acceptance remains pending. |
 | M33.3 | Draft PR #14 to main; CI green | Adds the ten K14 Island styles, style-driven Island/preview painting, the 1.6 s volume and brightness bars, persisted style/bar settings and the M33.1-compatible style picker (tiles, Match colours, Undo). Volume changes arrive immediately through Core Audio endpoint notifications, with the 1 Hz worker read kept as fallback. The 425-test server suite (148 subtests) passes, the styles harness has 966 entries with 0 failures (including 6 `float` baseline matches at 1.0x/1.25x/1.5x), and review artifacts total 2,556,038 bytes in `docs/redesign/review/M33.3/`. Both required PR checks pass. Owner acceptance remains pending. |
-| M33.4 | Locally complete; CI and owner checks pending | Island page and preview redesign, C34 readable-font harness, responsive style tiles, snapshot CLI and C35 comparison artifacts are implemented. The current full suite passes 450 tests and the full UI harness passes 614 checks; real-PC and manual acceptance remain pending. |
-| M33.5 | Locally complete; CI and owner checks pending | Home, Controls, Apps and Settings modules are implemented off by default. The dedicated module matrix passes all 112 Peek/Expanded checks; brightness remains read-only and Apps review never reads the host Start Menu. |
-| M33.6 | Locally complete; CI and owner checks pending | Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core helpers and WinAPI wrappers, and do not include Scenes or island priority mode. The full module matrix passes; real-PC and manual acceptance remain pending. |
+| M33.4 | Merged to main through PR #14 | Island page and preview redesign, C34 readable-font harness, responsive style tiles, snapshot CLI and C35 comparison artifacts are implemented. Real-PC and manual acceptance remain pending. |
+| M33.5 | Merged to main through PR #14 | Home, Controls, Apps and Settings modules are implemented off by default. The dedicated module matrix passes all 112 Peek/Expanded checks; brightness remains read-only and Apps review never reads the host Start Menu. |
+| M33.6 | Merged to main through PR #14 | Timers, Clipboard and Shelf modules are implemented off by default, reuse existing core helpers and WinAPI wrappers, and do not include Scenes or island priority mode. The full module matrix passes; real-PC and manual acceptance remain pending. |
+| M34 | Locally complete; CI and owner checks pending | Island placement and shape are implemented on a branch based on `r25786808-ctrl-redesign-m33-4`; the M33 stack has since merged to main through PR #14. The full server suite passes (465 tests, 188 subtests); the full UI harness passes all 615 checks, including C15's 1,440 geometry cases. M34 is not accepted. The owner-provided R49 baseline jitter p99 is unmeasured; real-PC verification and owner acceptance remain pending. |
+| M35 | Locally complete; CI and owner checks pending | Awareness, hiding, coexistence, privacy indicators and optional game mode are implemented on a branch stacked on M34. The full server suite passes (475 tests); the full UI review passes all 618 checks, including C19, C21 and C22. Local validation used Python 3.13 because Python 3.11 is unavailable. Real-PC behavior and owner acceptance remain unverified; M35 is not accepted. |
+
+### M34: Island placement and shape
+
+M34 preserves all four legacy `island_position` mappings and the original key, migrates placement settings to version 3, and adds pure K7 rectangle calculation. The Island can dock to any work-area edge, align along it, choose a monitor, use pill/rounded/notch shapes, drag and snap while unlocked, and recover to a temporary primary-screen default when less than 95% visible. Recovery does not rewrite saved placement. The Island page now uses ScreenMap and the required placement controls; reset is available in Studio and the tray. Safe mode applies runtime-only defaults.
+
+Review evidence is stored in `docs/redesign/review/M34/`. C15 covers 1,440 geometry cases across 1.0x, 1.25x and 1.5x review scales, including single and mixed-DPI dual-screen layouts; the full UI harness passes all 615 checks with no failures. The real-PC baseline jitter p99 requested by R49 has not been measured; no value is recorded. The M33 stack, including PR #15, has since merged to main through PR #14. M34 remains based on `r25786808-ctrl-redesign-m33-4`, is not yet merged, and still needs real-PC and owner checks.
+
+### M35: Awareness, hiding and privacy
+
+Implemented on `assalam-viper-m35-awareness-hiding-privacy`, stacked on `assalam-viper-m34-island-placement`. The pure visibility policy, non-activating hot zone, foreground app rules, capture exclusion, read-only coexistence scan, privacy dots and optional game-mode behavior are covered by fake-backed tests. The offscreen awareness harness covers all eight looks, Minimal/Compact/Peek/Expanded, the conflict Banner, 2,048 visibility-policy cases, privacy-dot disablement and distinct camera/microphone shapes. Its report and captures are in `docs/redesign/review/M35/`.
+
+The full server suite passes (475 tests), and the full UI review passes all 618 checks at 1.0x, 1.25x and 1.5x, including C19's 2,048 policy cases, C21's dots in every state and look, and C22's distinct shapes and conflict Banner. Review captures and `report.json` are in `docs/redesign/review/M35/`. Local validation used Python 3.13 because Python 3.11 is unavailable in the current environment. Real-PC checks remain unverified: foreground matching, capture exclusion, hot-zone behavior, coexistence actions, live wallpaper pause/resume, camera/microphone indicators, and the R49 jitter measurement. The owner acceptance checklist is pending:
+
+1. Verify each visibility mode, app hiding, fullscreen hiding, and hot-zone reveal on Windows.
+2. Record the screen with capture exclusion enabled and confirm the Island is absent.
+3. Confirm the conflict Banner appears beside another island app and its actions behave correctly.
+4. Open camera and microphone apps; confirm the dots appear and disappear, using `python tools/privacy_probe.py` if needed.
+5. Confirm live wallpaper pauses/resumes for a Direct3D fullscreen game and inspect the optional slim strip.
+6. Measure and record the R49 jitter baseline.
 
 ### M33.4: Island page and preview
 

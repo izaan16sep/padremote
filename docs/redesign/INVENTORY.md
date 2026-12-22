@@ -55,8 +55,14 @@ The M33.1 page replaces the Part 1 Island settings layout without removing its c
 | Part 1 control | Persisted setting | M33.1 location |
 | --- | --- | --- |
 | Show the Island | `island_enabled` | PageHeader master switch |
-| Position | `island_position` | Position card, read-only “Top centre”; the existing `top_center` value is retained |
-| Shift along edge | `island_horizontal_offset_dp` | Position card slider and Reset button |
+| Legacy position | `island_position` | Retained for compatibility; settings-version 3 migration maps all four legacy values to `island_edge` and `island_align` |
+| Edge alignment | `island_edge`, `island_align` | Placement ScreenMap and Start/Centre/End control |
+| Distance from edge | `island_offset_dp` | Placement card, 0–48 dp; defaults to 8 dp and is zero for a notch |
+| Shift along edge | `island_offset_along_dp` | Placement card, −800 to 800 dp; migrates the old `island_horizontal_offset_dp` value |
+| Selected monitor | `island_monitor` | Placement ScreenMap; `"primary"` or a name/serial/model identity |
+| Lock | `island_locked` | Placement card; locked by default |
+| Shape override | `island_shape` | Placement card; `"auto"`, `"pill"`, `"rounded"` or `"notch"` |
+| Expanded width preset | `island_size_preset` | Placement card; Small 400, Medium 440, Large 480 dp before Island scaling |
 | Size | `island_scale` | Appearance card size slider |
 | Reduce motion | `ui_reduce_motion` | Appearance card System/On/Off control |
 | When idle | `island_idle_style` | Behaviour card |
@@ -65,7 +71,7 @@ The M33.1 page replaces the Part 1 Island settings layout without removing its c
 | Hide in full-screen apps | `island_hide_fullscreen` | Behaviour card |
 | Module enablement and order | `island_modules` | Modules cards; switches, drag reorder and Alt+Up/Alt+Down |
 
-`island_offset_dp` remains the existing runtime edge inset and is not repurposed as the horizontal shift. The M33.1 page does not alter it or the existing close-delay and peek-duration behavior.
+`island_position` and `island_horizontal_offset_dp` remain in the settings file so existing installations are not destructively rewritten; the new placement keys take precedence after migration. Settings-version 3 preserves the old position string while mapping `top_center`, `top_left`, `top_right` and `bottom_center` to the new edge/alignment pair. Drag writes only the five placement values and merges them into the latest settings file atomically. Reset from the Studio or tray restores top/centre on the primary display without changing lock, shape, size or other settings.
 
 ## M33.2 Island tab style
 
@@ -81,9 +87,15 @@ The Style block lists all ten styles as tiles and persists `island_style` (`notc
 | Match colours | `look_id` | Applies the selected style's suggested look; Undo restores the previous style only when a style changed |
 | Volume bar | `island_bar_volume` | Default `true`; 1.6 s Peek bar on volume/mute changes |
 | Brightness bar | `island_bar_brightness` | Default `true`; 1.6 s Peek bar on brightness changes; absent source shows "Brightness is not available on this display" |
-| Shape override hook | `island_shape` | Default `"auto"`; a future non-auto value overrides only the style shape (M34) |
+| Shape override | `island_shape` | Default `"auto"` lets the style choose; `"pill"`, `"rounded"` and `"notch"` override the shape |
 
 `settings_version` 3 migration adds `island_style = "float"`, `island_shape = "auto"`, and boolean bar switches defaulting to `true`, coercing malformed values. Notification bars reuse the Peek state, return to the prior state after 1.6 s, extend on repeated changes, and are suppressed for fullscreen, app rule, user hide and `pad_active`. Volume changes are delivered immediately by the read-only Core Audio endpoint callback (`AudioVolumeWatcher`, marshalled to the UI thread with a queued Qt signal), with the `WindowsMediaBackend` read once per second kept as a fallback when registration fails; brightness is read from `WmiMonitorBrightness` through COM WMI on the hub worker thread (every 3 s) with a PowerShell fallback. The preview state switcher adds Volume and Brightness, and Play demo cycles Resting, Volume, Brightness and Open. Review evidence: `tests/test_m33_3_styles.py`, `tests/test_ui_smoke.py`, and `docs/redesign/review/M33.3/`.
+
+## M34 Island placement and shape
+
+The Island placement contract is implemented by the pure `ui/island/placement.py` helpers. Screen geometry and available work areas are read through `winapi/monitors.py`; Qt uses each screen's logical geometry and display scaling. The Island can dock to any work-area edge, align Start/Centre/End, apply edge and along-edge offsets, and preserve a monitor identity. Missing displays use the primary screen for the run without rewriting the saved monitor. A placement that becomes less than 95% visible recovers to the default top/centre/primary position for that run and shows one recovery Peek.
+
+The Studio Placement card uses `ScreenMap`, distance/shift sliders, lock, shape and expanded-size controls, plus Reset position. Dragging is available only while unlocked, snaps to the nearest screen edge, and atomically updates only placement keys. `padstudio --island --safe` applies temporary safe defaults without writing settings. The tray also exposes Reset Island position. The M34 C15 harness checks every style, edge and alignment across one- and two-monitor layouts, mixed display scales, taskbars on each edge and 100/125/150% Island scales.
 
 ## M33.5/M33.6 Island modules
 

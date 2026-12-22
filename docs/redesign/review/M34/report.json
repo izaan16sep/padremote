@@ -1,0 +1,54 @@
+{
+  "checks": {
+    "C15_placement_geometry": {
+      "passed": true,
+      "checks": {
+        "all_styles_edges_alignments_monitors_scales_taskbars": true
+      },
+      "case_count": 1440
+    },
+    "C34_harness_font": {
+      "passed": true,
+      "checks": {
+        "sample_glyphs_rendered": true
+      },
+      "font_family": "Segoe UI"
+    }
+  },
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "widths": [
+    1100
+  ],
+  "images": [
+    "ui-review-m34-placement\\placement_single_1x_1x.png",
+    "ui-review-m34-placement\\placement_dual_mixed_dpi_1x_1x.png",
+    "ui-review-m34-placement\\placement_single_1.25x_1.25x.png",
+    "ui-review-m34-placement\\placement_dual_mixed_dpi_1.25x_1.25x.png",
+    "ui-review-m34-placement\\placement_single_1.5x_1.5x.png",
+    "ui-review-m34-placement\\placement_dual_mixed_dpi_1.5x_1.5x.png"
+  ],
+  "font_family": "Segoe UI",
+  "timings_seconds": {
+    "worker_wall_by_scale": {
+      "1": 2.4,
+      "1.25": 2.091,
+      "1.5": 2.248
+    },
+    "worker_by_scale": {
+      "1": {},
+      "1.25": {},
+      "1.5": {}
+    },
+    "worker_phase_totals": {},
+    "worker_runtime_total": 6.739,
+    "worker_orchestration": 6.889,
+    "artifact_copy": 0.045,
+    "selftest": 0.049,
+    "total": 6.952
+  },
+  "selftest": "passed"
+}

@@ -11,6 +11,7 @@ from .shape import roundness_to_shape
 from .strings import (
     V1_REJECT, V2_REJECT, V3_REJECT, V4_REJECT, V5_REJECT,
     V6_REJECT, V7_REJECT, V10_REJECT, V11_REJECT, V12_REJECT,
+    V14_REJECT,
 )
 
 
@@ -203,5 +204,22 @@ def validate(theme) -> ValidationResult:
     elif colors["on_accent"] != on_accent:
         issues.append(Issue("on_accent", "V4", colors["on_accent"], on_accent))
         colors["on_accent"] = on_accent
+    theme = replace(theme, colors=colors)
+    for role in ("success", "warning"):
+        for background in ("surface", "island"):
+            rule = "V14" if background == "island" else "V6"
+            if contrast_ratio(colors[role], colors[background]) < 3.0:
+                if not _adjust(
+                    role, rule, colors[role], [colors[background]],
+                    3.0, issues, colors,
+                ):
+                    return ValidationResult(
+                        theme, tuple(issues), True, V14_REJECT,
+                    )
+        if any(
+            contrast_ratio(colors[role], colors[background]) < 3.0
+            for background in ("surface", "island")
+        ):
+            return ValidationResult(theme, tuple(issues), True, V14_REJECT)
     theme = replace(theme, colors=colors)
     return ValidationResult(theme, tuple(issues), False, "")
