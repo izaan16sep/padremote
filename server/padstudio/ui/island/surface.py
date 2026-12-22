@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QPainter
+from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QWidget
 
 from .paint import paint_island_shell, shell_rect
-from .styles import IslandStyleSpec, style_for
+from .styles import IslandStyleSpec, shape_for, style_for
 
 
 class IslandSurface(QWidget):
@@ -16,6 +16,8 @@ class IslandSurface(QWidget):
         self._style_id = "float"
         self._shape_override = "auto"
         self._edge = "top"
+        self._backdrop: QImage | None = None
+        self._surface_mode = "glass"
         self.spec: IslandStyleSpec = style_for("float")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
@@ -28,6 +30,14 @@ class IslandSurface(QWidget):
     def set_style(self, style_id: object) -> None:
         self._style_id = style_for(style_id).id
         self.spec = style_for(style_id)
+        self.update()
+
+    def set_backdrop(self, image: QImage | None, surface_mode: str) -> None:
+        self._backdrop = image
+        self._surface_mode = (
+            surface_mode if surface_mode in {"solid", "glass", "backdrop"}
+            else "glass"
+        )
         self.update()
 
     @property
@@ -63,9 +73,32 @@ class IslandSurface(QWidget):
             radius = max(0.0, radius - 3.0)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        has_backdrop = (
+            self._surface_mode == "backdrop"
+            and self._backdrop is not None
+            and not self._backdrop.isNull()
+            and shape_for(self.spec, self._shape_override) != "bare"
+        )
+        if has_backdrop:
+            from .paint import style_path
+
+            path = style_path(
+                rect, self.spec, radius,
+                shape_override=self._shape_override,
+                edge=self._edge,
+            )
+            painter.save()
+            painter.setClipPath(path)
+            painter.drawImage(self.rect(), self._backdrop)
+            painter.restore()
         paint_island_shell(
             painter, rect, theme, self.spec, radius,
+            opacity=(
+                1.0 if self._surface_mode == "solid"
+                else None
+            ),
             shape_override=self._shape_override,
             edge=self._edge,
+            paint_fill=not has_backdrop,
         )
         painter.end()

@@ -10,7 +10,8 @@
     "island": "#1c2430", "on_island": "#f3f6fb",
     "island_muted": "#b7c0d2", "glow": "#2f6fb3"
   },
-  "material": "glass", "glass_opacity": 0.78, "roundness": 0.8,
+  "material": "acrylic", "glass_opacity": 0.78, "blur": 24, "noise": 0.03,
+  "roundness": 0.8,
   "type": {"text_family": "ui", "scale": 1.0},
   "motion": {"scale": 1.0}, "density": "normal",
   "accent_source": "fixed",

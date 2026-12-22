@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
             "studio", "island", "island_page", "looks", "kit", "swatches",
             "styles", "modules", "placement",
             "awareness",
+            "backdrop",
         ]
     )
     parser.add_argument("--widths", nargs="+", type=int)
@@ -57,7 +58,10 @@ def main(argv: list[str] | None = None) -> int:
         print("Review harness self-tests passed." if passed else "Review harness self-test failed.")
         return 0 if passed else 1
     args.out.mkdir(parents=True, exist_ok=True)
-    if args.only == "swatches":
+    if args.only == "backdrop":
+        from padstudio.review.backdrop import render_backdrop_review
+        report = render_backdrop_review(args.out, args.scales)
+    elif args.only == "swatches":
         make_swatches().save(args.out / "swatches.png", optimize=True)
         report = {"checks": {}, "images": [str(args.out / "swatches.png")]}
     elif args.only == "kit":
@@ -182,6 +186,11 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         report = _render_scales(args)
+    if args.only is None and args.worker_scale is None:
+        from padstudio.review.backdrop import render_backdrop_review
+        backdrop_report = render_backdrop_review(args.out, args.scales)
+        report.setdefault("checks", {}).update(backdrop_report["checks"])
+        report.setdefault("images", []).extend(backdrop_report["images"])
     if args.worker_scale is None:
         started = time.perf_counter()
         report["selftest"] = "passed" if run_selftest() else "failed"

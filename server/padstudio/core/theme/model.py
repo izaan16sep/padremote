@@ -54,6 +54,8 @@ class Theme:
     colors: Mapping[str, str]
     material: str
     glass_opacity: float
+    blur: float
+    noise: float
     roundness: float
     shape: object
     type: ThemeType

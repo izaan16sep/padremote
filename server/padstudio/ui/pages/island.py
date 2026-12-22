@@ -958,6 +958,29 @@ class IslandPage(Page):
             else text("island_capture_unsupported")
         )
         self.behaviour.add_row(self.capture_row)
+        self.blur_row, self.blur = self._segmented_row(
+            "island_blur",
+            "island_blur_description",
+            ("island_blur_off", "island_blur_auto"),
+            ("off", "auto"),
+            self.settings.get("island_blur"),
+            "island_blur",
+        )
+        self.blur.setAccessibleName(text("island_blur"))
+        self.blur.buttons[1].setEnabled(capture_exclusion_supported())
+        self.blur.buttons[1].setToolTip(
+            text("island_blur_auto")
+            if capture_exclusion_supported()
+            else text("island_blur_unsupported")
+        )
+        self.behaviour.add_row(self.blur_row)
+        self.smart_glass_row = self._toggle_row(
+            "island_smart_glass",
+            "island_smart_glass_description",
+            "island_smart_glass",
+        )
+        self.smart_glass_toggle = self.smart_glass_row.toggle
+        self.behaviour.add_row(self.smart_glass_row)
         self.privacy_row = self._toggle_row(
             "island_privacy_dots",
             "island_privacy_dots",
@@ -1404,6 +1427,8 @@ class IslandPage(Page):
             values.get("island_autohide_s"),
             values.get("island_hide_apps"),
             values.get("island_hide_from_capture"),
+            values.get("island_blur"),
+            values.get("island_smart_glass"),
             values.get("island_privacy_dots"),
             values.get("game_mode"),
             values.get("game_mode_strip"),
@@ -1475,6 +1500,14 @@ class IslandPage(Page):
                 button.blockSignals(True)
                 button.setChecked(value == visibility)
                 button.blockSignals(False)
+            for value, button in zip(
+                ("off", "auto"), self.blur.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(
+                    value == self.settings.get("island_blur")
+                )
+                button.blockSignals(False)
             self.autohide.blockSignals(True)
             self.autohide.setValue(self.settings.get("island_autohide_s"))
             self.autohide_value.setText(
@@ -1486,6 +1519,7 @@ class IslandPage(Page):
                 (self.brightness_bar_toggle, "island_bar_brightness"),
                 (self.hide_fullscreen_row.toggle, "island_hide_fullscreen"),
                 (self.capture_toggle, "island_hide_from_capture"),
+                (self.smart_glass_toggle, "island_smart_glass"),
                 (self.privacy_toggle, "island_privacy_dots"),
                 (self.game_mode_toggle, "game_mode"),
                 (self.game_strip_toggle, "game_mode_strip"),

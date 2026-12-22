@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
-from PySide6.QtGui import QCursor
+from PySide6.QtGui import QCursor, QImage
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractSlider,
@@ -45,6 +45,8 @@ from ...ui.metrics import (
     ISLAND_COEXIST_POLL_MS,
     ISLAND_CONFLICT_PEEK_PRIORITY,
     ISLAND_CONFLICT_PEEK_MS,
+    ISLAND_BACKDROP_REFRESH_MS,
+    ISLAND_BACKDROP_SETTLE_MS,
 )
 from ...ui.services.hub import Hub, parse_brightness
 from ...ui.services.ipc_worker import IpcWorker, NO_CHANGE
@@ -56,13 +58,16 @@ from ...winapi.brightness import read_brightness
 from ...winapi.clipboard import ClipboardListener
 from ...winapi.fullscreen import is_fullscreen
 from ...winapi.foreground import executable_matches, foreground_executable
-from ...winapi.capture import set_capture_exclusion
+from ...winapi.capture import capture_exclusion_supported, set_capture_exclusion
 from ...winapi.privacy import read_privacy_status
 from ...winapi.monitors import ScreenWatcher, screen_descriptors
 from ...winapi.windowstyle import apply_island_window_style
 from padserver import config as server_config
 
 from .bars import NativeVolumeSource
+from .backdrop import (
+    BackdropProvider, blur_tint, should_capture_backdrop, surface_mode,
+)
 from .controller import IslandController
 from .geometry import island_size
 from .placement import Placement, Rect, compute_rect, snap_placement, visible_fraction
@@ -147,11 +152,14 @@ class IslandWindow(QWidget):
         capture_exclusion_setter=None,
         privacy_reader=None,
         wallpaper_adapter=None,
+        backdrop_provider=None,
+        transparency_reader=None,
     ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.settings = settings or SettingsStore(server_config.SETTINGS_PATH)
+        self._island_enabled = self.settings.get("island_enabled") is True
         self.safe_mode = safe_mode
         if safe_mode:
             self.settings.set_run_overrides(_SAFE_RUN_OVERRIDES)
@@ -170,6 +178,17 @@ class IslandWindow(QWidget):
         self._game_mode_pause_pending = False
         self._game_mode_paused_wallpaper = False
         self._capture_exclusion_active = False
+        self._backdrop_provider = backdrop_provider or BackdropProvider()
+        self._transparency_reader = (
+            transparency_reader or self._backdrop_provider.transparency_enabled
+        )
+        self._backdrop_request = None
+        self._backdrop_generation = 0
+        self._backdrop_pending_generation: int | None = None
+        self._backdrop_refresh_pending = False
+        self._backdrop_transparency_enabled = True
+        self._fullscreen_for_backdrop = False
+        self._backdrop_error_logged = False
         self._game_strip: GameStripWindow | None = None
         self._game_worker = IpcWorker(
             None,
@@ -233,11 +252,13 @@ class IslandWindow(QWidget):
                 "brightness": self._brightness_poll_job,
                 "volume": self._volume_poll_job,
                 "privacy": self._privacy_poll_job,
+                "backdrop": self._backdrop_job,
             },
         )
         primed = self.hub_worker.prime(("brightness", "volume"))
         self.action_worker = IpcWorker(client)
         self.hub = Hub(self.hub_worker, initial_volume=primed.get("volume"))
+        self.hub_worker.result.connect(self._backdrop_result)
         self.phone_module = PhoneModule()
         self.now_module = NowModule(self.action_worker)
         self.system_module = SystemModule()
@@ -404,7 +425,6 @@ class IslandWindow(QWidget):
         )
         self.controls_module.set_brightness(self._last_brightness)
 
-        self._island_enabled = self.settings.get("island_enabled") is True
         self.view.set_privacy_dots_enabled(
             self.settings.get("island_privacy_dots") is True,
         )
@@ -418,6 +438,15 @@ class IslandWindow(QWidget):
         self.condition_timer = QTimer(self)
         self.condition_timer.setInterval(ISLAND_VISIBILITY_POLL_MS)
         self.condition_timer.timeout.connect(self._check_conditions)
+        self.backdrop_timer = QTimer(self)
+        self.backdrop_timer.setInterval(ISLAND_BACKDROP_REFRESH_MS)
+        self.backdrop_timer.timeout.connect(self._request_backdrop_capture)
+        self.backdrop_settle_timer = QTimer(self)
+        self.backdrop_settle_timer.setSingleShot(True)
+        self.backdrop_settle_timer.setInterval(ISLAND_BACKDROP_SETTLE_MS)
+        self.backdrop_settle_timer.timeout.connect(
+            self._request_backdrop_capture,
+        )
         self.coexist_timer = QTimer(self)
         self.coexist_timer.setInterval(ISLAND_COEXIST_POLL_MS)
         self.coexist_timer.timeout.connect(self._request_coexist_scan)
@@ -450,17 +479,43 @@ class IslandWindow(QWidget):
                 self._request_coexist_scan()
                 if not self.coexist_timer.isActive():
                     self.coexist_timer.start()
+                self._request_backdrop_capture()
 
     def hideEvent(self, event) -> None:
         self.hub.hide()
         self.coexist_timer.stop()
+        self.backdrop_timer.stop()
+        self.backdrop_settle_timer.stop()
+        self._invalidate_backdrop()
+        self.surface.set_backdrop(
+            None,
+            surface_mode(
+                self.theme_manager.theme.material,
+                self.settings.get("island_blur"),
+                False,
+                self._backdrop_transparency_enabled,
+            ),
+        )
         super().hideEvent(event)
+        self._apply_capture_exclusion()
 
     def _style_spec(self):
         return style_for(self.settings.get("island_style"))
 
     def _theme_changed(self, _theme) -> None:
         self.controller.refresh()
+        self._apply_capture_exclusion()
+        self._request_backdrop_capture()
+
+    def moveEvent(self, event) -> None:
+        super().moveEvent(event)
+        if hasattr(self, "backdrop_settle_timer"):
+            self.backdrop_settle_timer.start()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, "backdrop_settle_timer"):
+            self.backdrop_settle_timer.start()
 
     def _volume_job(self):
         sample = self._volume_source.read() if self._volume_source is not None else None
@@ -668,18 +723,192 @@ class IslandWindow(QWidget):
             self._game_strip = None
 
     def _apply_capture_exclusion(self) -> None:
-        enabled = self.settings.get("island_hide_from_capture") is True
-        if not enabled and not self._capture_exclusion_active:
-            return
+        blur_enabled = (
+            self._island_enabled
+            and self.isVisible()
+            and self.settings.get("island_blur") == "auto"
+            and self.theme_manager.theme.material in {"glass", "acrylic"}
+            and capture_exclusion_supported()
+        )
+        enabled = (
+            self.settings.get("island_hide_from_capture") is True
+            or blur_enabled
+        )
+        if enabled == self._capture_exclusion_active:
+            return True
         try:
             applied = self._capture_exclusion_setter(int(self.winId()), enabled)
+        except (OSError, TypeError, ValueError):
+            log.warning("Island capture exclusion could not be updated.")
+            return False
+        if not applied:
+            log.warning("Island capture exclusion could not be updated.")
+            return False
+        self._capture_exclusion_active = enabled
+        return True
+
+    def _release_capture_exclusion(self) -> None:
+        if not self._capture_exclusion_active:
+            return
+        try:
+            applied = self._capture_exclusion_setter(int(self.winId()), False)
         except (OSError, TypeError, ValueError):
             log.warning("Island capture exclusion could not be updated.")
             return
         if not applied:
             log.warning("Island capture exclusion could not be updated.")
             return
-        self._capture_exclusion_active = enabled
+        self._capture_exclusion_active = False
+
+    def _request_backdrop_capture(self) -> None:
+        theme = self.theme_manager.theme
+        material = theme.material
+        blur = self.settings.get("island_blur")
+        allowed = should_capture_backdrop(
+            material,
+            blur,
+            self._island_enabled and self.isVisible(),
+            self.hub.snapshot.pad_active,
+            self._fullscreen_for_backdrop,
+        )
+        if not allowed:
+            self.backdrop_timer.stop()
+            self._invalidate_backdrop()
+            self.surface.set_backdrop(
+                None,
+                surface_mode(
+                    material, blur, False,
+                    self._backdrop_transparency_enabled,
+                ),
+            )
+            self._apply_capture_exclusion()
+            return
+        if not capture_exclusion_supported():
+            self.backdrop_timer.stop()
+            self._invalidate_backdrop()
+            self.surface.set_backdrop(None, "glass")
+            return
+        if not self._apply_capture_exclusion() or not self._capture_exclusion_active:
+            self.surface.set_backdrop(None, "glass")
+            if not self.backdrop_timer.isActive():
+                self.backdrop_timer.start()
+            return
+        if self._backdrop_pending_generation is not None:
+            self._backdrop_refresh_pending = True
+            return
+        application = QApplication.instance()
+        screen = (
+            application.screenAt(self.geometry().center())
+            if application is not None else None
+        )
+        if screen is None and application is not None:
+            screen = application.primaryScreen()
+        if screen is None:
+            self.surface.set_backdrop(None, "glass")
+            return
+        self._backdrop_generation += 1
+        generation = self._backdrop_generation
+        self._backdrop_request = (
+            generation,
+            screen,
+            self.geometry(),
+            material,
+            theme,
+            self.settings.get("island_smart_glass") is True,
+        )
+        self._backdrop_pending_generation = generation
+        self.hub_worker.request({"t": "backdrop"})
+        if not self.backdrop_timer.isActive():
+            self.backdrop_timer.start()
+
+    def _backdrop_job(self):
+        request = self._backdrop_request
+        if request is None:
+            return None
+        generation, screen, rect, material, theme, smart_glass = request
+        transparency_enabled = bool(self._transparency_reader())
+        if not transparency_enabled:
+            return {
+                "generation": generation,
+                "transparency_enabled": False,
+                "image": None,
+            }
+        pixels = self._backdrop_provider.capture(screen, rect)
+        if pixels is None:
+            return {
+                "generation": generation,
+                "transparency_enabled": True,
+                "image": None,
+            }
+        image = blur_tint(
+            pixels, material, theme, smart_glass=smart_glass,
+        )
+        return {
+            "generation": generation,
+            "transparency_enabled": True,
+            "image": (image.width, image.height, image.tobytes()),
+        }
+
+    def _backdrop_result(self, response: object) -> None:
+        if not isinstance(response, dict) or response.get("t") != "backdrop":
+            return
+        pending_generation = self._backdrop_pending_generation
+        self._backdrop_pending_generation = None
+        value = response.get("value")
+        if response.get("ok") is True and value is None:
+            if self._backdrop_refresh_pending:
+                self._backdrop_refresh_pending = False
+                self._request_backdrop_capture()
+            return
+        generation = (
+            value.get("generation") if isinstance(value, dict) else None
+        )
+        if (
+            response.get("ok") is not True
+            or not isinstance(value, dict)
+            or generation != pending_generation
+        ):
+            if not self._backdrop_error_logged:
+                log.warning("Island backdrop capture failed; using Glass.")
+                self._backdrop_error_logged = True
+            self.surface.set_backdrop(None, "glass")
+        elif generation == self._backdrop_generation:
+            self._backdrop_error_logged = False
+            self._backdrop_transparency_enabled = (
+                value.get("transparency_enabled") is True
+            )
+            payload = value.get("image")
+            image = None
+            if (
+                isinstance(payload, tuple)
+                and len(payload) == 3
+                and isinstance(payload[0], int)
+                and isinstance(payload[1], int)
+                and isinstance(payload[2], bytes)
+            ):
+                width, height, pixels = payload
+                if width > 0 and height > 0 and len(pixels) == width * height * 3:
+                    image = QImage(
+                        pixels, width, height, width * 3,
+                        QImage.Format.Format_RGB888,
+                    ).copy()
+            self.surface.set_backdrop(
+                image,
+                surface_mode(
+                    self.theme_manager.theme.material,
+                    self.settings.get("island_blur"),
+                    image is not None,
+                    self._backdrop_transparency_enabled,
+                ),
+            )
+        if self._backdrop_refresh_pending:
+            self._backdrop_refresh_pending = False
+            self._request_backdrop_capture()
+
+    def _invalidate_backdrop(self) -> None:
+        self._backdrop_generation += 1
+        self._backdrop_request = None
+        self._backdrop_refresh_pending = False
 
     def _sync_hotzone(self, allowed: bool) -> None:
         mode = self.settings.get("island_visibility")
@@ -811,6 +1040,8 @@ class IslandWindow(QWidget):
             pad_active=snapshot.pad_active,
             fullscreen=self.machine.fullscreen,
         )
+        if previous.pad_active != snapshot.pad_active:
+            self._request_backdrop_capture()
         if previous.pairing_open and not snapshot.pairing_open:
             self.controller.end_peek("phone")
         for module in self.view.modules.values():
@@ -1003,7 +1234,9 @@ class IslandWindow(QWidget):
         else:
             self._foreground_checked_at = 0.0
             self._foreground_app_rule = False
+        previous_backdrop_fullscreen = self._fullscreen_for_backdrop
         d3d_fullscreen = is_fullscreen()
+        self._fullscreen_for_backdrop = d3d_fullscreen
         fullscreen = (
             d3d_fullscreen
             if self.settings.get("island_hide_fullscreen") is True
@@ -1058,6 +1291,8 @@ class IslandWindow(QWidget):
             hidden_by_mode=mode_hidden,
             suppress_peeks=mode == "edge_reveal",
         )
+        if previous_backdrop_fullscreen != d3d_fullscreen:
+            self._request_backdrop_capture()
 
     def _settings_changed(self, values: object) -> None:
         if not isinstance(values, dict):
@@ -1153,6 +1388,7 @@ class IslandWindow(QWidget):
             self._request_coexist_scan()
         elif previous_state is not self.machine.state:
             self.controller.apply_transition(previous_state)
+        self._request_backdrop_capture()
 
     def _look_signature(self) -> tuple[object, ...]:
         return (
@@ -1433,6 +1669,7 @@ class IslandWindow(QWidget):
 
     def closeEvent(self, event) -> None:
         self._request_game_resume()
+        self._release_capture_exclusion()
         if self._game_strip is not None:
             self._game_strip.close()
             self._game_strip = None
@@ -1443,6 +1680,9 @@ class IslandWindow(QWidget):
         self.condition_timer.stop()
         self.coexist_timer.stop()
         self._temporary_hide_timer.stop()
+        self.backdrop_timer.stop()
+        self.backdrop_settle_timer.stop()
+        self._invalidate_backdrop()
         self._stop_volume_listener()
         self._stop_clipboard_listener()
         for module in self.view.modules.values():

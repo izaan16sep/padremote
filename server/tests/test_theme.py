@@ -107,6 +107,18 @@ class ThemeLibraryTests(unittest.TestCase):
         self.assertIsNotNone(imported.theme)
         self.assertEqual(imported.theme.colors, midnight.colors)
 
+        invalid_numbers = json.loads(
+            (self.builtin / "midnight.json").read_text(encoding="utf-8"),
+        )
+        invalid_numbers["blur"] = "not-a-number"
+        invalid_numbers["noise"] = "not-a-number"
+        invalid = Path(self.temp.name) / "invalid-numbers.json"
+        invalid.write_text(json.dumps(invalid_numbers), encoding="utf-8")
+        clamped = self.library.import_file(invalid)
+        self.assertIsNotNone(clamped.theme, clamped.error)
+        self.assertEqual(clamped.theme.blur, 24)
+        self.assertEqual(clamped.theme.noise, 0.03)
+
         huge = Path(self.temp.name) / "huge.json"
         huge.write_text("x" * (64 * 1024 + 1), encoding="utf-8")
         self.assertIn("64 KB", self.library.import_file(huge).error)
@@ -211,8 +223,19 @@ class ThemeValidationTests(unittest.TestCase):
         theme = self.library.resolve("midnight")
         rejected = validate(replace(theme, mode="sepia"))
         self.assertTrue(rejected.rejected)
-        rejected = validate(replace(theme, material="acrylic"))
-        self.assertTrue(rejected.rejected)
+        accepted = validate(replace(theme, material="acrylic"))
+        self.assertFalse(accepted.rejected)
+
+    def test_blur_and_noise_are_clamped_by_v15(self):
+        theme = self.library.resolve("midnight")
+        result = validate(replace(theme, blur=60, noise=-0.1))
+        self.assertFalse(result.rejected)
+        self.assertEqual(result.theme.blur, 48)
+        self.assertEqual(result.theme.noise, 0)
+        self.assertEqual(
+            {issue.rule for issue in result.issues},
+            {"V15"},
+        )
 
 
 class ThemeSettingsTests(unittest.TestCase):
@@ -223,6 +246,8 @@ class ThemeSettingsTests(unittest.TestCase):
         self.assertEqual(once, twice)
         self.assertEqual(twice["settings_version"], 3)
         self.assertEqual(twice["look_id"], "midnight")
+        self.assertEqual(twice["island_blur"], "off")
+        self.assertTrue(twice["island_smart_glass"])
 
     def test_corrupt_settings_fall_back_to_defaults(self):
         with tempfile.TemporaryDirectory() as directory:

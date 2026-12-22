@@ -73,7 +73,7 @@ def style_path(
 def island_opacity(theme) -> float:
     return (
         max(ISLAND_GLASS_MIN_OPACITY, min(1.0, theme.glass_opacity))
-        if theme.material == "glass"
+        if theme.material in {"glass", "acrylic"}
         else 1.0
     )
 
@@ -90,6 +90,7 @@ def paint_island_shell(
     selected_outline: bool = True,
     shape_override: str = "auto",
     edge: str = "top",
+    paint_fill: bool = True,
 ) -> None:
     """Paint an Island surface/peek/preview shell in the current theme look.
 
@@ -102,14 +103,15 @@ def paint_island_shell(
 
     if spec.id == "float" and shape_override == "auto":
         alpha = island_opacity(theme) if opacity is None else opacity
-        painter.setCompositionMode(
-            QPainter.CompositionMode.CompositionMode_Source
-        )
         path = QPainterPath()
         path.addRoundedRect(rect, radius, radius)
-        fill = QColor(colors["island"])
-        fill.setAlpha(round(255 * alpha))
-        painter.fillPath(path, fill)
+        if paint_fill:
+            painter.setCompositionMode(
+                QPainter.CompositionMode.CompositionMode_Source
+            )
+            fill = QColor(colors["island"])
+            fill.setAlpha(round(255 * alpha))
+            painter.fillPath(path, fill)
         border = QColor(colors["on_island"])
         border.setAlpha(
             round(255 * border_alpha / ISLAND_PERCENT_SCALE)
@@ -149,12 +151,13 @@ def paint_island_shell(
         rect, spec, radius, shape_override=shape_override, edge=edge,
     )
     alpha = island_opacity(theme) if opacity is None else opacity
-    fill = QColor(colors["island"])
-    fill.setAlpha(round(255 * alpha))
-    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(fill)
-    painter.drawPath(path)
+    if paint_fill:
+        fill = QColor(colors["island"])
+        fill.setAlpha(round(255 * alpha))
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        painter.drawPath(path)
 
     if spec.id == "twin":
         # A subtle inner pod split, still drawn from look colour roles.

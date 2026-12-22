@@ -923,7 +923,7 @@ def _check_window(
         theme = widget.theme_manager.theme
         opacity = (
             max(0.72, min(1.0, theme.glass_opacity))
-            if theme.material == "glass"
+            if theme.material in {"glass", "acrylic"}
             else 1.0
         )
         minimum_alpha = round(255 * max(0.0, opacity - 0.01))
@@ -1078,7 +1078,7 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
 
 
 def _style_opacity(theme) -> float:
-    if theme.material == "glass":
+    if theme.material in {"glass", "acrylic"}:
         return max(0.72, min(1.0, theme.glass_opacity))
     return 1.0
 

@@ -75,6 +75,8 @@ def generate_from_accent(accent: str, mode: str = "dark", name: str = "Custom") 
         colors=colors,
         material="solid",
         glass_opacity=0.78,
+        blur=24,
+        noise=0.03,
         roundness=0.7,
         shape=roundness_to_shape(0.7),
         type=ThemeType("ui", 1.0),
