@@ -47,7 +47,10 @@ from ...ui.metrics import (
     ISLAND_CONFLICT_PEEK_MS,
     ISLAND_BACKDROP_REFRESH_MS,
     ISLAND_BACKDROP_SETTLE_MS,
+    ISLAND_WALLPAPER_POLL_MS,
 )
+from ...core.theme.dominant import accent_from_art, accent_from_image_file
+from ...native.wallpaper import get_wallpaper as read_current_wallpaper
 from ...ui.services.hub import Hub, parse_brightness
 from ...ui.services.ipc_worker import IpcWorker, NO_CHANGE
 from ...ui.strings import text
@@ -152,6 +155,7 @@ class IslandWindow(QWidget):
         capture_exclusion_setter=None,
         privacy_reader=None,
         wallpaper_adapter=None,
+        wallpaper_reader: Callable[[], str] | None = None,
         backdrop_provider=None,
         transparency_reader=None,
     ) -> None:
@@ -174,6 +178,11 @@ class IslandWindow(QWidget):
         self.wallpaper_adapter = (
             wallpaper_adapter or WallpaperEngineAdapter(Runner())
         )
+        self._wallpaper_reader = wallpaper_reader or read_current_wallpaper
+        self._dynamic_source = "fixed"
+        self._wallpaper_accent = ""
+        self._wallpaper_signature = _UNSET
+        self._wallpaper_pending = False
         self._game_mode_active = False
         self._game_mode_pause_pending = False
         self._game_mode_paused_wallpaper = False
@@ -253,14 +262,19 @@ class IslandWindow(QWidget):
                 "volume": self._volume_poll_job,
                 "privacy": self._privacy_poll_job,
                 "backdrop": self._backdrop_job,
+                "accent": self._accent_job,
+                "wallpaper": self._wallpaper_job,
             },
         )
         primed = self.hub_worker.prime(("brightness", "volume"))
         self.action_worker = IpcWorker(client)
         self.hub = Hub(self.hub_worker, initial_volume=primed.get("volume"))
         self.hub_worker.result.connect(self._backdrop_result)
+        self.hub_worker.result.connect(self._dynamic_result)
         self.phone_module = PhoneModule()
-        self.now_module = NowModule(self.action_worker)
+        self.now_module = NowModule(
+            self.action_worker, theme_manager=self.theme_manager,
+        )
         self.system_module = SystemModule()
         self._apps_loader = apps_loader
         self._clipboard_listener_factory = clipboard_listener_factory
@@ -392,13 +406,18 @@ class IslandWindow(QWidget):
         self._apply_capture_exclusion()
 
         reduce_motion = self.settings.get("ui_reduce_motion")
+        system_animations_enabled = (
+            show_animations_enabled()
+            if reduce_motion == "system"
+            else True
+        )
+        self.theme_manager.set_reduced_motion(
+            reduce_motion == "on"
+            or (reduce_motion == "system" and not system_animations_enabled)
+        )
         self.controller = IslandController(
             self,
-            system_animations_enabled=(
-                show_animations_enabled()
-                if reduce_motion == "system"
-                else True
-            ),
+            system_animations_enabled=system_animations_enabled,
             now=clock or time.monotonic,
         )
         self._last_snapshot = self.hub.snapshot
@@ -458,12 +477,16 @@ class IslandWindow(QWidget):
         self._hotzone_reveal_timer.setSingleShot(True)
         self._hotzone_reveal_timer.setInterval(self.machine.hover_delay_ms)
         self._hotzone_reveal_timer.timeout.connect(self._reveal_from_hotzone)
+        self.wallpaper_timer = QTimer(self)
+        self.wallpaper_timer.setInterval(ISLAND_WALLPAPER_POLL_MS)
+        self.wallpaper_timer.timeout.connect(self._request_wallpaper_accent)
         # Prime the event listener during construction (like the hub worker
         # jobs) so its one-time COM endpoint setup does not overlap the
         # collapsed Island's idle-CPU measurement window (R48).
         self._start_volume_listener()
         if self.clipboard_module.enabled:
             self._start_clipboard_listener()
+        self._sync_dynamic_source()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -479,11 +502,16 @@ class IslandWindow(QWidget):
                 self._request_coexist_scan()
                 if not self.coexist_timer.isActive():
                     self.coexist_timer.start()
+                if self._dynamic_source == "wallpaper":
+                    if not self.wallpaper_timer.isActive():
+                        self.wallpaper_timer.start()
+                    self._request_wallpaper_accent()
                 self._request_backdrop_capture()
 
     def hideEvent(self, event) -> None:
         self.hub.hide()
         self.coexist_timer.stop()
+        self.wallpaper_timer.stop()
         self.backdrop_timer.stop()
         self.backdrop_settle_timer.stop()
         self._invalidate_backdrop()
@@ -502,10 +530,101 @@ class IslandWindow(QWidget):
     def _style_spec(self):
         return style_for(self.settings.get("island_style"))
 
-    def _theme_changed(self, _theme) -> None:
+    def _theme_changed(self, theme) -> None:
+        self._sync_dynamic_source()
+        if theme is not getattr(
+            self.theme_manager, "base_theme", self.theme_manager.theme,
+        ):
+            return
         self.controller.refresh()
         self._apply_capture_exclusion()
         self._request_backdrop_capture()
+
+    def _accent_source(self) -> str:
+        setting = self.settings.get("look_accent_source")
+        if setting in {"fixed", "album", "wallpaper"}:
+            return setting
+        base = getattr(
+            self.theme_manager, "base_theme", self.theme_manager.theme,
+        )
+        source = getattr(base, "accent_source", "fixed")
+        return source if source in {"fixed", "album", "wallpaper"} else "fixed"
+
+    def _sync_dynamic_source(self) -> None:
+        source = self._accent_source()
+        changed = source != self._dynamic_source
+        self._dynamic_source = source
+        self.hub.set_dynamic_source(source)
+        if source == "wallpaper":
+            if not self.wallpaper_timer.isActive():
+                self.wallpaper_timer.start()
+            if changed:
+                self._request_wallpaper_accent()
+        else:
+            self.wallpaper_timer.stop()
+        if source == "album":
+            accent = self.hub.snapshot.media.accent or None
+        elif source == "wallpaper":
+            accent = self._wallpaper_accent or None
+        else:
+            accent = None
+        self.theme_manager.apply_dynamic_accent(accent)
+
+    def _apply_dynamic_accent(self, accent: str | None) -> None:
+        self.theme_manager.apply_dynamic_accent(accent or None)
+
+    def _accent_job(self):
+        art = self.hub._accent_payload
+        return {"art": art, "accent": accent_from_art(art)}
+
+    def _request_wallpaper_accent(self) -> None:
+        if self._dynamic_source != "wallpaper":
+            return
+        if self._wallpaper_pending or not self.hub_worker.has_job("wallpaper"):
+            return
+        self._wallpaper_pending = True
+        self.hub_worker.request({"t": "wallpaper"})
+
+    def _wallpaper_job(self):
+        try:
+            path = self._wallpaper_reader()
+        except (OSError, ValueError):
+            path = ""
+        if not isinstance(path, str):
+            path = ""
+        mtime = None
+        if path:
+            try:
+                mtime = os.stat(path).st_mtime_ns
+            except OSError:
+                mtime = None
+        signature = (path, mtime)
+        if signature != self._wallpaper_signature:
+            accent = (
+                accent_from_image_file(path)
+                if path and mtime is not None else None
+            )
+            self._wallpaper_signature = signature
+            self._wallpaper_accent = accent or ""
+        return {
+            "path": path,
+            "mtime": mtime,
+            "accent": self._wallpaper_accent,
+        }
+
+    def _dynamic_result(self, response: object) -> None:
+        if not isinstance(response, dict) or response.get("t") != "wallpaper":
+            return
+        self._wallpaper_pending = False
+        if self._dynamic_source != "wallpaper":
+            return
+        value = response.get("value")
+        if response.get("ok") is True and isinstance(value, dict):
+            accent = value.get("accent")
+            self._wallpaper_accent = accent if isinstance(accent, str) else ""
+        else:
+            self._wallpaper_accent = ""
+        self._apply_dynamic_accent(self._wallpaper_accent or None)
 
     def moveEvent(self, event) -> None:
         super().moveEvent(event)
@@ -1030,6 +1149,9 @@ class IslandWindow(QWidget):
         previous = self._last_snapshot
         self._last_snapshot = snapshot
         self.view.update_snapshot(snapshot)
+        self.theme_manager.set_pad_active(snapshot.pad_active)
+        if self._dynamic_source == "album":
+            self._apply_dynamic_accent(snapshot.media.accent or None)
         if self._game_strip is not None:
             self._game_strip.set_snapshot(snapshot)
         self.controls_module.set_volume(
@@ -1338,10 +1460,19 @@ class IslandWindow(QWidget):
             if result.rejected:
                 self.theme_manager.apply("midnight")
         reduce_motion = self.settings.get("ui_reduce_motion")
-        self.controller.set_reduced_motion(
-            reduce_motion,
-            show_animations_enabled() if reduce_motion == "system" else True,
+        system_animations_enabled = (
+            show_animations_enabled()
+            if reduce_motion == "system"
+            else True
         )
+        self.controller.set_reduced_motion(
+            reduce_motion, system_animations_enabled,
+        )
+        self.theme_manager.set_reduced_motion(
+            reduce_motion == "on"
+            or (reduce_motion == "system" and not system_animations_enabled)
+        )
+        self._sync_dynamic_source()
         spec = self._style_spec()
         if spec.id != previous_style or self.settings.get("island_shape") != previous_shape:
             self.surface.set_style(spec.id)
@@ -1679,6 +1810,7 @@ class IslandWindow(QWidget):
             self.screen_watcher.stop()
         self.condition_timer.stop()
         self.coexist_timer.stop()
+        self.wallpaper_timer.stop()
         self._temporary_hide_timer.stop()
         self.backdrop_timer.stop()
         self.backdrop_settle_timer.stop()

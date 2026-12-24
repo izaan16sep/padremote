@@ -51,6 +51,10 @@ class Hub(QObject):
         self.worker.result.connect(self._handle)
         self._pending: list[str] = []
         self._poll_ticks = 0
+        self.dynamic_source = "fixed"
+        self._accent_payload = ""
+        self._accent_inflight_art: str | None = None
+        self._accent_decoded_art = ""
 
     def show(self) -> None:
         if self.visible:
@@ -85,6 +89,29 @@ class Hub(QObject):
                 self._pending.append(kind)
             self.worker.request({"t": kind})
 
+    def set_dynamic_source(self, source: object) -> None:
+        if source not in {"fixed", "album", "wallpaper"}:
+            source = "fixed"
+        if source == self.dynamic_source:
+            return
+        self.dynamic_source = source
+        self._maybe_request_accent()
+
+    def _maybe_request_accent(self) -> None:
+        if self.dynamic_source != "album":
+            return
+        has_job = getattr(self.worker, "has_job", lambda _kind: False)
+        if not has_job("accent"):
+            return
+        art = self.snapshot.media.art
+        if not art or art == self._accent_decoded_art:
+            return
+        if self._accent_inflight_art is not None:
+            return
+        self._accent_payload = art
+        self._accent_inflight_art = art
+        self.worker.request({"t": "accent"})
+
     def accept_volume_event(self, volume: int, muted: bool) -> None:
         """Apply an event-driven Core Audio sample on the UI thread."""
         sample = parse_volume({"volume": volume, "muted": bool(muted)})
@@ -108,6 +135,11 @@ class Hub(QObject):
             return
         if response_kind in ("brightness", "volume", "privacy"):
             kind = response_kind
+        elif response_kind == "accent":
+            self._handle_accent(response)
+            return
+        elif response_kind == "wallpaper":
+            return
         else:
             kind = self._pending.pop(0) if self._pending else ""
         phone = self.snapshot.phone
@@ -156,6 +188,9 @@ class Hub(QObject):
                 available=response.get("ok") is True,
             )
         elif kind == "now":
+            art = str(response.get("art", ""))
+            if art != media.art:
+                self._accent_decoded_art = ""
             media = MediaSnapshot(
                 title=str(response.get("title", "")),
                 artist=str(response.get("artist", "")),
@@ -164,8 +199,13 @@ class Hub(QObject):
                 position_ms=int(response.get("pos", 0)),
                 duration_ms=int(response.get("dur", 0)),
                 volume=int(response.get("vol", 50)),
-                art=str(response.get("art", "")),
+                art=art,
                 available=response.get("ok") is True,
+                accent=(
+                    media.accent
+                    if art and art == media.art
+                    else ""
+                ),
             )
         elif kind == "widgets":
             system = SystemSnapshot(
@@ -183,3 +223,43 @@ class Hub(QObject):
             privacy=privacy,
         )
         self.snapshot_changed.emit(self.snapshot)
+        if kind == "now":
+            self._maybe_request_accent()
+
+    def _handle_accent(self, response: dict) -> None:
+        self._accent_inflight_art = None
+        if self.dynamic_source == "album":
+            value = response.get("value") if response.get("ok") else None
+            if isinstance(value, dict):
+                art = value.get("art")
+                accent = value.get("accent")
+                if isinstance(art, str) and art == self.snapshot.media.art:
+                    self._accent_decoded_art = art
+                    accent_text = accent if isinstance(accent, str) else ""
+                    media = self.snapshot.media
+                    if media.accent != accent_text:
+                        self.snapshot = Snapshot(
+                            self.snapshot.phone,
+                            MediaSnapshot(
+                                title=media.title,
+                                artist=media.artist,
+                                status=media.status,
+                                position_ms=media.position_ms,
+                                duration_ms=media.duration_ms,
+                                volume=media.volume,
+                                art=media.art,
+                                track_id=media.track_id,
+                                available=media.available,
+                                accent=accent_text,
+                            ),
+                            self.snapshot.system,
+                            pairing_open=self.snapshot.pairing_open,
+                            pad_active=self.snapshot.pad_active,
+                            fullscreen=self.snapshot.fullscreen,
+                            privacy=self.snapshot.privacy,
+                        )
+                        self.snapshot_changed.emit(self.snapshot)
+            else:
+                # Do not loop on a failed decode for the same payload.
+                self._accent_decoded_art = self._accent_payload
+        self._maybe_request_accent()

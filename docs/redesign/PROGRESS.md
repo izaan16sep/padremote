@@ -4,7 +4,7 @@
 
 M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. PR #13 merged M33.2 into the M33.1 stack; M33.4-M33.6 were merged to main through PR #14 after PR #15 merged into `izaanyaqoob57-hub-redesign-m33-3`. The M34 branch was created from `r25786808-ctrl-redesign-m33-4` before that merge. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-64.**
+**Next free change number: C-66.**
 
 ### R36 line-count plan
 
@@ -34,6 +34,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M34 | Locally complete; CI and owner checks pending | Island placement and shape are implemented on a branch based on `r25786808-ctrl-redesign-m33-4`; the M33 stack has since merged to main through PR #14. The full server suite passes (465 tests, 188 subtests); the full UI harness passes all 615 checks, including C15's 1,440 geometry cases. M34 is not accepted. The owner-provided R49 baseline jitter p99 is unmeasured; real-PC verification and owner acceptance remain pending. |
 | M35 | Locally complete; CI and owner checks pending | Awareness, hiding, coexistence, privacy indicators and optional game mode are implemented on a branch stacked on M34. The full server suite passes (475 tests); the full UI review passes all 618 checks, including C19, C21 and C22. Local validation used Python 3.13 because Python 3.11 is unavailable. Real-PC behavior and owner acceptance remain unverified; M35 is not accepted. |
 | M36 | Locally complete; CI and owner checks pending | Software backdrop blur, Acrylic and smart glass are implemented on a branch stacked on M35. The full server suite passes (482 tests); the full UI review passes all 955 check entries (6,890 sub-checks, 0 failures), including the 336-case backdrop matrix and C16/C17. Local validation used Python 3.13. `island_blur` remains off by default. Capture-exclusion feedback and all real-PC evidence remain unverified; M36 is not accepted. |
+| M37 | Locally complete; CI and owner checks pending | Dynamic colour is implemented on a branch stacked on M36: pure dominant-colour extraction, album-art accent decoding on the hub worker into `Snapshot.media.accent`, 10 s wallpaper polling only while a look or override uses `wallpaper`, validated `ThemeManager.apply_dynamic_accent` with a 400 ms cross-fade (instant under reduced motion, deferred while pad-active, never writes settings or enters Undo), painted Island accent/glow, and Looks page Accent source plus Match my wallpaper. The full server suite passes (509 tests) on Python 3.13; the full UI review passes 1,163 checks (8,730 sub-checks, 0 failures), including the `dynamic` group and C18. Real-PC wallpaper and album-art checks remain unverified; M37 is not accepted. |
 
 ### M34: Island placement and shape
 
@@ -63,6 +64,30 @@ The M36 visual review renders seven deterministic backdrops across eight looks, 
 R50 remains a capture-exclusion feedback risk: `WDA_EXCLUDEFROMCAPTURE` may behave differently across capture paths or Windows configurations. Build fakes and deterministic image fixtures do not establish that real screen recordings or screenshots exclude the Island. Real-PC evidence remains unverified, including capture exclusion, screen capture behavior, blur refresh timing, pad/full-screen gating, Windows transparency preference behavior and visual contrast. The owner must verify these on Windows before acceptance; M36 is not accepted.
 
 The implementation rationale and fallback decision are in `docs/redesign/spikes/backdrop.md`; the M36 Windows API rows (software backdrop capture, transparency preference) are in `docs/redesign/WINDOWS-SUPPORT.md`. Review captures and reports are in `docs/redesign/review/M36/`.
+
+### M37: Dynamic colour
+
+M37 adds a pure dominant-colour extractor (`server/padstudio/core/theme/dominant.py`): RGB pixels are grouped into 4-bit bins, near-grey/near-black/near-white pixels are ignored, and saturated bins win by population weighted by saturation, returning up to three deterministic colours (`None` when nothing qualifies). Images are downsampled to at most 32x32 with Pillow, and malformed, empty or oversized payloads (over 30,720 bytes) return `None`.
+
+Album art: `Hub` requests an `accent` job on the hub worker when the playing art changes and the source is `album`; the worker decodes the base64 art payload with Pillow and publishes `Snapshot.media.accent`. The loopback `now` reply already carries the base64 `art`, so no loopback change was needed. Wallpaper: `IslandWindow` reads the current wallpaper path through the existing `native_settings.read_wallpaper()` / `native.wallpaper.get_wallpaper()` adapter every 10 s (`ISLAND_WALLPAPER_POLL_MS`) only while the look or override source is `wallpaper` and the Island is shown, recomputing only when the path or modification time changes. No wallpaper reads or accent jobs run when the source is `fixed`; `Hub` also stops requesting album accent jobs then.
+
+`ThemeManager.apply_dynamic_accent(hex)` validates the candidate accent through V3, V4, V13 and V14 against the current look, cross-fades colours over 400 ms (`DYNAMIC_FADE_MS`), is instant under reduced motion, never writes settings and never enters the Undo stack (D18). A rejected or malformed colour changes nothing. When the pad is active the request is remembered and applied once pad activity ends. The Island uses the accent for the progress bar, play button, glow and active tab; Studio keeps the look's own accent. A painted radial glow behind the Island album art uses the `glow` role (no graphics effect), clipped inside the preview's surface shape.
+
+Looks page: the Accent row now has a Source segmented control (Fixed | Album art | Wallpaper) persisted as `look_accent_source` (`null` keeps a look's own `accent_source`, so Aurora's built-in `album` source now works), plus a Match my wallpaper button that reads the current wallpaper's dominant colour with `generate_from_accent` and saves a custom look. Existing settings migrate safely: unknown or invalid `look_accent_source` values reset to `null`.
+
+Automated evidence: `server/tests/test_m37_dynamic_colour.py` covers dominant-colour extraction on synthetic images (solid, two colours, grey, black, white, noise, malformed/oversized), validation of 100 generated accents against every look, no work when the source is `fixed`, the hub decode path with a fake art payload, wallpaper polling and recompute-on-change, wallpaper unreadable/missing fallback, fade and pad-active/reduced-motion/rejected-colour/Undo rules, and the Island glow/play-button stylesheet height after a dynamic accent re-style. The full server suite passes (509 tests) on Python 3.13. The full UI review (`python tools/ui_review.py`) passes 1,163 checks with 8,730 sub-checks and 0 failures, including the `dynamic` harness group (generated covers and wallpapers through all eight looks at 1.0x, 1.25x and 1.5x) and C18 accent/fallback validation. The review harness pins `look_accent_source` to `fixed` during the static look matrix so built-in looks render deterministically; dynamic album and wallpaper accents are covered by the `dynamic` group and unit tests instead. The `dynamic`-only review run passes 209 checks (24 captures, 1,841 sub-checks, 0 failures). Review captures and reports are in `docs/redesign/review/M37/` (`full-ui/` holds the full run).
+
+Not verified on a real PC: reading the actual Windows wallpaper path via `SystemParametersInfoW(SPI_GETDESKWALLPAPER)` and recomputing after a real wallpaper change; receiving real album art from Windows media and seeing the Island accent follow playback; visual readability of real album-art accents; and real reduced-motion/pad-active behaviour with a live phone. Automated tests and the offscreen harness use fixture images and fake adapters, not real Windows media or wallpaper. CI status is pending; M37 is not accepted.
+
+Owner checklist (pending):
+
+1. In Looks, set Source to Album art (or pick the Aurora look) and play songs with different covers: confirm the Island's progress bar, play button, glow and active tab follow the album cover and stay readable. If not, report the look, cover and what looked wrong.
+2. In Looks, set Source to Wallpaper, then change the Windows wallpaper: confirm the Island accent follows the new wallpaper's dominant colour within about 10 s, stays readable, and no accent is applied when the wallpaper is plain/grey.
+3. Switch Source back to Fixed: confirm the look's own accent returns and no wallpaper or album accent jobs keep running.
+4. Click Match my wallpaper: confirm a custom look named "Wallpaper accent" is saved using the wallpaper's dominant colour, and that a plain/grey wallpaper shows "Could not find an accent colour in the current wallpaper." without saving.
+5. While music is playing, undo the last Looks change: confirm the Undo does not revert a music-driven accent update; then switch looks and confirm Undo restores the previous look's own accent.
+6. With reduced motion on, change album or wallpaper source: confirm the accent switches immediately rather than fading over 400 ms.
+7. Confirm the Studio window keeps the look's own accent while the Island shows the dynamic accent.
 
 ### M33.4: Island page and preview
 

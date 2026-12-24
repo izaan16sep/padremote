@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
             "styles", "modules", "placement",
             "awareness",
             "backdrop",
+            "dynamic",
         ]
     )
     parser.add_argument("--widths", nargs="+", type=int)

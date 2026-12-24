@@ -322,6 +322,7 @@ class IslandView(QWidget):
         self.setMouseTracking(True)
         self.setAcceptDrops(True)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.theme_manager.theme_changed.connect(self.update)
 
         self.glance_icon = QLabel()
         self.glance_label = QLabel()

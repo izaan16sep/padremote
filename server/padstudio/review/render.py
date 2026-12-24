@@ -5,12 +5,14 @@ import hashlib
 import sys
 import tempfile
 import time
+from base64 import b64encode
 from collections import defaultdict
+from dataclasses import replace
 from pathlib import Path
 from PySide6.QtGui import QColor, QFont, QPalette
 from unittest.mock import patch
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from PySide6.QtCore import QBuffer, QIODevice, Qt, QTimer
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
@@ -28,7 +30,10 @@ from .fixtures import FixtureIpcClient, ReviewFixture
 from .sheets import write_contact_sheet
 from .fonts import configure_review_font
 from .swatches import make_backdrops
+from ..core.theme import dominant
+from ..core.theme.colors import contrast_ratio, parse_hex
 from ..core.theme.library import LookLibrary
+from ..core.theme.validate import validate
 from ..ui.services.models import (
     MediaSnapshot,
     PhoneSnapshot,
@@ -329,6 +334,17 @@ def render_review(
                     "font_family": review_font,
                 }
                 return report
+            if only == "dynamic":
+                report.update(_render_dynamic_review(
+                    app, root, scales, output,
+                ))
+                report["font_family"] = review_font
+                report["checks"]["C34_harness_font"] = {
+                    "passed": True,
+                    "checks": {"sample_glyphs_rendered": True},
+                    "font_family": review_font,
+                }
+                return report
             from padstudio.ui.app import IslandWindow, StudioWindow
             for scale in scales:
                 print(
@@ -364,6 +380,9 @@ def render_review(
                     started = time.perf_counter()
                     island_settings = SettingsStore(config.SETTINGS_PATH)
                     island_settings.set("ui_reduce_motion", "on")
+                    # Keep the static look matrix deterministic on each look's
+                    # own palette; the dynamic group exercises album/wallpaper.
+                    island_settings.set("look_accent_source", "fixed")
                     island = IslandWindow(
                         settings=island_settings,
                         style_applier=lambda _window: False,
@@ -882,6 +901,15 @@ def render_review(
                 app.processEvents()
                 app.setPalette(original_palette)
                 app.setStyleSheet(original_stylesheet)
+            if only is None:
+                dynamic_report = _render_dynamic_review(
+                    app, root, scales, output,
+                )
+                report["checks"].update(dynamic_report["checks"])
+                report["images"].extend(dynamic_report["images"])
+                phase_seconds["dynamic"] += dynamic_report[
+                    "timings_seconds"
+                ]["dynamic_total"]
         finally:
             for item in reversed(patches):
                 item.stop()
@@ -1585,6 +1613,336 @@ def _render_styles_review(
         "styles_total": round(time.perf_counter() - started, 3),
     }
     return report
+
+
+def _dynamic_cover_payloads() -> list[tuple[str, str, bool]]:
+    """Return (name, base64 art, is_fallback) generated covers."""
+    cases = []
+    designs = (
+        ("amber", (242, 168, 58), (24, 18, 32)),
+        ("teal", (30, 190, 176), (10, 26, 30)),
+        ("violet", (175, 130, 255), (22, 16, 38)),
+        ("crimson", (255, 95, 120), (32, 12, 20)),
+    )
+    for name, vivid, base in designs:
+        image = Image.new("RGB", (64, 64), base)
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((10, 10, 54, 54), fill=vivid)
+        draw.rectangle((0, 0, 64, 12), fill=tuple(
+            int(channel * 0.55) for channel in vivid
+        ))
+        buffer = io.BytesIO()
+        image.save(buffer, format="JPEG", quality=88)
+        cases.append((
+            name, b64encode(buffer.getvalue()).decode("ascii"), False,
+        ))
+    grey = Image.new("RGB", (64, 64), (128, 128, 128))
+    buffer = io.BytesIO()
+    grey.save(buffer, format="JPEG", quality=88)
+    cases.append((
+        "grey", b64encode(buffer.getvalue()).decode("ascii"), True,
+    ))
+    cases.append(("empty", "", True))
+    return cases
+
+
+def _dynamic_wallpaper_files(root: Path) -> list[tuple[str, Path, str | None]]:
+    files = []
+    designs = (
+        ("teal", (30, 190, 176), (80, 220, 200)),
+        ("warm", (226, 120, 54), (140, 42, 48)),
+    )
+    for name, first, second in designs:
+        image = Image.new("RGB", (320, 180))
+        pixels = image.load()
+        for y in range(180):
+            for x in range(320):
+                amount = x / 319.0
+                pixels[x, y] = tuple(
+                    round(first[i] * (1 - amount) + second[i] * amount)
+                    for i in range(3)
+                )
+        path = root / f"dynamic-wallpaper-{name}.png"
+        image.save(path, format="PNG")
+        files.append((name, path, dominant.accent_from_image_file(path)))
+    return files
+
+
+def _c18_check_for_theme(theme, accent: str | None) -> dict:
+    if not accent:
+        fallback = theme.colors["accent"]
+        result = validate(theme)
+        ok = not result.rejected and parse_hex(fallback) is not None
+        return {
+            "passed": ok,
+            "fallback": True,
+            "accent": None,
+            "fallback_accent": fallback,
+            "checks": {
+                "C18_fallback_to_look_accent": ok,
+            },
+        }
+    candidate = replace(
+        theme,
+        colors=dict(theme.colors, accent=accent, glow=accent),
+    )
+    result = validate(candidate)
+    if result.rejected:
+        return {
+            "passed": False,
+            "fallback": False,
+            "accent": accent,
+            "message": result.message,
+            "checks": {"C18_dynamic_accent": False},
+        }
+    colors = result.theme.colors
+    rgb = parse_hex(colors["accent"])
+    saturation_ok = True
+    if theme.mode == "dark" and rgb is not None:
+        import colorsys
+
+        red, green, blue = (channel / 255.0 for channel in rgb)
+        saturation = colorsys.rgb_to_hls(red, green, blue)[2]
+        saturation_ok = saturation <= 0.8501
+    checks = {
+        "V3_background": contrast_ratio(
+            colors["accent"], colors["background"],
+        ) >= 3.0,
+        "V3_surface": contrast_ratio(
+            colors["accent"], colors["surface"],
+        ) >= 3.0,
+        "V4_on_accent": contrast_ratio(
+            colors["on_accent"], colors["accent"],
+        ) >= 4.5,
+        "V13_dark_saturation": saturation_ok,
+        "V14_success_island": contrast_ratio(
+            colors["success"], colors["island"],
+        ) >= 3.0,
+        "V14_warning_island": contrast_ratio(
+            colors["warning"], colors["island"],
+        ) >= 3.0,
+        "V14_success_surface": contrast_ratio(
+            colors["success"], colors["surface"],
+        ) >= 3.0,
+        "V14_warning_surface": contrast_ratio(
+            colors["warning"], colors["surface"],
+        ) >= 3.0,
+    }
+    return {
+        "passed": all(checks.values()),
+        "fallback": False,
+        "accent": accent,
+        "resolved_accent": colors["accent"],
+        "on_accent": colors["on_accent"],
+        "checks": checks,
+    }
+
+
+def _render_dynamic_review_inner(
+    app, root: Path, scales: list[float], output: Path,
+) -> dict:
+    from ..ui.theme_manager import ThemeManager
+    from ..ui.island.state import IslandState
+    from ..ui.island.bars import VolumeSample
+    from ..ui.island.window import IslandWindow
+
+    started = time.perf_counter()
+    original_palette = app.palette()
+    original_stylesheet = app.styleSheet()
+    original_font = app.font()
+    library = LookLibrary(
+        Path(__file__).resolve().parents[1] / "data" / "looks",
+        root / "dynamic-looks",
+    )
+    theme_manager = ThemeManager(library)
+    theme_manager.attach(app)
+    look_ids = sorted(
+        path.stem for path in library.builtin_dir.glob("*.json")
+    )
+    covers = _dynamic_cover_payloads()
+    wallpapers = _dynamic_wallpaper_files(root)
+    report: dict = {
+        "checks": {}, "scales": scales, "widths": [1100],
+        "images": [], "looks": {
+            look_id: {"rejected": False, "issues": []}
+            for look_id in look_ids
+        },
+    }
+    # C18: every generated cover and both wallpapers against every look.
+    for look_id in look_ids:
+        theme = library.resolve(look_id)
+        for name, encoded, fallback in covers:
+            accent = dominant.accent_from_art(encoded) if encoded else None
+            if fallback and accent is not None:
+                accent = None
+            result = _c18_check_for_theme(theme, accent)
+            report["checks"][
+                f"dynamic-c18-{look_id}-cover-{name}"
+            ] = result
+        for name, _path, accent in wallpapers:
+            result = _c18_check_for_theme(theme, accent)
+            report["checks"][
+                f"dynamic-c18-{look_id}-wallpaper-{name}"
+            ] = result
+
+    class _FakeVolume:
+        def read(self):
+            return VolumeSample(62, False)
+
+    for scale in scales:
+        settings = SettingsStore(
+            root / f"dynamic-settings-{scale:g}.json",
+        )
+        settings.set("ui_reduce_motion", "on")
+        settings.set("island_style", "float")
+        settings.set("island_shape", "auto")
+        settings.set("look_accent_source", "album")
+        island = IslandWindow(
+            theme_manager=theme_manager,
+            settings=settings,
+            style_applier=lambda _window: False,
+            volume_source=_FakeVolume(),
+            brightness_reader=lambda: 80,
+            wallpaper_reader=lambda: "",
+        )
+        island.show()
+        app.processEvents()
+        island.hub.hide()
+        island.condition_timer.stop()
+        for button in island.findChildren(QPushButton):
+            button.setMinimumHeight(32)
+            button.setAccessibleName(button.text())
+        try:
+            for look_id in look_ids:
+                result = theme_manager.apply(look_id)
+                if result.rejected:
+                    raise RuntimeError(
+                        f"Dynamic review look {look_id} rejected: "
+                        f"{result.message}"
+                    )
+                island.setPalette(app.palette())
+                for child in island.findChildren(QWidget):
+                    child.setPalette(app.palette())
+                cells: list[tuple[str, Image.Image]] = []
+                for cover_name, encoded, fallback in covers:
+                    accent = (
+                        dominant.accent_from_art(encoded)
+                        if encoded else None
+                    )
+                    if fallback and accent is not None:
+                        accent = None
+                    base_theme = theme_manager.base_theme
+                    expected = _c18_check_for_theme(base_theme, accent)
+                    island.controller.set_conditions(
+                        pad_active=False, fullscreen=False,
+                    )
+                    if island.machine.peek_module is not None:
+                        island.controller.end_peek()
+                    if island.machine.state is IslandState.EXPANDED:
+                        island.controller.click()
+                    if not island.controller.request_peek(
+                        "now", 80, 5000,
+                    ):
+                        raise RuntimeError(
+                            f"Dynamic review could not show Now peek "
+                            f"for {look_id}/{cover_name}"
+                        )
+                    snapshot = Snapshot(
+                        phone=PhoneSnapshot(
+                            connected=False, available=False,
+                        ),
+                        media=MediaSnapshot(
+                            title=f"Dynamic {cover_name}",
+                            artist="Generated cover",
+                            status="playing",
+                            position_ms=42,
+                            duration_ms=100,
+                            volume=62,
+                            art=encoded,
+                            track_id=f"cover-{cover_name}",
+                            available=True,
+                            accent=accent or "",
+                        ),
+                        system=SystemSnapshot(cpu=27, ram=48, gpu=12),
+                    )
+                    island.hub.snapshot = snapshot
+                    island._update_snapshot(snapshot)
+                    island.controller.set_conditions(
+                        pad_active=False, fullscreen=False,
+                    )
+                    island._sync_position()
+                    island.repaint()
+                    app.processEvents()
+                    started_capture = time.perf_counter()
+                    image, qt_image = _rendered_images(island)
+                    elapsed_ms = (
+                        time.perf_counter() - started_capture
+                    ) * 1000
+                    active_accent = theme_manager.theme.colors["accent"]
+                    expected_accent = (
+                        expected.get("resolved_accent")
+                        or expected.get("fallback_accent")
+                    )
+                    checks = _check_window(
+                        island, qt_image, elapsed_ms, 32,
+                        include_shape=True,
+                        accent=QColor(active_accent),
+                    )
+                    checks["checks"]["C18_dynamic_accent"] = bool(
+                        expected["passed"]
+                        and expected_accent == active_accent
+                    )
+                    checks["passed"] = all(checks["checks"].values())
+                    key = (
+                        f"dynamic-{scale:g}-{look_id}-{cover_name}"
+                    )
+                    report["checks"][key] = {
+                        "passed": checks["passed"],
+                        "checks": checks["checks"],
+                        "look": look_id,
+                        "cover": cover_name,
+                        "scale": scale,
+                        "accent": active_accent,
+                        "derived_accent": accent,
+                        "fallback": fallback,
+                        "size": [island.width(), island.height()],
+                        "low_contrast": checks.get("low_contrast"),
+                    }
+                    label = (
+                        f"{cover_name} / {look_id} / scale {scale:g}"
+                    )
+                    cells.append((label, image))
+                    print(
+                        f"UI review: dynamic {scale:g}x {look_id} "
+                        f"{cover_name}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                path = output / f"dynamic_{look_id}.png"
+                write_contact_sheet(cells, path, max_width=1200)
+                report["images"].append(str(path))
+        finally:
+            island.close()
+            app.processEvents()
+            app.setPalette(original_palette)
+            app.setStyleSheet(original_stylesheet)
+            app.setFont(original_font)
+    report["timings_seconds"] = {
+        "dynamic_total": round(time.perf_counter() - started, 3),
+    }
+    return report
+
+
+def _render_dynamic_review(
+    app, root: Path, scales: list[float], output: Path,
+) -> dict:
+    def _review_request(self, message, timeout=2.0):
+        # The review drives snapshots directly; keep background IpcWorkers
+        # from touching a real server or overwriting the fixture.
+        return {"ok": False, "t": "accent", "value": None}
+
+    with patch.object(IpcClient, "request", _review_request):
+        return _render_dynamic_review_inner(app, root, scales, output)
 
 
 def _visible_rgba(image) -> bytes:

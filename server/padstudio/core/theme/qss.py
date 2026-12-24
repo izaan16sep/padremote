@@ -168,6 +168,7 @@ def build_qss(theme, scale: float = 1.0) -> str:
         "  background: transparent;",
         f'  color: {colors["on_island"]};',
         "  border: none;",
+        f'  min-height: {ISLAND_HIT}px;',
         "  padding: 0 6px;",
         "}",
         "QPushButton[role=\"island-media-action\"]:focus {",

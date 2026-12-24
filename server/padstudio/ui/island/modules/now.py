@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import base64
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QBrush, QColor, QPainter, QPixmap, QRadialGradient
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -25,9 +25,12 @@ from ..state import PeekRequest
 
 
 class NowModule(QWidget):
-    def __init__(self, worker=None, parent=None) -> None:
+    def __init__(self, worker=None, theme_manager=None, parent=None) -> None:
         super().__init__(parent)
         self.worker = worker
+        self.theme_manager = theme_manager
+        if theme_manager is not None:
+            theme_manager.theme_changed.connect(self.update)
         self.media = MediaSnapshot()
         self.art = QLabel()
         self.art.setFixedSize(ISLAND_NOW_ART_SIZE, ISLAND_NOW_ART_SIZE)
@@ -82,6 +85,35 @@ class NowModule(QWidget):
         layout.addLayout(track)
         layout.addLayout(seek_row)
         layout.addLayout(controls)
+
+    def paintEvent(self, event) -> None:
+        # Soft painted radial halo behind the album art (M37).  Drawn on the
+        # module rather than a graphics effect so it costs nothing while hidden.
+        if self.theme_manager is not None:
+            colors = self.theme_manager.theme.colors
+            glow = QColor(colors.get("glow", colors["accent"]))
+            if glow.isValid():
+                art = QRectF(self.art.geometry())
+                center = QPointF(art.center())
+                gradient = QRadialGradient(
+                    center, max(art.width(), art.height()) * 0.95,
+                )
+                gradient.setColorAt(
+                    0.0, QColor(glow.red(), glow.green(), glow.blue(), 110),
+                )
+                gradient.setColorAt(
+                    0.55, QColor(glow.red(), glow.green(), glow.blue(), 46),
+                )
+                gradient.setColorAt(
+                    1.0, QColor(glow.red(), glow.green(), glow.blue(), 0),
+                )
+                painter = QPainter(self)
+                painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QBrush(gradient))
+                painter.drawEllipse(art.adjusted(-12, -12, 12, 12))
+                painter.end()
+        super().paintEvent(event)
 
     def glance(self) -> tuple[str, int, str]:
         if not self.media.title:
