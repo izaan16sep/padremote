@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import (
-    QColor, QFont, QPainter, QPainterPath, QPen, QPixmap,
+    QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPixmap,
+    QRadialGradient,
 )
 from PySide6.QtWidgets import QWidget
 
@@ -36,7 +37,7 @@ from ..metrics import (
     ISLAND_PEEK_SIZE,
 )
 from ..strings import text
-from .paint import paint_island_shell, shell_rect
+from .paint import paint_island_shell, shell_rect, style_path
 from .styles import (
     bar_blocks_text,
     bar_fill_blocks,
@@ -100,6 +101,7 @@ class IslandPreview(QWidget):
         rect = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         if self.spec.id == "float":
             radius = theme.shape.large
+            shell = rect
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(colors["island"]))
             painter.drawRoundedRect(rect, radius, radius)
@@ -142,6 +144,19 @@ class IslandPreview(QWidget):
             ISLAND_PREVIEW_ART_SIZE,
             ISLAND_PREVIEW_ART_SIZE,
         )
+        glow = QColor(colors.get("glow", colors["accent"]))
+        if glow.isValid():
+            painter.save()
+            clip_path = style_path(shell, self.spec, radius)
+            painter.setClipPath(clip_path)
+            gradient = QRadialGradient(art.center(), art.width() * 0.95)
+            gradient.setColorAt(0.0, QColor(glow.red(), glow.green(), glow.blue(), 110))
+            gradient.setColorAt(0.55, QColor(glow.red(), glow.green(), glow.blue(), 46))
+            gradient.setColorAt(1.0, QColor(glow.red(), glow.green(), glow.blue(), 0))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(gradient))
+            painter.drawEllipse(art.adjusted(-12, -12, 12, 12))
+            painter.restore()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(theme.thumb.tile))
         painter.drawRoundedRect(art, theme.shape.small, theme.shape.small)

@@ -22,6 +22,7 @@ class MediaSnapshot:
     art: str = ""
     track_id: str = ""
     available: bool = False
+    accent: str = ""
 
 
 @dataclass(frozen=True)

@@ -5,11 +5,15 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QLinearGradient, QPainter
 from PySide6.QtWidgets import (
-    QColorDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
-    QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QColorDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+    QInputDialog, QLabel, QMessageBox, QPushButton, QScrollArea,
+    QVBoxLayout, QWidget,
 )
 
+from ...core.theme import dominant
+from ...core.theme.generate import generate_from_accent
 from ...core.theme.model import Look, Overrides, Theme
+from ...native import wallpaper as wallpaper_native
 from ..metrics import ISLAND_PEEK_SIZE
 from ..strings import text
 from ..island.preview import IslandPreview
@@ -26,7 +30,11 @@ from ..shell.pages import Page
 _ACCENT_SWATCHES = (
     "#f0c264", "#7fb8f5", "#6fd6a8", "#f19ab5", "#b9a2f5",
 )
-_SETTING_KEYS = ("look_id", "look_accent", "look_material", "look_roundness")
+_SETTING_KEYS = (
+    "look_id", "look_accent", "look_accent_source",
+    "look_material", "look_roundness",
+)
+_UNSET = object()
 
 
 class _LookCard(QPushButton):
@@ -211,6 +219,38 @@ class LooksPage(Page):
         accent_row.layout().addWidget(self.more_colors)
         self.content_layout.addWidget(accent_row)
 
+        source_row = SettingsRow(
+            text("looks_accent_source"),
+            text("looks_accent_source_description"),
+            self.content,
+        )
+        source_row.layout().setContentsMargins(8, 2, 8, 2)
+        self.accent_source = SegmentedControl([
+            text("looks_source_fixed"),
+            text("looks_source_album"),
+            text("looks_source_wallpaper"),
+        ])
+        for button, value in zip(
+            self.accent_source.buttons, ("fixed", "album", "wallpaper"),
+        ):
+            button.setAccessibleName(text(f"looks_source_{value}"))
+            button.clicked.connect(
+                lambda checked=False, selected=value:
+                self._set_accent_source(selected)
+            )
+        source_row.layout().addWidget(self.accent_source)
+        self.match_wallpaper_button = Button(
+            text("looks_match_wallpaper"), "secondary", self.content,
+        )
+        self.match_wallpaper_button.setAccessibleName(
+            text("looks_match_wallpaper"),
+        )
+        self.match_wallpaper_button.clicked.connect(
+            lambda checked=False: self.match_wallpaper()
+        )
+        source_row.layout().addWidget(self.match_wallpaper_button)
+        self.content_layout.addWidget(source_row)
+
         roundness_row = SettingsRow(
             text("looks_roundness"), text("looks_roundness_description"),
             self.content,
@@ -296,7 +336,10 @@ class LooksPage(Page):
             self._show_toast(result.message, show_undo=False)
             return False
         self._undo_settings = previous
-        self._save_preferences(look_id, Overrides())
+        self._save_preferences(
+            look_id, Overrides(), accent_source=None,
+        )
+        self._sync_controls(self.theme_manager.theme)
         self._show_toast(
             text("looks_changed").format(name=self.theme_manager.theme.name),
             show_undo=True,
@@ -324,8 +367,11 @@ class LooksPage(Page):
         if result.rejected:
             self._show_toast(result.message, show_undo=False)
             return False
+        if accent is not None:
+            self.settings.set("look_accent_source", "fixed")
         self._undo_settings = previous
         self._save_preferences(self.theme_manager.look_id, overrides)
+        self._sync_controls(self.theme_manager.theme)
         self._show_toast(
             text("looks_changed").format(name=self.theme_manager.theme.name),
             show_undo=True,
@@ -341,6 +387,73 @@ class LooksPage(Page):
     def _roundness_changed(self, value: int) -> None:
         if not self._syncing:
             self._apply_override(roundness=value / 100.0)
+
+    def _set_accent_source(self, source: str) -> bool:
+        if self._syncing or source not in {"fixed", "album", "wallpaper"}:
+            return False
+        previous = self._settings_snapshot()
+        self.settings.set("look_accent_source", source)
+        result = self.theme_manager.apply(
+            self.theme_manager.look_id, self.theme_manager.overrides,
+        )
+        if result.rejected:
+            for key, value in previous.items():
+                self.settings.set(key, value)
+            self._sync_controls(self.theme_manager.theme)
+            self._show_toast(result.message, show_undo=False)
+            return False
+        self._undo_settings = previous
+        try:
+            self.settings.save()
+        except OSError as exc:
+            self._show_toast(
+                text("looks_save_failed").format(message=str(exc)),
+                show_undo=False,
+            )
+            return False
+        self._sync_controls(self.theme_manager.theme)
+        self._show_toast(
+            text("looks_changed").format(name=self.theme_manager.theme.name),
+            show_undo=True,
+        )
+        return True
+
+    def match_wallpaper(self) -> Theme | None:
+        try:
+            path = wallpaper_native.get_wallpaper()
+        except (OSError, ValueError):
+            path = ""
+        accent = dominant.accent_from_image_file(path) if path else None
+        if not accent:
+            self._show_toast(
+                text("looks_match_wallpaper_failed"), show_undo=False,
+            )
+            return None
+        name = text("looks_match_wallpaper_name")
+        try:
+            generated = generate_from_accent(
+                accent, mode=self.theme_manager.theme.mode, name=name,
+            )
+            saved = self.library.save_custom(generated, name)
+        except (OSError, ValueError) as exc:
+            self._show_toast(
+                text("looks_import_failed").format(message=str(exc)),
+                show_undo=False,
+            )
+            return None
+        self.refresh_looks()
+        if not self.apply_look(saved.id):
+            return None
+        self.settings.set("look_accent_source", None)
+        try:
+            self.settings.save()
+        except OSError as exc:
+            self._show_toast(
+                text("looks_save_failed").format(message=str(exc)),
+                show_undo=False,
+            )
+        self._sync_controls(self.theme_manager.theme)
+        return saved
 
     def _choose_accent(self) -> None:
         selected = QColorDialog.getColor(
@@ -359,15 +472,23 @@ class LooksPage(Page):
             self._show_toast(result.message, show_undo=False)
             return
         self._undo_settings = previous
-        self._save_preferences(self.theme_manager.look_id, Overrides())
+        self._save_preferences(
+            self.theme_manager.look_id, Overrides(), accent_source=None,
+        )
+        self._sync_controls(self.theme_manager.theme)
         self._show_toast(
             text("looks_changed").format(name=self.theme_manager.theme.name),
             show_undo=True,
         )
 
-    def _save_preferences(self, look_id: str, overrides: Overrides) -> None:
+    def _save_preferences(
+        self, look_id: str, overrides: Overrides,
+        accent_source: object = _UNSET,
+    ) -> None:
         self.settings.set("look_id", look_id)
         self.settings.set("look_accent", overrides.accent)
+        if accent_source is not _UNSET:
+            self.settings.set("look_accent_source", accent_source)
         self.settings.set("look_material", overrides.material)
         self.settings.set("look_roundness", overrides.roundness)
         try:
@@ -540,6 +661,20 @@ class LooksPage(Page):
             ).lower()
             for button, color in zip(self.swatches.buttons, _ACCENT_SWATCHES):
                 button.setChecked(accent == color.lower())
+            setting = self.settings.get("look_accent_source")
+            if setting in {"fixed", "album", "wallpaper"}:
+                source = setting
+            else:
+                base = getattr(
+                    self.theme_manager, "base_theme", theme,
+                )
+                source = getattr(base, "accent_source", "fixed")
+            if source not in {"fixed", "album", "wallpaper"}:
+                source = "fixed"
+            for button, value in zip(
+                self.accent_source.buttons, ("fixed", "album", "wallpaper"),
+            ):
+                button.setChecked(value == source)
             roundness = self.theme_manager.overrides.roundness
             self.roundness.setValue(round(theme.roundness * 100) if roundness is None
                                     else round(roundness * 100))

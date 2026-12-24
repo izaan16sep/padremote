@@ -1,0 +1,4777 @@
+{
+  "checks": {
+    "dynamic-c18-amber-glass-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-amber-glass-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-amber-glass-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-amber-glass-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-amber-glass-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#f0c264",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-amber-glass-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#f0c264",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-amber-glass-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-amber-glass-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#b33f39",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#7fe0d0",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-aurora-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#7fe0d0",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-aurora-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-aurora-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#b7403b",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#edca1c",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-contrast-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#edca1c",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-contrast-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-contrast-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#a43934",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#bf770d",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#18978b",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#9f6afe",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#ff3657",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#2f6fb3",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-frost-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#2f6fb3",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-frost-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#1e958a",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-frost-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#983531",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#f0c264",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-midnight-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#f0c264",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-midnight-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-midnight-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#b7403b",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#cba6f7",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-mocha-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#cba6f7",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-mocha-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-mocha-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#c95b57",
+      "on_accent": "#161004",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#c47a0d",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#18978b",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#9f6afe",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#ff405f",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#a15c00",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-paper-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#a15c00",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-paper-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#1f998e",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-paper-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#983531",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-cover-amber": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#f2a83b",
+      "resolved_accent": "#eda740",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-cover-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#1ebfb0",
+      "resolved_accent": "#1ebfb0",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-cover-violet": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#af83fe",
+      "resolved_accent": "#b28cf5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-cover-crimson": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#ff5f79",
+      "resolved_accent": "#f36b81",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-cover-grey": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#5fd68a",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-terminal-cover-empty": {
+      "passed": true,
+      "fallback": true,
+      "accent": null,
+      "fallback_accent": "#5fd68a",
+      "checks": {
+        "C18_fallback_to_look_accent": true
+      }
+    },
+    "dynamic-c18-terminal-wallpaper-teal": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#27c4b5",
+      "resolved_accent": "#27c4b5",
+      "on_accent": "#1f1606",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-c18-terminal-wallpaper-warm": {
+      "passed": true,
+      "fallback": false,
+      "accent": "#983531",
+      "resolved_accent": "#af3d38",
+      "on_accent": "#ffffff",
+      "checks": {
+        "V3_background": true,
+        "V3_surface": true,
+        "V4_on_accent": true,
+        "V13_dark_saturation": true,
+        "V14_success_island": true,
+        "V14_warning_island": true,
+        "V14_success_surface": true,
+        "V14_warning_surface": true
+      }
+    },
+    "dynamic-1-amber-glass-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-amber-glass-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-amber-glass-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-amber-glass-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-amber-glass-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-amber-glass-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-aurora-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-contrast-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#bf770d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#ff3657",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-frost-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-midnight-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-mocha-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#c47a0d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#ff405f",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-paper-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "amber",
+      "scale": 1.0,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "teal",
+      "scale": 1.0,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "violet",
+      "scale": 1.0,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "crimson",
+      "scale": 1.0,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "grey",
+      "scale": 1.0,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1-terminal-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "empty",
+      "scale": 1.0,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "C34_harness_font": {
+      "passed": true,
+      "checks": {
+        "sample_glyphs_rendered": true
+      },
+      "font_family": "Segoe UI"
+    },
+    "dynamic-1.25-amber-glass-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-amber-glass-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-amber-glass-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-amber-glass-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-amber-glass-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-amber-glass-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-aurora-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-contrast-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#bf770d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#ff3657",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-frost-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-midnight-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-mocha-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#c47a0d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#ff405f",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-paper-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "amber",
+      "scale": 1.25,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "teal",
+      "scale": 1.25,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "violet",
+      "scale": 1.25,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "crimson",
+      "scale": 1.25,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "grey",
+      "scale": 1.25,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.25-terminal-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "empty",
+      "scale": 1.25,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-amber-glass-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "amber-glass",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-aurora-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "aurora",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#7fe0d0",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-contrast-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "contrast",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#e7c622",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#bf770d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#ff3657",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-frost-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "frost",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#2f6fb3",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-midnight-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "midnight",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#f0c264",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-mocha-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "mocha",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#cba6f7",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#c47a0d",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#18978b",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#9f6afe",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#ff405f",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-paper-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "paper",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#a15c00",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-amber": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "amber",
+      "scale": 1.5,
+      "accent": "#eda740",
+      "derived_accent": "#f2a83b",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-teal": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "teal",
+      "scale": 1.5,
+      "accent": "#1ebfb0",
+      "derived_accent": "#1ebfb0",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-violet": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "violet",
+      "scale": 1.5,
+      "accent": "#b28cf5",
+      "derived_accent": "#af83fe",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-crimson": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "crimson",
+      "scale": 1.5,
+      "accent": "#f36b81",
+      "derived_accent": "#ff5f79",
+      "fallback": false,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-grey": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "grey",
+      "scale": 1.5,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    },
+    "dynamic-1.5-terminal-empty": {
+      "passed": true,
+      "checks": {
+        "C1_opaque_interior": true,
+        "C2_window_matches_shape": true,
+        "C4_no_clipping": true,
+        "C5_no_overlap": true,
+        "C6_readable_text": true,
+        "C7_hit_areas": true,
+        "C8_focus_ring_and_tab_order": true,
+        "C11_idle_timers": true,
+        "C12_build_paint_under_250ms": true,
+        "C18_dynamic_accent": true
+      },
+      "look": "terminal",
+      "cover": "empty",
+      "scale": 1.5,
+      "accent": "#5fd68a",
+      "derived_accent": null,
+      "fallback": true,
+      "size": [
+        380,
+        96
+      ],
+      "low_contrast": []
+    }
+  },
+  "scales": [
+    1.0,
+    1.25,
+    1.5
+  ],
+  "widths": [
+    1100
+  ],
+  "images": [
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_amber-glass_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_aurora_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_contrast_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_frost_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_midnight_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_mocha_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_paper_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_terminal_1x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_amber-glass_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_aurora_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_contrast_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_frost_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_midnight_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_mocha_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_paper_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_terminal_1.25x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_amber-glass_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_aurora_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_contrast_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_frost_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_midnight_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_mocha_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_paper_1.5x.png",
+    "C:\\Users\\izaan1\\AppData\\Local\\Temp\\opencode\\m37-review-dynamic3\\dynamic_terminal_1.5x.png"
+  ],
+  "font_family": "Segoe UI",
+  "timings_seconds": {
+    "worker_wall_by_scale": {
+      "1": 7.867,
+      "1.25": 8.364,
+      "1.5": 8.413
+    },
+    "worker_by_scale": {
+      "1": {
+        "dynamic_total": 7.2
+      },
+      "1.25": {
+        "dynamic_total": 7.659
+      },
+      "1.5": {
+        "dynamic_total": 7.699
+      }
+    },
+    "worker_phase_totals": {
+      "dynamic_total": 22.558
+    },
+    "worker_runtime_total": 24.644,
+    "worker_orchestration": 24.731,
+    "artifact_copy": 0.048,
+    "selftest": 0.012,
+    "total": 24.746
+  },
+  "selftest": "passed"
+}

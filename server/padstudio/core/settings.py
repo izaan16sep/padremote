@@ -65,6 +65,7 @@ DEFAULTS = {
     "settings_version": 3,
     "look_id": "midnight",
     "look_accent": None,
+    "look_accent_source": None,
     "look_material": None,
     "look_roundness": None,
     "ui_reduce_motion": "system",
@@ -141,6 +142,10 @@ def migrate_settings(values: dict) -> dict:
         )
     if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
         migrated["ui_reduce_motion"] = "system"
+    if migrated.get("look_accent_source") not in {
+        None, "fixed", "album", "wallpaper",
+    }:
+        migrated["look_accent_source"] = None
     if not isinstance(migrated.get("island_modules"), list):
         migrated["island_modules"] = list(DEFAULT_MODULES)
     else:
