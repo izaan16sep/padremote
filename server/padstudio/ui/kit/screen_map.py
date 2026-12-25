@@ -17,12 +17,19 @@ from ..metrics import (
 _EDGES = ("top", "right", "bottom", "left")
 
 
+def _monitor_key(screen: Screen) -> str:
+    return str(screen.serial or screen.name)
+
+
 class _MapCanvas(QWidget):
     placementSelected = Signal(object, str)
+    monitorClicked = Signal(str)
 
-    def __init__(self, theme_manager, parent=None) -> None:
+    def __init__(self, theme_manager, parent=None, *, monitor_picker: bool = False) -> None:
         super().__init__(parent)
         self.theme_manager = theme_manager
+        self.monitor_picker = monitor_picker
+        self.selected_monitor = "all"
         self.screens: list[Screen] = []
         self.placement = Placement(
             "primary", "top", "center", 8, 0, "pill", "medium",
@@ -44,6 +51,8 @@ class _MapCanvas(QWidget):
             button.deleteLater()
         self._edge_buttons.clear()
         for index, screen in enumerate(self.screens):
+            if self.monitor_picker:
+                continue
             for edge in _EDGES:
                 button = QPushButton(text(f"island_edge_{edge}_short"), self)
                 button.setCheckable(True)
@@ -69,6 +78,19 @@ class _MapCanvas(QWidget):
         self.placement = placement
         self._layout_buttons()
         self.update()
+
+    def set_selected_monitor(self, identity: str) -> None:
+        self.selected_monitor = str(identity or "all")
+        self.update()
+
+    def mousePressEvent(self, event) -> None:
+        if self.monitor_picker and event.button() == Qt.MouseButton.LeftButton:
+            point = event.position()
+            for screen, rect in zip(self.screens, self._screen_rects()):
+                if rect.contains(point):
+                    self.monitorClicked.emit(_monitor_key(screen))
+                    break
+        super().mousePressEvent(event)
 
     def identify(self) -> None:
         self.identifying = True
@@ -155,7 +177,13 @@ class _MapCanvas(QWidget):
         for index, (screen, rect) in enumerate(zip(self.screens, rects)):
             fill = QColor(theme.colors["raised"])
             painter.setBrush(fill)
-            painter.setPen(QColor(theme.colors["line"]))
+            if self.monitor_picker and (
+                self.selected_monitor == "all"
+                or self.selected_monitor == _monitor_key(screen)
+            ):
+                painter.setPen(QColor(theme.colors["accent"]))
+            else:
+                painter.setPen(QColor(theme.colors["line"]))
             painter.drawRoundedRect(rect, theme.shape.small, theme.shape.small)
             painter.setPen(QColor(theme.colors["muted"]))
             label = str(index + 1) if self.identifying else screen.name
@@ -164,7 +192,7 @@ class _MapCanvas(QWidget):
                 Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft,
                 label,
             )
-        if self.screens:
+        if self.screens and not self.monitor_picker:
             try:
                 spot = compute_rect(
                     self.placement, self.screens, (18, 8),
@@ -198,23 +226,39 @@ class _MapCanvas(QWidget):
 
 class ScreenMap(QWidget):
     placementSelected = Signal(object, str)
+    monitorSelected = Signal(str)
 
-    def __init__(self, theme_manager, parent=None) -> None:
+    def __init__(self, theme_manager, parent=None, *, monitor_picker: bool = False) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
-        self.canvas = _MapCanvas(theme_manager, self)
+        self.monitor_picker = monitor_picker
+        self.canvas = _MapCanvas(
+            theme_manager, self, monitor_picker=monitor_picker,
+        )
         layout.addWidget(self.canvas)
         identify_row = QHBoxLayout()
         identify_row.addStretch(1)
         self.identify_button = QPushButton(text("island_identify_monitors"), self)
         self.identify_button.setAccessibleName(text("island_identify_monitors"))
+        self.identify_button.setAccessibleDescription(text("island_identify_monitors"))
         self.identify_button.clicked.connect(self.canvas.identify)
         identify_row.addWidget(self.identify_button)
         layout.addLayout(identify_row)
         self.canvas.placementSelected.connect(self.placementSelected.emit)
+        self.canvas.monitorClicked.connect(self._on_monitor_clicked)
         self.setMaximumWidth(SCREEN_MAP_MAX_WIDTH)
+        if monitor_picker:
+            self.setAccessibleName(text("wallpapers_monitor_title"))
+            self.setAccessibleDescription(text("wallpapers_monitor_description"))
+
+    def _on_monitor_clicked(self, identity: str) -> None:
+        self.set_selected_monitor(identity)
+        self.monitorSelected.emit(identity)
+
+    def set_selected_monitor(self, identity: str) -> None:
+        self.canvas.set_selected_monitor(identity)
 
     def set_screens(self, screens: list[Screen]) -> None:
         self.canvas.set_screens(screens)

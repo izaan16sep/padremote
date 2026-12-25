@@ -53,6 +53,8 @@ DEFAULTS = {
     "update_check_enabled": False,
     "slideshow_enabled": False,
     "slideshow_interval_s": 300,
+    "wallpaper_fit": "fill",
+    "wallpaper_monitor": "all",
     "smooth_guard_enabled": False,
     "island_autostart": False,
     "wallpaper_current_id": "",
@@ -142,6 +144,12 @@ def migrate_settings(values: dict) -> dict:
         )
     if migrated.get("ui_reduce_motion") not in {"system", "on", "off"}:
         migrated["ui_reduce_motion"] = "system"
+    if migrated.get("wallpaper_fit") not in {
+        "fill", "fit", "stretch", "tile", "center", "span",
+    }:
+        migrated["wallpaper_fit"] = DEFAULTS["wallpaper_fit"]
+    if not isinstance(migrated.get("wallpaper_monitor"), str) or not migrated.get("wallpaper_monitor"):
+        migrated["wallpaper_monitor"] = DEFAULTS["wallpaper_monitor"]
     if migrated.get("look_accent_source") not in {
         None, "fixed", "album", "wallpaper",
     }:

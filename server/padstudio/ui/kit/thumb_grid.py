@@ -198,7 +198,8 @@ class ThumbGrid(QWidget):
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(COMPACT_GAP)
-        self.setAccessibleName("Thumbnails")
+        from ..strings import text
+        self.setAccessibleName(text("wallpapers_thumb_grid"))
         self._bridge = _ThumbBridge(self)
         self._bridge.ready.connect(self._deliver)
         self._worker: threading.Thread | None = None

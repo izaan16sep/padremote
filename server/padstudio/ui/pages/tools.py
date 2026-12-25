@@ -4,7 +4,7 @@ import threading
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMessageBox,
@@ -22,9 +22,13 @@ from ...core.tool_rules import (
 from ...core.winget import WingetInstaller, resolve_catalogue_package
 from ..focus import set_visual_tab_order
 from ..kit.collapsible import Collapsible
+from ..kit.focus_ring import install_composite_lineedit_ring
 from ..kit.search_field import SearchField
 from ..kit.tool_card import ToolCard
-from ..metrics import BUTTON_HEIGHT, PAGE_GAP, TOOL_SEARCH_THRESHOLD, TOOL_STATUS_POLL_MS
+from ..metrics import (
+    BUTTON_HEIGHT, PAGE_GAP, TOOL_SEARCH_THRESHOLD, TOOL_STATUS_POLL_MS,
+    WINGET_INSTALL_BUTTON_MIN_WIDTH,
+)
 from ..services.install_worker import InstallConfirmDialog, WingetInstallBridge
 from ..shell.pages import Page
 from ..strings import text
@@ -253,8 +257,17 @@ class ToolsPage(Page):
             "Flow-Launcher.Flow-Launcher", "Seelen.SeelenUI",
         ])
         self.winget_package.setAccessibleName(text("tools_install_section"))
+        self.winget_package.setAccessibleDescription(text("tools_install_section"))
+        line_edit = self.winget_package.lineEdit()
+        line_edit.setObjectName("winget-package-input")
+        line_edit.setAccessibleName(text("tools_install_section"))
+        line_edit.setAccessibleDescription(text("tools_install_section"))
+        install_composite_lineedit_ring(line_edit, self.theme_manager)
         self.winget_install = QPushButton(text("tools_install_button"), box)
         self.winget_install.setMinimumHeight(BUTTON_HEIGHT)
+        self.winget_install.setMinimumWidth(WINGET_INSTALL_BUTTON_MIN_WIDTH)
+        self.winget_install.setProperty("role", "primary")
+        self.winget_install.setAccessibleDescription(text("tools_install_section"))
         self.winget_install.setAccessibleName(text("tools_install_button"))
         self.winget_install.clicked.connect(
             lambda _c=False: self.install_package(self.winget_package.currentText().strip())

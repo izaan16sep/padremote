@@ -7,6 +7,18 @@ _PERSONALIZE_PATH = (
     r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 )
 _DWM_PATH = r"Software\Microsoft\Windows\DWM"
+_DESKTOP_PATH = r"Control Panel\Desktop"
+
+# Windows stores the fit mode as WallpaperStyle + TileWallpaper strings.
+_FIT_REGISTRY = {
+    "fill": ("10", "0"),
+    "fit": ("6", "0"),
+    "stretch": ("2", "0"),
+    "tile": ("0", "1"),
+    "center": ("0", "0"),
+    "span": ("22", "0"),
+}
+FIT_MODE_VALUES = tuple(_FIT_REGISTRY)
 
 
 def _require_windows() -> None:
@@ -226,6 +238,63 @@ def set_wallpaper(path: str) -> bool:
     return bool(_user32().SystemParametersInfoW(
         20, 0, ctypes.cast(buffer, ctypes.c_void_p), 0x01 | 0x02,
     ))
+
+
+def read_fit_mode(winreg_module=None, *, platform: str | None = None) -> str:
+    """Return the desktop fit mode name, defaulting to ``fill`` when unknown."""
+    if (platform or sys.platform) != "win32" and winreg_module is None:
+        return "fill"
+    if winreg_module is None:
+        import winreg as winreg_module
+    try:
+        with winreg_module.OpenKey(
+            winreg_module.HKEY_CURRENT_USER, _DESKTOP_PATH, 0,
+            winreg_module.KEY_QUERY_VALUE,
+        ) as key:
+            style = str(winreg_module.QueryValueEx(key, "WallpaperStyle")[0])
+            tile = str(winreg_module.QueryValueEx(key, "TileWallpaper")[0])
+    except (OSError, AttributeError, TypeError, KeyError):
+        return "fill"
+    for mode, pair in _FIT_REGISTRY.items():
+        if pair == (style, tile):
+            return mode
+    return "fill"
+
+
+def set_fit_mode(
+    mode: str, winreg_module=None, user32=None, *, platform: str | None = None,
+) -> bool:
+    """Persist fit mode under Control Panel\\Desktop and refresh the wallpaper."""
+    if mode not in _FIT_REGISTRY:
+        return False
+    if (platform or sys.platform) != "win32" and winreg_module is None:
+        return False
+    if winreg_module is None:
+        import winreg as winreg_module
+    style, tile = _FIT_REGISTRY[mode]
+    try:
+        with winreg_module.CreateKeyEx(
+            winreg_module.HKEY_CURRENT_USER, _DESKTOP_PATH, 0,
+            winreg_module.KEY_SET_VALUE,
+        ) as key:
+            winreg_module.SetValueEx(key, "WallpaperStyle", 0, winreg_module.REG_SZ, style)
+            winreg_module.SetValueEx(key, "TileWallpaper", 0, winreg_module.REG_SZ, tile)
+    except OSError:
+        return False
+    try:
+        api = user32 if user32 is not None else _user32()
+        buffer = ctypes_buffer(260)
+        api.SystemParametersInfoW(0x0073, 260, buffer, 0)
+        api.SystemParametersInfoW(20, 0, buffer, 0x01 | 0x02)
+    except (OSError, AttributeError, TypeError, ValueError):
+        # Registry values are stored; Windows will apply them on next wallpaper refresh.
+        pass
+    return True
+
+
+def ctypes_buffer(size: int):
+    import ctypes
+    return ctypes.create_unicode_buffer(size)
 
 
 def _broadcast_theme_change() -> None:

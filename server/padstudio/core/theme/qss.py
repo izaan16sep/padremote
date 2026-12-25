@@ -33,7 +33,7 @@ def build_qss(theme, scale: float = 1.0) -> str:
         f'  border-radius: {medium}px;',
         "}",
         "QWidget[role=\"section-card\"], QFrame[role=\"section-card\"] {",
-        f'  background: {colors["surface"]};',
+        f'  background: {colors["background"]};',
         f'  border: 1px solid {colors["line"]}{line_alpha};',
         f'  border-radius: {medium}px;',
         "}",

@@ -3,7 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from ...core.tool_rules import primary_action_for_state
@@ -114,7 +114,10 @@ class ToolCard(QFrame):
         message = note or (text("tool_running_no_stop") if no_stop_note else "")
         self.note_label.setText(message)
         self.note_label.setAccessibleName(message) if message else None
-        self.note_label.setVisible(bool(message))
+        self.note_label.setVisible(True)
+        self.action_button.setSizePolicy(
+            QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed,
+        )
         self.updateGeometry()
 
     def status(self) -> str:

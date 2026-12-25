@@ -112,6 +112,7 @@ class StudioWindow(QMainWindow):
         except (OSError, ValueError, RuntimeError, KeyError) as exc:
             self.native_settings_ready = False
             recovery_error = str(exc)
+        self.native_recovery_error = str(recovery_error or "")
         tabs = QTabWidget()
         dashboard = QWidget()
         layout = QVBoxLayout(dashboard)
@@ -129,87 +130,6 @@ class StudioWindow(QMainWindow):
         settings_button.clicked.connect(lambda: tabs.setCurrentIndex(6))
         layout.addWidget(settings_button)
         tabs.addTab(dashboard, "Dashboard")
-        desktop_page = QWidget()
-        desktop_layout = QVBoxLayout(desktop_page)
-        self.native_setting_controls = []
-        self.native_status = QLabel(
-            "Windows changes are backed up and restored when padstudio closes."
-        )
-        desktop_layout.addWidget(self.native_status)
-        if not self.native_settings_ready:
-            self.native_status.setText(
-                f"Could not recover previous Windows settings: {recovery_error}"
-            )
-        for label, key, value in (
-            ("Dark mode", "theme", True),
-            ("Light mode", "theme", False),
-            ("Show desktop icons", "desktop_icons", True),
-            ("Hide desktop icons", "desktop_icons", False),
-            ("Show taskbar", "taskbar", True),
-            ("Hide taskbar", "taskbar", False),
-        ):
-            button = QPushButton(label)
-            button.setEnabled(self.native_settings_ready)
-            button.clicked.connect(
-                lambda checked=False, setting=key, new_value=value:
-                self._apply_native_setting(setting, new_value)
-            )
-            self.native_setting_controls.append(button)
-            desktop_layout.addWidget(button)
-        wallpaper_button = QPushButton("Choose wallpaper")
-        wallpaper_button.setEnabled(self.native_settings_ready)
-        wallpaper_button.clicked.connect(self._choose_wallpaper)
-        self.native_setting_controls.append(wallpaper_button)
-        desktop_layout.addWidget(wallpaper_button)
-        accent_button = QPushButton("Choose accent color")
-        accent_button.setEnabled(self.native_settings_ready)
-        accent_button.clicked.connect(self._choose_accent)
-        self.native_setting_controls.append(accent_button)
-        desktop_layout.addWidget(accent_button)
-        display_status = QLabel("Display mode changes are journaled and restored on exit.")
-        desktop_layout.addWidget(display_status)
-        for mode, label in (
-            ("internal", "Internal display"),
-            ("clone", "Clone displays"),
-            ("extend", "Extend displays"),
-            ("external", "External display"),
-        ):
-            button = QPushButton(label)
-            button.setEnabled(self.native_settings_ready)
-            button.clicked.connect(
-                lambda checked=False, selected=mode:
-                self._apply_display_mode(selected, display_status)
-            )
-            self.native_setting_controls.append(button)
-            desktop_layout.addWidget(button)
-        slideshow_row = QHBoxLayout()
-        self.slideshow_enabled = QCheckBox("Wallpaper slideshow")
-        self.slideshow_enabled.setChecked(
-            settings.get("slideshow_enabled") is True
-        )
-        self.slideshow_interval = QSpinBox()
-        self.slideshow_interval.setRange(30, 3600)
-        self.slideshow_interval.setSuffix(" s")
-        interval = settings.get("slideshow_interval_s")
-        self.slideshow_interval.setValue(
-            interval if isinstance(interval, int) and not isinstance(interval, bool)
-            else 300
-        )
-        slideshow_row.addWidget(self.slideshow_enabled)
-        slideshow_row.addWidget(self.slideshow_interval)
-        desktop_layout.addLayout(slideshow_row)
-        self.slideshow_interval.valueChanged.connect(
-            lambda value: self._save_setting(
-                settings, "slideshow_interval_s", value
-            )
-        )
-        self.slideshow_enabled.toggled.connect(self._set_slideshow_enabled)
-        if settings.get("slideshow_enabled") is True:
-            self._set_slideshow_enabled(True)
-        restore_button = QPushButton("Restore previous Windows settings")
-        restore_button.clicked.connect(self._restore_native_settings)
-        desktop_layout.addWidget(restore_button)
-        tabs.addTab(desktop_page, "Desktop")
         island_placeholder = QLabel("Status, pairing QR and now-playing controls")
         tabs.addTab(island_placeholder, "Island")
         widgets_placeholder = QLabel("Clock, battery, network, CPU and RAM widgets")
@@ -335,7 +255,6 @@ class StudioWindow(QMainWindow):
         settings_form.addRow("", diagnostics_status)
         tabs.addTab(settings_page, "Settings")
         legacy_widgets = {
-            "wallpapers": desktop_page,
             "widgets": widgets_placeholder,
             "scenes": scenes_page,
             "settings": settings_page,
@@ -389,6 +308,7 @@ class StudioWindow(QMainWindow):
             ),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
             "tools": self._create_tools_page,
+            "wallpapers": self._create_wallpapers_page,
         }
         for page_id, content in legacy_widgets.items():
             page_factories[page_id] = (
@@ -400,6 +320,8 @@ class StudioWindow(QMainWindow):
             page_factories, initial_page,
         )
         self.setCentralWidget(self.shell)
+        self.shell.router.preload("tools")
+        self.shell.router.preload("wallpapers")
         self._restore_studio_geometry()
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
@@ -430,6 +352,31 @@ class StudioWindow(QMainWindow):
         QMessageBox.information(
             self, name, text("tool_settings_hint").format(tool=name),
         )
+
+    def _create_wallpapers_page(self):
+        from ..ui.pages.wallpapers import WallpapersPage
+
+        self.wallpapers_page = WallpapersPage(
+            self.settings, self.theme_manager,
+            native_settings=self.native_settings,
+            wallpaper_library=self.wallpaper_library,
+            wallpaper_adapter=self.wallpaper_adapter,
+            tool_manager=self.tool_manager,
+            native_ready=self.native_settings_ready,
+            initial_error=self.native_recovery_error,
+            slideshow_timer=self.slideshow_timer,
+            on_restore_native=self._restore_native_settings,
+            on_choose_wallpaper=self._choose_wallpaper,
+            on_choose_accent=self._choose_accent,
+            on_slideshow_enabled=self._set_slideshow_enabled,
+        )
+        self.native_status = self.wallpapers_page.status_label
+        self.native_setting_controls = self.wallpapers_page.native_setting_controls
+        self.slideshow_enabled = self.wallpapers_page.slideshow_enabled
+        self.slideshow_interval = self.wallpapers_page.slideshow_interval
+        if self.settings.get("slideshow_enabled") is True:
+            self._set_slideshow_enabled(True)
+        return self.wallpapers_page
 
     def _set_island_autostart(self, enabled: bool) -> None:
         self._save_setting(self.settings, "island_autostart", enabled)
@@ -521,39 +468,6 @@ class StudioWindow(QMainWindow):
             control.setEnabled(True)
         self.native_status.setText("Previous Windows settings restored.")
 
-    def _confirm_winget_install(self, package_id: str, log: QLabel) -> None:
-        try:
-            verification = self.winget.verify_package(package_id)
-        except (OSError, ValueError, RuntimeError) as exc:
-            log.setText(f"winget package unavailable: {exc}")
-            return
-        if verification.returncode != 0:
-            log.setText(
-                verification.stderr.strip()
-                or "This package ID was not found by winget."
-            )
-            return
-        confirmed = QMessageBox.question(
-            self,
-            "Confirm winget install",
-            f"Install {package_id} with winget?\n\n"
-            "The package publisher and this action are shown by winget.",
-        )
-        if confirmed != QMessageBox.StandardButton.Yes:
-            log.setText("Installation cancelled.")
-            return
-        log.setText("Installing; live output follows...")
-        try:
-            self.winget.install(
-                package_id,
-                lambda line: log.setText(
-                    f"Installing {package_id}\n{line}" if line
-                    else f"Installing {package_id}"
-                ),
-            )
-        except (OSError, ValueError, RuntimeError) as exc:
-            log.setText(f"winget install could not start: {exc}")
-
     def _apply_display_mode(self, mode: str, status: QLabel) -> None:
         try:
             applied = self.native_settings.apply("display_mode", mode)
@@ -590,48 +504,6 @@ class StudioWindow(QMainWindow):
         if applied:
             self.settings.set("wallpaper_current_id", wallpaper.id)
             self.settings.save()
-
-    def _start_tool(self, item: dict, status: QLabel,
-                    start: QPushButton, stop: QPushButton) -> None:
-        tool_id = item["id"]
-        slot = item["slot"]
-        previous = self.slots.active.get(slot)
-        if previous and previous != tool_id and self.tool_manager.is_running(previous):
-            answer = QMessageBox.question(
-                self,
-                "Replace active tool?",
-                f"Stop {previous} before starting {tool_id} in the {slot} slot?",
-            )
-            if answer != QMessageBox.StandardButton.Yes:
-                return
-            stopped, message = self.tool_manager.stop(previous)
-            if not stopped:
-                status.setText(message)
-                return
-            self.slots.set(slot, None)
-            previous_row = self.tool_rows.get(previous)
-            if previous_row:
-                previous_row[0].setText(f"{previous} — stopped")
-                previous_row[1].setEnabled(True)
-                previous_row[2].setEnabled(False)
-        started, message = self.tool_manager.start(tool_id)
-        status.setText(message)
-        if started:
-            self.slots.set(slot, tool_id)
-            start.setEnabled(False)
-            stop.setEnabled(True)
-
-    def _stop_tool(self, item: dict, status: QLabel,
-                   start: QPushButton, stop: QPushButton) -> None:
-        tool_id = item["id"]
-        stopped, message = self.tool_manager.stop(tool_id)
-        status.setText(message)
-        if stopped:
-            self.slots.set(item["slot"], None)
-            if item["slot"] == "desktop_widgets":
-                self.slots.remove_widget(tool_id)
-            start.setEnabled(True)
-            stop.setEnabled(False)
 
     def _run_scene(self, scene) -> None:
         self.scene_error = ""
@@ -733,6 +605,8 @@ class StudioWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         self.desk_timer.stop()
         self.shell.router.hide_current()
+        if getattr(self, "wallpapers_page", None) is not None:
+            self.wallpapers_page.shutdown()
         self.hub.hide()
         self.hub_worker.stop()
         self.phone_worker.stop()
