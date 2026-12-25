@@ -534,6 +534,9 @@ STRINGS = {
     "wallpapers_display_note": "Display mode changes are journaled and restored on exit.",
     "status_on": "On",
     "status_off": "Off",
+    "tools_replace_title": "Replace active tool?",
+    "tools_replace_prompt": "Stop {previous} before starting {tool} in the {slot} slot?",
+    "tool_settings_hint": "Open {tool} from its Windows tray icon or Start Menu entry to change its own settings.",
 }
 
 

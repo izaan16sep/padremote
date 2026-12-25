@@ -219,7 +219,10 @@ class ThumbGrid(QWidget):
             item_id, path = task
             data = self.cache.get(path)
             if data is not None and not self._stop:
-                self._bridge.ready.emit(item_id, data)
+                try:
+                    self._bridge.ready.emit(item_id, data)
+                except RuntimeError:
+                    return  # Grid and bridge were deleted while decoding.
 
     def shutdown(self) -> None:
         if self._stop:

@@ -210,65 +210,10 @@ class StudioWindow(QMainWindow):
         restore_button.clicked.connect(self._restore_native_settings)
         desktop_layout.addWidget(restore_button)
         tabs.addTab(desktop_page, "Desktop")
-        tabs.addTab(QLabel("Status, pairing QR and now-playing controls"), "Island")
-        tabs.addTab(QLabel("Clock, battery, network, CPU and RAM widgets"), "Widgets")
-        tools_page = QWidget()
-        tools_layout = QVBoxLayout(tools_page)
-        tool_catalog = ToolCatalog(
-            Path(__file__).resolve().parent.parent / "data" / "tools.json"
-        )
-        for item in tool_catalog.load():
-            tool_id = item["id"]
-            row = QHBoxLayout()
-            status = QLabel(item["name"])
-            start = QPushButton("Start")
-            stop = QPushButton("Stop")
-            detected = self.tool_manager.detect(tool_id)
-            status.setText(
-                f"{item['name']} — {'detected' if detected else 'not detected'}"
-            )
-            supported = tool_id in EXECUTABLES
-            start.setEnabled(detected and supported)
-            stop.setEnabled(False)
-            start.clicked.connect(
-                lambda checked=False, selected=item, label=status,
-                start_button=start, stop_button=stop:
-                self._start_tool(selected, label, start_button, stop_button)
-            )
-            stop.clicked.connect(
-                lambda checked=False, selected=item, label=status,
-                start_button=start, stop_button=stop:
-                self._stop_tool(selected, label, start_button, stop_button)
-            )
-            row.addWidget(status)
-            row.addWidget(start)
-            row.addWidget(stop)
-            tools_layout.addLayout(row)
-            self.tool_rows[tool_id] = (status, start, stop)
-        tools_layout.addWidget(QLabel("Install a catalog tool with winget"))
-        winget_row = QHBoxLayout()
-        winget_package = QComboBox()
-        winget_package.setEditable(True)
-        winget_package.addItems([
-            "Rainmeter.Rainmeter",
-            "LivelyWallpaper.Lively",
-            "Microsoft.PowerToys",
-            "Flow-Launcher.Flow-Launcher",
-            "Seelen.SeelenUI",
-        ])
-        winget_log = QLabel("")
-        winget_log.setWordWrap(True)
-        winget_install = QPushButton("Install...")
-        winget_install.clicked.connect(
-            lambda checked=False: self._confirm_winget_install(
-                winget_package.currentText().strip(), winget_log
-            )
-        )
-        winget_row.addWidget(winget_package)
-        winget_row.addWidget(winget_install)
-        tools_layout.addLayout(winget_row)
-        tools_layout.addWidget(winget_log)
-        tabs.addTab(tools_page, "Tools")
+        island_placeholder = QLabel("Status, pairing QR and now-playing controls")
+        tabs.addTab(island_placeholder, "Island")
+        widgets_placeholder = QLabel("Clock, battery, network, CPU and RAM widgets")
+        tabs.addTab(widgets_placeholder, "Widgets")
         scenes_page = QWidget()
         scenes_layout = QVBoxLayout(scenes_page)
         self.scene_status = QLabel("Built-in scenes use guarded Windows settings.")
@@ -390,11 +335,10 @@ class StudioWindow(QMainWindow):
         settings_form.addRow("", diagnostics_status)
         tabs.addTab(settings_page, "Settings")
         legacy_widgets = {
-            "wallpapers": tabs.widget(1),
-            "widgets": tabs.widget(3),
-            "tools": tabs.widget(4),
-            "scenes": tabs.widget(5),
-            "settings": tabs.widget(6),
+            "wallpapers": desktop_page,
+            "widgets": widgets_placeholder,
+            "scenes": scenes_page,
+            "settings": settings_page,
         }
         for index in reversed(range(tabs.count())):
             widget = tabs.widget(index)
@@ -444,6 +388,7 @@ class StudioWindow(QMainWindow):
                 ),
             ),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
+            "tools": self._create_tools_page,
         }
         for page_id, content in legacy_widgets.items():
             page_factories[page_id] = (
@@ -458,6 +403,33 @@ class StudioWindow(QMainWindow):
         self._restore_studio_geometry()
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
+
+    def _create_tools_page(self):
+        from ..ui.pages.tools import ToolsPage
+
+        self.tools_page = ToolsPage(
+            self.settings, self.theme_manager,
+            tool_manager=self.tool_manager, slot_model=self.slots,
+            winget=self.winget,
+        )
+        self.tools_page.open_settings_requested.connect(self._open_tool_settings)
+        self.tool_rows = self.tools_page.tool_rows
+        return self.tools_page
+
+    def _open_tool_settings(self, tool_id: str) -> None:
+        if tool_id == "padremote_island":
+            self.shell.navigate("island")
+            return
+        catalog = ToolCatalog(
+            Path(__file__).resolve().parent.parent / "data" / "tools.json"
+        ).load()
+        name = next(
+            (item.get("name", tool_id) for item in catalog if item.get("id") == tool_id),
+            tool_id,
+        )
+        QMessageBox.information(
+            self, name, text("tool_settings_hint").format(tool=name),
+        )
 
     def _set_island_autostart(self, enabled: bool) -> None:
         self._save_setting(self.settings, "island_autostart", enabled)
@@ -863,6 +835,9 @@ class StudioWindow(QMainWindow):
                 row[0].setText(f"{item_id} — {'running' if result[0] else 'stopped'}")
                 row[1].setEnabled(not result[0])
                 row[2].setEnabled(result[0])
+            tools_page = getattr(self, "tools_page", None)
+            if tools_page is not None:
+                tools_page.refresh_status()
             return result
         if action == "island":
             self.settings.set("island_enabled", item_id == "show")

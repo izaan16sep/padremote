@@ -145,3 +145,57 @@ def primary_action_for_state(
 
 def supports_start(tool_id: str) -> bool:
     return tool_id in EXECUTABLES
+
+
+TOOL_PROCESS_NAMES = {
+    "komorebi": ("komorebi.exe", "komorebic.exe"),
+}
+
+
+def candidate_process_names(tool_id: str) -> tuple[str, ...]:
+    if tool_id in TOOL_PROCESS_NAMES:
+        return TOOL_PROCESS_NAMES[tool_id]
+    executable = EXECUTABLES.get(tool_id)
+    return (executable,) if executable else ()
+
+
+def collect_tool_status(
+    tool_ids: list[str], tool_manager, *,
+    island_enabled: bool = False, running_names_reader=None,
+) -> dict[str, dict]:
+    """Worker-side status probe; never call on the UI thread (R31)."""
+    if running_names_reader is None:
+        from ..winapi.processes import running_executable_names
+        running_names_reader = running_executable_names
+    all_names = {
+        name.lower()
+        for tool_id in tool_ids if tool_id != "padremote_island"
+        for name in candidate_process_names(tool_id)
+    }
+    try:
+        running_set = set(running_names_reader(all_names)) if all_names else set()
+    except Exception:
+        running_set = set()
+    results: dict[str, dict] = {}
+    for tool_id in tool_ids:
+        if tool_id == "padremote_island":
+            results[tool_id] = {
+                "installed": True, "running": bool(island_enabled), "error": "",
+            }
+            continue
+        names = candidate_process_names(tool_id)
+        try:
+            installed = bool(tool_manager.detect(tool_id))
+            error = ""
+        except Exception as exc:
+            installed = False
+            error = str(exc)
+        running = bool(tool_manager.is_running(tool_id)) or any(
+            name.lower() in running_set for name in names
+        )
+        if running:
+            installed = True
+        results[tool_id] = {
+            "installed": installed, "running": running, "error": error,
+        }
+    return results
