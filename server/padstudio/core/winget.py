@@ -117,14 +117,16 @@ class WingetInstaller:
             return False, text("install_verify_failed").format(
                 tool=label, message=detail or "winget show failed",
             )
+        process = None
         try:
             process = self.install(resolved, output_callback)
             returncode = process.wait(timeout=install_timeout)
         except subprocess.TimeoutExpired:
-            try:
-                process.kill()
-            except (OSError, AttributeError):
-                pass
+            if process is not None:
+                try:
+                    process.kill()
+                except (OSError, AttributeError):
+                    pass
             return False, text("install_timeout").format(
                 tool=label, seconds=int(install_timeout),
             )

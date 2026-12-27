@@ -130,6 +130,22 @@ class FitModeWinApiTests(unittest.TestCase):
         self.assertEqual(native_settings.read_fit_mode(winreg, platform="win32"), "tile")
         self.assertFalse(native_settings.set_fit_mode("bogus", winreg, user32, platform="win32"))
 
+    def test_set_fit_mode_survives_user32_argument_error_after_registry_write(self):
+        import ctypes
+        winreg = FakeWinReg()
+        desktop_key = r"Control Panel\Desktop"
+
+        class BadUser32:
+            def SystemParametersInfoW(self, *_args):
+                raise ctypes.ArgumentError("bad pointer")
+
+        self.assertTrue(native_settings.set_fit_mode(
+            "span", winreg, BadUser32(), platform="win32",
+        ))
+        self.assertEqual(winreg.values[(desktop_key, "WallpaperStyle")], "22")
+        self.assertEqual(winreg.values[(desktop_key, "TileWallpaper")], "0")
+        self.assertEqual(native_settings.read_fit_mode(winreg, platform="win32"), "span")
+
     def test_non_windows_and_defaults_are_safe(self):
         self.assertEqual(native_settings.read_fit_mode(None, platform="linux"), "fill")
         self.assertFalse(native_settings.set_fit_mode("fit", None, None, platform="linux"))
@@ -153,7 +169,18 @@ class WallpapersPageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        cls._previous_palette = cls.app.palette()
+        cls._previous_stylesheet = cls.app.styleSheet()
+        cls._previous_theme_manager = ThemeManager._instance
         cls.theme_manager = make_theme_manager(cls.app)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.theme_manager._cancel_dynamic()
+        cls.app.setPalette(cls._previous_palette)
+        cls.app.setStyleSheet(cls._previous_stylesheet)
+        ThemeManager._instance = cls._previous_theme_manager
+        cls.app.processEvents()
 
     def setUp(self):
         self.tmp_obj = tempfile.TemporaryDirectory()
@@ -355,6 +382,35 @@ class WallpapersPageTests(unittest.TestCase):
         self.assertEqual(self.settings.get("game_mode"), False)
         self.assertFalse(page.battery_pause_toggle.isEnabled())
 
+    def test_probe_dedupes_until_hidden_and_shutdown_stops_timer(self):
+        calls = []
+        states = {"installed": True, "running": True, "error": ""}
+
+        def probe():
+            calls.append(1)
+            return dict(states)
+
+        page = self.make_page(engine_probe=probe)
+        page.on_show()
+        self.assertTrue(page.wait_for_idle(self.app))
+        self.assertEqual(len(calls), 1)
+        page.on_show()
+        self.assertTrue(page.wait_for_idle(self.app))
+        self.assertEqual(len(calls), 1)
+        page.on_hide()
+        page.on_show()
+        self.assertTrue(page.wait_for_idle(self.app))
+        self.assertEqual(len(calls), 2)
+
+        page.slideshow_interval.setValue(45)
+        page.slideshow_enabled.setChecked(True)
+        self.app.processEvents()
+        self.assertTrue(page.slideshow_timer.isActive())
+        self.assertEqual(page.slideshow_timer.interval(), 45000)
+        page.shutdown()
+        self.assertFalse(page.slideshow_timer.isActive())
+        self.assertTrue(page.thumb_grid._stop)
+
     def test_studio_window_replaces_legacy_desktop_and_preserves_phone_controls(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -371,6 +427,12 @@ class WallpapersPageTests(unittest.TestCase):
             for item in patches:
                 item.start()
             try:
+                wallpapers_dir = root / "wallpapers"
+                wallpapers_dir.mkdir(parents=True, exist_ok=True)
+                from PIL import Image
+                Image.new("RGB", (320, 180), (90, 140, 200)).save(
+                    wallpapers_dir / "studio-one.png",
+                )
                 from padstudio.ui.studio import StudioWindow
                 window = StudioWindow()
                 self.addCleanup(window.deleteLater)
@@ -381,6 +443,9 @@ class WallpapersPageTests(unittest.TestCase):
                 self.assertIs(window.slideshow_timer, window.wallpapers_page.slideshow_timer)
 
                 window.native_settings = FakeNativeSettings()
+                window.wallpapers_page.native_settings_ready = False
+                window._restore_native_settings()
+                self.assertTrue(window.wallpapers_page.native_settings_ready)
                 for setting, value, expected_key, expected_val in (
                     ("dark_mode", True, "theme", True),
                     ("desktop_icons", False, "desktop_icons", False),
@@ -393,7 +458,20 @@ class WallpapersPageTests(unittest.TestCase):
                 ok, _message = window._execute_phone_command({"a": "toggle", "id": "wallpaper_pause", "v": True})
                 self.assertTrue(ok)
                 self.assertEqual(self.adapter.calls[-1][0], "pause")
+
+                window._slideshow_next()
+                current = window.settings.get("wallpaper_current_id")
+                self.assertTrue(current)
+                self.assertEqual(window.wallpapers_page.thumb_grid.current_id, current)
+                self.assertEqual(window.native_settings.applied[-1][0], "wallpaper")
+                window._set_slideshow_enabled(True)
+                self.assertTrue(window.slideshow_timer.isActive())
+                self.assertEqual(
+                    window.slideshow_timer.interval(),
+                    window.slideshow_interval.value() * 1000,
+                )
                 window.close()
+                self.assertFalse(window.slideshow_timer.isActive())
             finally:
                 for item in reversed(patches):
                     item.stop()

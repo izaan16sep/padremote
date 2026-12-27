@@ -33,6 +33,9 @@ class _TokenTestCase(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self) -> None:
+        self._previous_palette = self.app.palette()
+        self._previous_stylesheet = self.app.styleSheet()
+        self._previous_theme_manager = ThemeManager._instance
         self._temp = tempfile.TemporaryDirectory()
         root = Path(self._temp.name)
         self.manager = ThemeManager(
@@ -42,6 +45,11 @@ class _TokenTestCase(unittest.TestCase):
         self.manager.apply("midnight")
 
     def tearDown(self) -> None:
+        self.manager._cancel_dynamic()
+        self.app.setPalette(self._previous_palette)
+        self.app.setStyleSheet(self._previous_stylesheet)
+        ThemeManager._instance = self._previous_theme_manager
+        self.app.processEvents()
         self._temp.cleanup()
 
 
@@ -119,6 +127,20 @@ class ToolCardTests(_TokenTestCase):
         card.show()
         self.assertTrue(card.note_label.isVisible())
         self.assertEqual(card.note_label.text(), "Running. Close it on the PC.")
+        card.close()
+
+    def test_note_clears_when_following_state_has_no_note(self) -> None:
+        card = ToolCard("powertoys", "PowerToys", "Utilities", self.manager)
+        card.show()
+        card.set_status("error", note="PowerToys: could not read the install folder.")
+        self.assertTrue(card.note_label.isVisible())
+        self.assertIn("PowerToys", card.note_label.text())
+        card.set_status("installed")
+        self.assertEqual(card.note_label.text(), "")
+        self.assertFalse(card.note_label.isVisible())
+        self.assertEqual(card.action_id, "start")
+        self.assertEqual(card.action_button.text(), "Start")
+        self.assertTrue(card.action_button.isEnabled())
         card.close()
 
     def test_emits_action_signal_and_island_overlay_special_case(self) -> None:
@@ -208,6 +230,23 @@ class ThumbGridTests(_TokenTestCase):
         self.assertEqual(first, second)
         self.assertEqual(cache.decode_count, 1)
 
+    def test_cache_is_lru_bounded(self) -> None:
+        root = Path(self._temp.name)
+        paths = [
+            self._make_image(root / f"lru{i}.png", (60 + i * 20, 80, 140))
+            for i in range(3)
+        ]
+        cache = ThumbnailCache(max_items=2)
+        self.assertIsNotNone(cache.get(paths[0]))
+        self.assertIsNotNone(cache.get(paths[1]))
+        self.assertIsNotNone(cache.get(paths[0]))  # refresh first as recently used
+        self.assertIsNotNone(cache.get(paths[2]))  # evicts paths[1]
+        self.assertEqual(cache.decode_count, 3)
+        cache.get(paths[0])
+        self.assertEqual(cache.decode_count, 3)
+        cache.get(paths[1])
+        self.assertEqual(cache.decode_count, 4)
+
     def test_lazy_worker_thread_and_cache_reuse(self) -> None:
         root = Path(self._temp.name)
         items = []
@@ -255,6 +294,16 @@ class ThumbGridTests(_TokenTestCase):
             self.assertTrue(grid._cells["id1"][1].selected)
             grid.set_current("id2")
             self.assertTrue(grid._cells["id2"][1].current)
+            grid.resize(900, 600)
+            self.app.processEvents()
+            for _, tile, _, _ in grid._cells.values():
+                self.assertGreater(tile.width(), 0)
+                self.assertAlmostEqual(
+                    tile.height() / tile.width(), 9 / 16, places=2,
+                )
+            grid.shutdown()
+            grid.shutdown()  # idempotent
+            self.assertEqual(grid.pending_count(), 0)
         finally:
             grid.shutdown()
             grid.close()

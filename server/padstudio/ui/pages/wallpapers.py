@@ -72,6 +72,9 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
         self.native_recovery_error = initial_error
         self._control_in_flight = False
         self._probe_in_flight = False
+        self._show_probed = False
+        self._hidden = False
+        self.screens: list = []
         self.engine_state: dict = {"installed": False, "running": False, "error": ""}
 
         self.layout().setContentsMargins(0, 0, 0, 0)
@@ -133,18 +136,32 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
             screens = screen_descriptors(app)
         else:
             screens = []
-        self.screen_map.set_screens(screens)
+        self.screens = list(screens)
+        self.screen_map.set_screens(self.screens)
 
     def on_show(self) -> None:
-        self.refresh_engine_status()
+        self._hidden = False
+        self._ensure_probe_on_show()
 
     def on_hide(self) -> None:
-        pass
+        self._show_probed = False
+        self._hidden = True
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        self.refresh_engine_status()
+        self._hidden = False
+        self._ensure_probe_on_show()
         QTimer.singleShot(0, self._sync_tab_order)
+
+    def hideEvent(self, event) -> None:
+        self._show_probed = False
+        self._hidden = True
+        super().hideEvent(event)
+
+    def _ensure_probe_on_show(self) -> None:
+        if self._show_probed:
+            return
+        self.refresh_engine_status()
 
     def _sync_tab_order(self) -> None:
         if self.isVisible():
@@ -152,6 +169,7 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
             set_visual_tab_order(self)
 
     def refresh_engine_status(self) -> None:
+        self._show_probed = True
         if self._probe_in_flight:
             return
         self._probe_in_flight = True
@@ -179,23 +197,47 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
 
     def _apply_probe(self, payload: dict) -> None:
         self._probe_in_flight = False
+        if self._hidden:
+            # Probe finished after the page was hidden; force a fresh probe
+            # the next time the page is shown.
+            self._show_probed = False
         self.engine_state = dict(payload.get("engine") or {})
         installed = self.engine_state.get("installed") is True
         running = self.engine_state.get("running") is True
-        status = "running" if running else ("installed" if installed else "not_installed")
+        error = str(self.engine_state.get("error") or "")
+        if error and not installed:
+            status = "error"
+        elif running:
+            status = "running"
+        elif installed:
+            status = "installed"
+        else:
+            status = "not_installed"
         self.engine_chip.set_status(status)
-        label_key = (
-            "wallpapers_live_running" if running else
-            "wallpapers_live_installed" if installed else "wallpapers_live_not_installed"
-        )
-        self.engine_status_label.setText(text(label_key))
-        self.engine_status_label.setAccessibleName(text(label_key))
+        if status == "error":
+            label = text("wallpapers_live_error").format(message=error)
+        elif running:
+            paused = self.settings.get("wallpaper_paused") is True
+            label = text(
+                "wallpapers_live_paused" if paused else "wallpapers_live_running"
+            )
+        elif installed:
+            label = text("wallpapers_live_installed")
+        else:
+            label = text("wallpapers_live_not_installed")
+        self.engine_status_label.setText(label)
+        self.engine_status_label.setAccessibleName(label)
+        self.engine_status_label.setAccessibleDescription(label)
         on = payload.get("transparency") is True
         self.transparency_toggle.setChecked(on)
-        self.transparency_label.setText(
-            text("wallpapers_transparency_on" if on else "wallpapers_transparency_off")
-            + " " + text("wallpapers_transparency_unsupported")
+        state_text = text(
+            "wallpapers_transparency_on" if on else "wallpapers_transparency_off"
         )
+        reason = text("wallpapers_transparency_unsupported")
+        self.transparency_label.setText(f"{state_text} {reason}")
+        self.transparency_label.setAccessibleName(state_text)
+        self.transparency_label.setAccessibleDescription(f"{state_text} {reason}")
+        self.transparency_toggle.setAccessibleDescription(f"{state_text} {reason}")
 
     def select_wallpaper(self, item_id: str) -> None:
         self._select_wallpaper(item_id)
@@ -322,7 +364,12 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
         self.settings.save()
 
     def control_wallpaper(self, action: str) -> None:
-        if self._control_in_flight or self.wallpaper_adapter is None:
+        if self._control_in_flight:
+            return
+        if self.wallpaper_adapter is None:
+            message = text("wallpapers_live_none")
+            self.status_label.setText(message)
+            self.status_label.setAccessibleName(message)
             return
         self._control_in_flight = True
         self.wallpaper_pause_button.setEnabled(False)
@@ -348,9 +395,17 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
         if ok:
             self.settings.set("wallpaper_paused", action == "pause")
             self.settings.save()
-            self.engine_status_label.setText(text("wallpapers_live_paused" if action == "pause" else "wallpapers_live_played"))
+            label = text(
+                "wallpapers_live_paused" if action == "pause" else "wallpapers_live_played"
+            )
+            self.engine_status_label.setText(label)
+            self.engine_status_label.setAccessibleName(label)
+            self.engine_status_label.setAccessibleDescription(label)
         else:
-            self.status_label.setText(text("wallpapers_live_error").format(message=message or action))
+            message = text("wallpapers_live_error").format(message=message or action)
+            self.status_label.setText(message)
+            self.status_label.setAccessibleName(message)
+            self.status_label.setAccessibleDescription(message)
         self.refresh_engine_status()
 
     def wait_for_idle(self, app=None, timeout_s: float = 3.0) -> bool:
@@ -365,4 +420,5 @@ class WallpapersPage(WallpapersLayoutMixin, Page):
         return not (self._control_in_flight or self._probe_in_flight)
 
     def shutdown(self) -> None:
+        self.slideshow_timer.stop()
         self.thumb_grid.shutdown()

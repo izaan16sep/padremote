@@ -7,7 +7,7 @@ from collections import OrderedDict
 from io import BytesIO
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
@@ -75,10 +75,6 @@ class ThumbnailCache:
             return None
 
 
-class _ThumbBridge(QObject):
-    ready = Signal(str, bytes)
-
-
 class _ThumbTile(QFrame):
     """16:9 thumbnail surface with selected ring and a current-marker badge."""
 
@@ -95,7 +91,7 @@ class _ThumbTile(QFrame):
         self.setMinimumSize(THUMB_FRAME_WIDTH // 2, THUMB_FRAME_HEIGHT // 2)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setAccessibleName(item_id)
-        theme_manager.theme_changed.connect(lambda _theme: self.update())
+        theme_manager.theme_changed.connect(self.update)
 
     def set_pixmap(self, data: bytes) -> None:
         pixmap = QPixmap()
@@ -192,7 +188,11 @@ class ThumbGrid(QWidget):
         self._cells: dict[str, tuple[QFrame, _ThumbTile, QPushButton, object]] = {}
         self._pending: dict[str, tuple] = {}
         self._queue: queue.Queue = queue.Queue()
+        self._results: queue.Queue = queue.Queue()
+        self._done = threading.Event()
         self._stop = False
+        self._sync_mode = not start_worker
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self.selected_id = ""
         self.current_id = ""
         self._grid = QGridLayout(self)
@@ -200,36 +200,40 @@ class ThumbGrid(QWidget):
         self._grid.setSpacing(COMPACT_GAP)
         from ..strings import text
         self.setAccessibleName(text("wallpapers_thumb_grid"))
-        self._bridge = _ThumbBridge(self)
-        self._bridge.ready.connect(self._deliver)
+        # Results are drained on the GUI thread with a timer. The decode worker
+        # never touches Qt objects, so it cannot emit into a destroyed widget.
+        self._poll = QTimer(self)
+        self._poll.setInterval(10)
+        self._poll.timeout.connect(self._drain_results)
         self._worker: threading.Thread | None = None
         if start_worker:
             self._worker = threading.Thread(
-                target=self._worker_loop, name="padstudio-thumb-cache", daemon=True,
+                target=_thumbnail_worker,
+                args=(self.cache, self._queue, self._results, self._done),
+                name="padstudio-thumb-cache", daemon=True,
             )
             self._worker.start()
-        else:
-            self._sync_mode = True
-        self._sync_mode = not start_worker
-
-    def _worker_loop(self) -> None:
-        while not self._stop:
-            task = self._queue.get()
-            if task is None:
-                return
-            item_id, path = task
-            data = self.cache.get(path)
-            if data is not None and not self._stop:
-                try:
-                    self._bridge.ready.emit(item_id, data)
-                except RuntimeError:
-                    return  # Grid and bridge were deleted while decoding.
 
     def shutdown(self) -> None:
         if self._stop:
             return
         self._stop = True
+        self._done.set()
+        self._pending.clear()
+        self._poll.stop()
+        while True:
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                break
+        while True:
+            try:
+                self._results.get_nowait()
+            except queue.Empty:
+                break
         self._queue.put(None)
+        if self._worker is not None and self._worker.is_alive():
+            self._worker.join(timeout=0.5)
 
     @staticmethod
     def _field(item, name: str, default=""):
@@ -240,6 +244,16 @@ class ThumbGrid(QWidget):
     def set_items(self, items: list) -> None:
         self._items = list(items)
         self._pending.clear()
+        while True:
+            try:
+                self._queue.get_nowait()
+            except queue.Empty:
+                break
+        while True:
+            try:
+                self._results.get_nowait()
+            except queue.Empty:
+                break
         while self._grid.count():
             child = self._grid.takeAt(0).widget()
             if child is not None:
@@ -257,6 +271,7 @@ class ThumbGrid(QWidget):
             cell_layout.setContentsMargins(0, 0, 0, 0)
             cell_layout.setSpacing(SPACING[0])
             tile = _ThumbTile(item_id, self.theme_manager, container)
+            tile.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             tile.setAccessibleName(name)
             button = QPushButton(name, container)
             button.setObjectName(f"thumb-select-{item_id}")
@@ -268,14 +283,32 @@ class ThumbGrid(QWidget):
             cell_layout.addWidget(tile)
             cell_layout.addWidget(button)
             cell_layout.addWidget(current_label, 0, Qt.AlignmentFlag.AlignHCenter)
+            cell_layout.addStretch(1)
             tile.clicked.connect(self.select)
             button.clicked.connect(self.select)
             row, col = divmod(index, self.columns)
             self._grid.addWidget(container, row, col)
             self._cells[item_id] = (container, tile, button, current_label)
         self._sync_marks()
+        self._sync_tile_heights()
         self.updateGeometry()
         self.load_visible()
+
+    def _sync_tile_heights(self) -> None:
+        if not self._cells:
+            return
+        spacing = max(0, self._grid.spacing())
+        cell_width = max(
+            1, (max(1, self.width()) - spacing * (self.columns - 1)) // self.columns,
+        )
+        tile_height = max(1, round(cell_width * 9 / 16))
+        for _, tile, _, _ in self._cells.values():
+            if tile.height() != tile_height:
+                tile.setFixedHeight(tile_height)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_tile_heights()
 
     def _make_current_label(self, parent):
         from PySide6.QtWidgets import QLabel
@@ -344,9 +377,23 @@ class ThumbGrid(QWidget):
             if self._pending.get(item_id) == key:
                 continue
             self._pending[item_id] = key
-            self._queue.put((item_id, path))
+            self._queue.put((item_id, path, key))
+        if self._pending and not self._sync_mode:
+            self._poll.start()
 
-    def _deliver(self, item_id: str, data: bytes) -> None:
+    def _drain_results(self) -> None:
+        while True:
+            try:
+                item_id, key, data = self._results.get_nowait()
+            except queue.Empty:
+                break
+            self._deliver(item_id, key, data)
+        if not self._pending:
+            self._poll.stop()
+
+    def _deliver(self, item_id: str, key: object, data: bytes) -> None:
+        if self._stop or self._pending.get(item_id) != key:
+            return  # Stale result from before an item list reload.
         self._pending.pop(item_id, None)
         cell = self._cells.get(item_id)
         if cell is not None:
@@ -354,6 +401,8 @@ class ThumbGrid(QWidget):
                 cell[1].set_pixmap(data)
             except RuntimeError:
                 pass
+        if not self._pending:
+            self._poll.stop()
 
     def pending_count(self) -> int:
         return len(self._pending)
@@ -367,7 +416,24 @@ class ThumbGrid(QWidget):
         deadline = time.monotonic() + max(0.05, timeout_ms / 1000)
         while self._pending and time.monotonic() < deadline:
             app.processEvents()
+            self._drain_results()
             self.load_visible()
             time.sleep(0.01)
         app.processEvents()
+        self._drain_results()
         return not self._pending
+
+
+def _thumbnail_worker(cache: ThumbnailCache, tasks, results, done) -> None:
+    """Decode queued thumbnails off the GUI thread; never touches Qt widgets."""
+    while not done.is_set():
+        task = tasks.get()
+        if task is None or done.is_set():
+            return
+        item_id, path, key = task
+        try:
+            data = cache.get(path)
+        except Exception:
+            data = None
+        if data is not None and not done.is_set():
+            results.put((item_id, key, data))

@@ -37,7 +37,7 @@ class _StatusShape(QWidget):
         self.setFixedSize(STATUS_CHIP_SHAPE_SIZE, STATUS_CHIP_SHAPE_SIZE)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         if theme_manager is not None:
-            theme_manager.theme_changed.connect(lambda _theme: self.update())
+            theme_manager.theme_changed.connect(self.update)
 
     def paintEvent(self, event) -> None:
         del event
@@ -106,7 +106,7 @@ class StatusChip(QFrame):
         layout.addWidget(self.label)
         layout.addStretch(0)
         if theme_manager is not None:
-            theme_manager.theme_changed.connect(lambda _theme: self.update())
+            theme_manager.theme_changed.connect(self.update)
         self.set_status(status)
 
     @property
@@ -150,15 +150,26 @@ class StatusChip(QFrame):
             self.theme_manager.theme.colors
             if self.theme_manager is not None else None
         )
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if colors is None:
-            painter = QPainter(self)
+            # No theme manager (for example a bare widget in a test or
+            # preview): fall back to the palette so the pill stays visible.
+            palette = self.palette()
+            fill = palette.color(palette.ColorRole.Window)
+            border = palette.color(palette.ColorRole.Highlight)
+            radius = min(8.0, self.height() / 2)
+            painter.setBrush(fill)
+            painter.setPen(QPen(border, 1))
+            painter.drawRoundedRect(
+                QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5),
+                radius, radius,
+            )
             painter.end()
             return
         theme = self.theme_manager.theme
         fill = QColor(colors["surface"])
         border = QColor(colors[self.color_role])
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(fill)
         painter.setPen(QPen(border, 1))
         radius = min(theme.shape.medium, self.height() // 2)

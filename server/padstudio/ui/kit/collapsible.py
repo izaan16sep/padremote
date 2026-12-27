@@ -17,7 +17,7 @@ class _CollapsibleHeader(QPushButton):
         self.setMinimumHeight(COLLAPSIBLE_HEADER_HEIGHT)
         self.setAccessibleName(title)
         if theme_manager is not None:
-            theme_manager.theme_changed.connect(lambda _theme: self.update())
+            theme_manager.theme_changed.connect(self.update)
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)

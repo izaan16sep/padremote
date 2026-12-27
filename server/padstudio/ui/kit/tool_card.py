@@ -87,7 +87,7 @@ class ToolCard(QFrame):
 
         self.action_id = "start"
         self.set_status(status)
-        theme_manager.theme_changed.connect(lambda _theme: self.update())
+        theme_manager.theme_changed.connect(self.update)
 
     def _emit_action(self) -> None:
         self.actionTriggered.emit(self.tool_id, self.action_id)
@@ -113,8 +113,9 @@ class ToolCard(QFrame):
         )
         message = note or (text("tool_running_no_stop") if no_stop_note else "")
         self.note_label.setText(message)
-        self.note_label.setAccessibleName(message) if message else None
-        self.note_label.setVisible(True)
+        self.note_label.setAccessibleName(message)
+        self.note_label.setAccessibleDescription(message)
+        self.note_label.setVisible(bool(message))
         self.action_button.setSizePolicy(
             QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed,
         )

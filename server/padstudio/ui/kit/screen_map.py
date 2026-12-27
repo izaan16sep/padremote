@@ -44,6 +44,8 @@ class _MapCanvas(QWidget):
         self._identify_timer.setSingleShot(True)
         self._identify_timer.setInterval(ISLAND_SCREEN_IDENTIFY_MS)
         self._identify_timer.timeout.connect(self._stop_identifying)
+        if theme_manager is not None:
+            theme_manager.theme_changed.connect(self.update)
 
     def set_screens(self, screens: list[Screen]) -> None:
         self.screens = list(screens)

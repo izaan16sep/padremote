@@ -320,6 +320,10 @@ class StudioWindow(QMainWindow):
             page_factories, initial_page,
         )
         self.setCentralWidget(self.shell)
+        # The island page is the heaviest to construct (~200-300 ms); build
+        # it at startup so the first navigation stays snappy (C12), matching
+        # the tools and wallpapers preloads below.
+        self.shell.router.preload("island")
         self.shell.router.preload("tools")
         self.shell.router.preload("wallpapers")
         self._restore_studio_geometry()
@@ -464,6 +468,9 @@ class StudioWindow(QMainWindow):
             self.native_status.setText(f"Could not restore Windows settings: {exc}")
             return
         self.native_settings_ready = True
+        wallpapers_page = getattr(self, "wallpapers_page", None)
+        if wallpapers_page is not None:
+            wallpapers_page.native_settings_ready = True
         for control in self.native_setting_controls:
             control.setEnabled(True)
         self.native_status.setText("Previous Windows settings restored.")
@@ -504,6 +511,9 @@ class StudioWindow(QMainWindow):
         if applied:
             self.settings.set("wallpaper_current_id", wallpaper.id)
             self.settings.save()
+            wallpapers_page = getattr(self, "wallpapers_page", None)
+            if wallpapers_page is not None:
+                wallpapers_page.thumb_grid.set_current(wallpaper.id)
 
     def _run_scene(self, scene) -> None:
         self.scene_error = ""
@@ -604,6 +614,7 @@ class StudioWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self.desk_timer.stop()
+        self.slideshow_timer.stop()
         self.shell.router.hide_current()
         if getattr(self, "wallpapers_page", None) is not None:
             self.wallpapers_page.shutdown()
@@ -773,6 +784,9 @@ class StudioWindow(QMainWindow):
             if applied:
                 self.settings.set("wallpaper_current_id", wallpaper.id)
                 self.settings.save()
+                wallpapers_page = getattr(self, "wallpapers_page", None)
+                if wallpapers_page is not None:
+                    wallpapers_page.thumb_grid.set_current(wallpaper.id)
             return applied, f"Applied {wallpaper.name}" if applied else "Wallpaper could not be changed"
         if action == "layout":
             try:

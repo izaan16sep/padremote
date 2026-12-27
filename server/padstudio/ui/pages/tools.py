@@ -16,8 +16,8 @@ from ...core.runner import Runner
 from ...core.slots import SlotModel
 from ...core.tool_manager import ToolManager
 from ...core.tool_rules import (
-    SLOT_GROUPS, TOOL_DESCRIPTIONS, TOOL_ICONS, has_documented_stop,
-    status_from_flags, supports_start,
+    ADAPTER_STOP_ARGV, SLOT_GROUPS, TOOL_DESCRIPTIONS, TOOL_ICONS,
+    has_documented_stop, status_from_flags, supports_start,
 )
 from ...core.winget import WingetInstaller, resolve_catalogue_package
 from ..focus import set_visual_tab_order
@@ -44,17 +44,24 @@ class _StatusHandle:
         self._card = card
 
     def setText(self, value: str) -> None:
-        self._card.note_label.setText(str(value))
-        self._card.note_label.setVisible(bool(value))
+        message = str(value)
+        label = self._card.note_label
+        label.setText(message)
+        label.setAccessibleName(message)
+        label.setAccessibleDescription(message)
+        label.setVisible(bool(message))
 
 
 class _ButtonHandle:
-    def __init__(self, card: ToolCard) -> None:
+    def __init__(self, card: ToolCard, role: str = "") -> None:
         self._card = card
+        self.role = role
         self.enabled = True
 
     def setEnabled(self, value: bool) -> None:
         self.enabled = bool(value)
+        if self.role and self.role == self._card.action_id:
+            self._card.action_button.setEnabled(self.enabled)
 
 
 class ToolsPage(Page):
@@ -166,7 +173,11 @@ class ToolsPage(Page):
         card.actionTriggered.connect(self._on_card_action)
         self._cards[tool_id] = card
         self._states[tool_id] = "not_installed"
-        self.tool_rows[tool_id] = (_StatusHandle(card), _ButtonHandle(card), _ButtonHandle(card))
+        self.tool_rows[tool_id] = (
+            _StatusHandle(card),
+            _ButtonHandle(card, "start"),
+            _ButtonHandle(card, "stop"),
+        )
         return card
 
     def _section_card(self, title_value: str, cards: list[ToolCard], parent) -> QFrame:
@@ -188,8 +199,15 @@ class ToolsPage(Page):
         for index, card in enumerate(cards):
             row, col = divmod(index, 2)
             grid.addWidget(card, row, col)
+            card.show()
         layout.addWidget(grid_host)
         return box
+
+    def _park_cards(self) -> None:
+        """Detach cards before their old section containers are deleted."""
+        for card in self._cards.values():
+            card.hide()
+            card.setParent(self.content)
 
     def _clear_layout(self, layout) -> None:
         while layout.count():
@@ -205,6 +223,7 @@ class ToolsPage(Page):
 
     def _rebuild_groups(self, *_args) -> None:
         query = self.search_field.text().strip().casefold()
+        self._park_cards()
         self._clear_layout(self.groups_layout)
         self._clear_layout(self.available_collapsible.content_layout)
         available_sections: list[QFrame] = []
@@ -283,22 +302,25 @@ class ToolsPage(Page):
         return box
 
     def on_show(self) -> None:
-        self.refresh_status()
-        if not self.refresh_timer.isActive():
-            self.refresh_timer.start(TOOL_STATUS_POLL_MS)
+        self._activate()
 
     def on_hide(self) -> None:
         self.refresh_timer.stop()
+        self._status_queued = False
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        if not self.refresh_timer.isActive():
-            self.refresh_status()
-            self.refresh_timer.start(TOOL_STATUS_POLL_MS)
+        self._activate()
 
     def hideEvent(self, event) -> None:
         self.on_hide()
         super().hideEvent(event)
+
+    def _activate(self) -> None:
+        if self.refresh_timer.isActive():
+            return
+        self.refresh_timer.start(TOOL_STATUS_POLL_MS)
+        self.refresh_status()
 
     def _probe_now(self) -> dict[str, dict]:
         if self.status_probe is not None:
@@ -367,7 +389,8 @@ class ToolsPage(Page):
             self._rebuild_groups()
         if self._status_queued:
             self._status_queued = False
-            self.refresh_status()
+            if self.refresh_timer.isActive():
+                self.refresh_status()
 
     def set_tool_status(self, tool_id: str, state: str) -> None:
         if tool_id not in self._cards:
@@ -393,7 +416,9 @@ class ToolsPage(Page):
     def _start_tool_action(self, item: dict, action: str) -> None:
         if self._action_in_flight:
             return
-        tool_id, name, slot = item["id"], item["name"], item["slot"]
+        tool_id = item["id"]
+        name = item.get("name", tool_id)
+        slot = item["slot"]
         previous = self.slot_model.active.get(slot) if action == "start" else None
         if previous and previous != tool_id and self.tool_manager.is_running(previous):
             if self._confirm_replace is not None:
@@ -418,10 +443,10 @@ class ToolsPage(Page):
                 if action == "start" and previous:
                     self.tool_manager.stop(previous)
                     self.slot_model.set(slot, None)
-                ok, message = (
-                    self.tool_manager.start(tool_id)
-                    if action == "start" else self.tool_manager.stop(tool_id)
-                )
+                if action == "start":
+                    ok, message = self.tool_manager.start(tool_id)
+                else:
+                    ok, message = self._stop_tool(tool_id)
             except Exception as exc:
                 ok, message = False, str(exc)
             try:
@@ -431,12 +456,35 @@ class ToolsPage(Page):
 
         threading.Thread(target=work, name="padstudio-tool-action", daemon=True).start()
 
+    def _stop_tool(self, tool_id: str) -> tuple[bool, str]:
+        ok, message = self.tool_manager.stop(tool_id)
+        if ok or not has_documented_stop(tool_id, self.tool_manager):
+            return ok, message
+        runner = getattr(self.tool_manager, "runner", None)
+        if runner is None:
+            return ok, message
+        if tool_id == "wallpaper_engine":
+            from ...adapters.wallpaper_engine import WallpaperEngineAdapter
+            result = WallpaperEngineAdapter(runner).control("stop")
+            return bool(result.ok), str(result.message or "")
+        argv = ADAPTER_STOP_ARGV.get(tool_id)
+        if not argv:
+            return ok, message
+        try:
+            result = runner.run(argv, timeout=20.0)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return False, str(exc)
+        if result.returncode == 0:
+            return True, "stop completed"
+        detail = (result.stderr or "").strip() or f"stop failed (exit code {result.returncode})"
+        return False, detail
+
     def _finish_tool_action(self, tool_id: str, action: str, ok: bool, message: str) -> None:
         self._action_in_flight = False
         item = self._item_for(tool_id)
         if item is None:
             return
-        name, slot = item["name"], item["slot"]
+        name, slot = item.get("name", tool_id), item["slot"]
         if ok:
             if action == "start":
                 self.slot_model.set(slot, tool_id)
@@ -446,6 +494,9 @@ class ToolsPage(Page):
                     self.slot_model.remove_widget(tool_id)
         else:
             self._show_feedback(text("tools_action_failed").format(tool=name, message=message))
+        card = self._cards.get(tool_id)
+        if card is not None:
+            card.set_busy(False)
         self.action_count += 1
         self.refresh_status()
 
@@ -467,6 +518,11 @@ class ToolsPage(Page):
         if resolved is None:
             self._set_winget_log(text("install_refused").format(tool=label))
             return False
+        if self.install_bridge.running:
+            self._set_winget_log(
+                text("install_running").format(tool=self._install_label or label)
+            )
+            return False
         command = self.winget.command_text(resolved) if hasattr(self.winget, "command_text") else ""
         if not command:
             from ...core.winget import install_command_text
@@ -482,7 +538,13 @@ class ToolsPage(Page):
         self._install_lines = []
         self._install_label = label
         self._set_winget_log(text("install_running").format(tool=label))
-        return self.install_bridge.start(self.winget, resolved, self.catalog_items, label)
+        self.winget_install.setEnabled(False)
+        started = self.install_bridge.start(
+            self.winget, resolved, self.catalog_items, label,
+        )
+        if not started:
+            self.winget_install.setEnabled(not self.install_bridge.running)
+        return started
 
     def _set_winget_log(self, value: str) -> None:
         self.winget_log.setText(value)

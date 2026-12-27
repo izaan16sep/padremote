@@ -125,10 +125,17 @@ class ToolsPageTests(unittest.TestCase):
         cls.app.setQuitOnLastWindowClosed(False)
 
     def setUp(self) -> None:
+        self._previous_palette = self.app.palette()
+        self._previous_stylesheet = self.app.styleSheet()
+        self._previous_theme_manager = ThemeManager._instance
         self._temp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._temp.name)
 
     def tearDown(self) -> None:
+        self.app.setPalette(self._previous_palette)
+        self.app.setStyleSheet(self._previous_stylesheet)
+        ThemeManager._instance = self._previous_theme_manager
+        self.app.processEvents()
         self._temp.cleanup()
 
     def test_refresh_cadence_visible_only_and_immediate_after_action(self) -> None:
@@ -304,6 +311,60 @@ class ToolsPageTests(unittest.TestCase):
         self.assertIn("Lively Wallpaper", message)
         self.assertIn("timed out", message)
         self.assertTrue(timeout_runner.proc.killed)
+
+    def test_install_blocked_while_one_is_running(self) -> None:
+        runner = FakeRunner()
+        winget = WingetInstaller(runner)
+        confirmations = []
+        page = make_page(
+            self.app, self.tmp, winget=winget,
+            confirm_install=lambda cmd, label: confirmations.append((cmd, label)) or False,
+        )
+        page.install_bridge.running = True
+        self.assertFalse(page.install_tool("rainmeter"))
+        self.assertEqual(confirmations, [])
+        self.assertEqual(runner.events, [])
+        self.assertIn("Rainmeter", page.winget_log.text())
+        page.install_bridge.running = False
+        self.assertFalse(page.install_tool("rainmeter"))
+        self.assertEqual(len(confirmations), 1)
+        self.assertEqual(runner.events, [])
+        page.close()
+
+    def test_group_rebuild_keeps_card_ownership(self) -> None:
+        tools = FakeToolManager(installed={"rainmeter"})
+        page = make_page(self.app, self.tmp, tool_manager=tools)
+        page.show()
+        self.app.processEvents()
+        original_cards = dict(page._cards)
+        results = {
+            tool_id: {
+                "installed": tool_id == "rainmeter",
+                "running": False,
+                "error": "",
+            }
+            for tool_id in page._cards
+        }
+        page._apply_status(results)
+        self.app.processEvents()
+        self.assertIs(page._cards["rainmeter"], original_cards["rainmeter"])
+        self.assertIs(page._cards["yasb"], original_cards["yasb"])
+        self.assertTrue(original_cards["rainmeter"].isVisibleTo(page))
+        self.assertFalse(original_cards["rainmeter"].note_label.isVisible())
+        results["rainmeter"] = {
+            "installed": False, "running": False,
+            "error": "Rainmeter install folder missing",
+        }
+        page._apply_status(results)
+        self.app.processEvents()
+        self.assertIs(page._cards["rainmeter"], original_cards["rainmeter"])
+        self.assertEqual(original_cards["rainmeter"].status_chip.status, "error")
+        self.assertIn("Rainmeter", original_cards["rainmeter"].note_label.text())
+        results["rainmeter"] = {"installed": True, "running": False, "error": ""}
+        page._apply_status(results)
+        self.assertEqual(original_cards["rainmeter"].note_label.text(), "")
+        self.assertFalse(original_cards["rainmeter"].note_label.isVisible())
+        page.close()
 
     def test_verify_failure_blocks_install_and_names_tool(self) -> None:
         runner = FakeRunner(show_code=1)

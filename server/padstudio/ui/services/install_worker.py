@@ -111,7 +111,10 @@ class WingetInstallBridge(QObject):
             self.last_thread = threading.get_ident()
 
             def on_line(line: str) -> None:
-                self.log_line.emit(str(line))
+                try:
+                    self.log_line.emit(str(line))
+                except RuntimeError:
+                    pass  # Bridge was deleted while winget was streaming.
 
             try:
                 ok, message = installer.run_install_flow(
@@ -120,7 +123,10 @@ class WingetInstallBridge(QObject):
             except Exception as exc:  # surface plain failure, never crash UI
                 ok, message = False, str(exc)
             self.running = False
-            self.finished.emit(bool(ok), str(message))
+            try:
+                self.finished.emit(bool(ok), str(message))
+            except RuntimeError:
+                pass  # Bridge was deleted before winget finished.
 
         threading.Thread(
             target=work, name="padstudio-winget-install", daemon=True,

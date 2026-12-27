@@ -271,6 +271,7 @@ def set_fit_mode(
         return False
     if winreg_module is None:
         import winreg as winreg_module
+    import ctypes
     style, tile = _FIT_REGISTRY[mode]
     try:
         with winreg_module.CreateKeyEx(
@@ -284,9 +285,14 @@ def set_fit_mode(
     try:
         api = user32 if user32 is not None else _user32()
         buffer = ctypes_buffer(260)
-        api.SystemParametersInfoW(0x0073, 260, buffer, 0)
-        api.SystemParametersInfoW(20, 0, buffer, 0x01 | 0x02)
-    except (OSError, AttributeError, TypeError, ValueError):
+        api.SystemParametersInfoW(
+            0x0073, 260, ctypes.cast(buffer, ctypes.c_void_p), 0,
+        )
+        current = ctypes_buffer(buffer.value or 260)
+        api.SystemParametersInfoW(
+            20, 0, ctypes.cast(current, ctypes.c_void_p), 0x01 | 0x02,
+        )
+    except (OSError, AttributeError, TypeError, ValueError, ctypes.ArgumentError):
         # Registry values are stored; Windows will apply them on next wallpaper refresh.
         pass
     return True

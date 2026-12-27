@@ -20,7 +20,7 @@ class _CompositeLineEditRing(QObject):
         self.theme_manager = theme_manager
         line_edit.installEventFilter(self)
         if theme_manager is not None:
-            theme_manager.theme_changed.connect(lambda _theme: line_edit.update())
+            theme_manager.theme_changed.connect(line_edit.update)
 
     def eventFilter(self, watched, event) -> bool:
         result = super().eventFilter(watched, event)
