@@ -23,6 +23,20 @@ class TriggerEngine:
         self.triggers = [item for item in self.triggers if item.id != trigger.id]
         self.triggers.append(trigger)
 
+    def replace(self, triggers) -> None:
+        clean: list[Trigger] = []
+        seen: set[str] = set()
+        for trigger in triggers:
+            if not isinstance(trigger, Trigger):
+                raise ValueError("triggers must contain Trigger values")
+            if trigger.kind not in {"time", "process", "phone", "power", "idle"}:
+                raise ValueError("unknown trigger kind")
+            if not trigger.id or not trigger.scene_id or trigger.id in seen:
+                raise ValueError("trigger ids and scene ids must be unique and nonempty")
+            clean.append(trigger)
+            seen.add(trigger.id)
+        self.triggers = clean
+
     def matching(self, kind: str, value: str) -> list[Trigger]:
         return [item for item in self.triggers
                 if item.kind == kind and item.value == value]

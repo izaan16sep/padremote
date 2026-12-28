@@ -149,7 +149,7 @@ class LanAddressTests(unittest.TestCase):
 class MainWiringTests(unittest.TestCase):
     """main() itself must honour --dry-run, --no-tray and the unpaired startup QR."""
 
-    def run_main(self, argv: list[str], session=None):
+    def run_main(self, argv: list[str], session=None, settings=None):
         output = io.StringIO()
         with ExitStack() as stack:
 
@@ -157,7 +157,18 @@ class MainWiringTests(unittest.TestCase):
                 return stack.enter_context(mock.patch.object(obj, name, **kwargs))
 
             patch(entry.sys, "platform", new="win32")
-            patch(entry, "setup_logging")
+            setup_logging = patch(entry, "setup_logging")
+            configured = {
+                "performance_mode": True,
+                "log_level": "INFO",
+            }
+            configured.update(settings or {})
+
+            class RuntimeSettings:
+                def get(self, key):
+                    return configured.get(key)
+
+            patch(entry, "SettingsStore", return_value=RuntimeSettings())
             patch(entry, "run_forever")
             tls = patch(entry, "build_tls_context", return_value=(object(), "A" * 64))
             patch(
@@ -213,8 +224,25 @@ class MainWiringTests(unittest.TestCase):
             "island": island,
             "server": server,
             "tls": tls,
+            "setup_logging": setup_logging,
             "output": output.getvalue(),
         }
+
+    def test_runtime_settings_control_server_performance_and_logging(self):
+        previous = config.PERFORMANCE_AUTOFIX
+        try:
+            code, calls = self.run_main(
+                ["--dry-run", "--no-log-file"],
+                settings={
+                    "performance_mode": False,
+                    "log_level": "WARNING",
+                },
+            )
+            self.assertEqual(code, 0)
+            self.assertFalse(config.PERFORMANCE_AUTOFIX)
+            calls["setup_logging"].assert_called_once_with(False, "WARNING")
+        finally:
+            config.PERFORMANCE_AUTOFIX = previous
 
     def test_dry_run_main_touches_nothing(self):
         code, calls = self.run_main(["--dry-run", "--pin", "111111", "--no-log-file"])

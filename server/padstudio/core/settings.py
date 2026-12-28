@@ -73,6 +73,7 @@ DEFAULTS = {
     "ui_reduce_motion": "system",
     "studio_geometry": "",
     "studio_last_page": "home",
+    "studio_background": "ask",
     "island_scale": 100,
     "island_style": "float",
     "island_shape": "auto",
@@ -97,6 +98,14 @@ def migrate_settings(values: dict) -> dict:
     migrated = deepcopy(DEFAULTS)
     migrated.update(deepcopy(values))
     migrated["settings_version"] = 3
+    if migrated.get("studio_background") not in {"ask", "yes", "no"}:
+        migrated["studio_background"] = "ask"
+    if migrated.get("log_level") not in {
+        "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL",
+    }:
+        migrated["log_level"] = "INFO"
+    if not isinstance(migrated.get("performance_mode"), bool):
+        migrated["performance_mode"] = True
     legacy_positions = {
         "top_center": ("top", "center"),
         "top_left": ("top", "start"),

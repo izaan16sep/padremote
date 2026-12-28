@@ -32,11 +32,12 @@ from . import (
 )
 from .stats import StatsProvider
 from padstudio.core.security import generate_self_signed_certificate
+from padstudio.core.settings import SettingsStore
 
 log = logging.getLogger("padserver")
 
 
-def setup_logging(to_file: bool = True) -> None:
+def setup_logging(to_file: bool = True, level: str = "DEBUG") -> None:
     handlers: list[logging.Handler] = [logging.StreamHandler(sys.stdout)]
     if to_file:
         config.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -49,7 +50,7 @@ def setup_logging(to_file: bool = True) -> None:
             )
         )
     logging.basicConfig(
-        level=logging.DEBUG,
+        level=getattr(logging, level.upper(), logging.DEBUG),
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
         handlers=handlers,
     )
@@ -400,7 +401,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    setup_logging(not args.no_log_file)
+    runtime_settings = SettingsStore(config.SETTINGS_PATH)
+    config.PERFORMANCE_AUTOFIX = (
+        runtime_settings.get("performance_mode") is True
+    )
+    setup_logging(
+        not args.no_log_file,
+        str(runtime_settings.get("log_level")),
+    )
 
     if sys.platform != "win32":
         print("padserver needs Windows 10/11 (assumption A1)", file=sys.stderr)

@@ -9,6 +9,7 @@ from pathlib import Path
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="padstudio")
     parser.add_argument("--studio", action="store_true")
+    parser.add_argument("--background", action="store_true")
     parser.add_argument("--island", action="store_true")
     parser.add_argument("--safe", action="store_true")
     parser.add_argument("--headless", action="store_true")
@@ -37,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.safe and not args.island:
         raise SystemExit("--safe requires --island")
+    if args.background and (args.island or not args.studio):
+        raise SystemExit("--background requires --studio")
     if args.snapshot:
         if args.safe:
             raise SystemExit("--safe is only valid when starting the Island")
@@ -56,24 +59,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if run_selftest() else 1
     from padserver import config
     from .core.single_instance import SingleInstance
-    lock_name = "padstudio-island.lock" if args.island else "padstudio.lock"
-    guard = SingleInstance(config.DATA_DIR / lock_name)
-    if not guard.acquire():
-        if not args.island:
-            from .winapi.windowstyle import raise_existing_studio
-
-            raise_existing_studio()
-        return 0
+    guard = None
+    if args.island:
+        guard = SingleInstance(config.DATA_DIR / "padstudio-island.lock")
+        if not guard.acquire():
+            return 0
     try:
         from .ui.app import run
     except ImportError as exc:
         print(f"padstudio UI unavailable: {exc}", file=sys.stderr)
-        guard.release()
+        if guard is not None:
+            guard.release()
         return 2
     try:
-        return run(island=args.island, page=args.page, safe=args.safe)
+        return run(
+            island=args.island, page=args.page, safe=args.safe,
+            background=args.background,
+        )
     finally:
-        guard.release()
+        if guard is not None:
+            guard.release()
 
 
 def _capture_snapshot(

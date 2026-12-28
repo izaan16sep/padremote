@@ -4,7 +4,7 @@
 
 M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. PR #13 merged M33.2 into the M33.1 stack; M33.4-M33.6 were merged to main through PR #14 after PR #15 merged into `izaanyaqoob57-hub-redesign-m33-3`. The M34 branch was created from `r25786808-ctrl-redesign-m33-4` before that merge. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-69.**
+**Next free change number: C-70.**
 
 ### R36 line-count plan
 
@@ -36,6 +36,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M36 | Locally complete; CI and owner checks pending | Software backdrop blur, Acrylic and smart glass are implemented on a branch stacked on M35. The full server suite passes (482 tests); the full UI review passes all 955 check entries (6,890 sub-checks, 0 failures), including the 336-case backdrop matrix and C16/C17. Local validation used Python 3.13. `island_blur` remains off by default. Capture-exclusion feedback and all real-PC evidence remain unverified; M36 is not accepted. |
 | M37 | Locally complete; CI and owner checks pending | Dynamic colour is implemented on a branch stacked on M36: pure dominant-colour extraction, album-art accent decoding on the hub worker into `Snapshot.media.accent`, 10 s wallpaper polling only while a look or override uses `wallpaper`, validated `ThemeManager.apply_dynamic_accent` with a 400 ms cross-fade (instant under reduced motion, deferred while pad-active, never writes settings or enters Undo), painted Island accent/glow, and Looks page Accent source plus Match my wallpaper. The full server suite passes (509 tests) on Python 3.13; the full UI review passes 1,163 checks (8,730 sub-checks, 0 failures), including the `dynamic` group and C18. Real-PC wallpaper and album-art checks remain unverified; M37 is not accepted. |
 | M38 | Accepted (owner decision, 28 Dec 2026) | Kit v2 (`StatusChip`, `ToolCard`, `ThumbGrid`, `SearchField`, `Collapsible`, extended `Banner`) and the redesigned Tools and Wallpapers pages are implemented on a branch stacked on M37. Tools groups catalogue cards by slot with one state-matched action, collapsed Available to install, visible-only 5 s refresh and a catalogue-only winget confirmation flow showing the exact command and verifying with `winget show` first; Wallpapers adds a cached ThumbGrid, monitor picker, fit mode, slideshow, Live wallpaper card and moved Windows appearance controls. The full server suite passes (544 tests) on Python 3.13; the full UI review passes 1,283 checks (10,122 sub-checks, 0 failures), including the `kit` and `tools` groups and C4–C8/C22, and CI is green (build, review-fonts, windows-server). The owner skipped the manual real-PC checklist on 28 Dec 2026; real-PC tool, winget, wallpaper and Windows setting checks remain unverified. |
+| M39 | Implementation in progress. The full three-scale UI review passes 1,283 check entries (10,122 sub-checks, 0 failures, 283 images; self-test passes). Two full server-suite runs each had one failure in the existing Island idle-CPU threshold (1.3% and 1.2% against <1%); the isolated check passed once. Scenes and Island profiles, Settings, per-user Studio commands and background mode are implemented on a branch stacked on M38. CI, real-PC checks and owner acceptance remain pending; M39 is not accepted. |
 
 ### M34: Island placement and shape
 
@@ -111,6 +112,27 @@ Owner checklist (skipped by the owner on 28 Dec 2026; M38 is accepted by owner d
 3. Click Install on a missing tool: confirm the dialog shows the exact `winget install --id <id> -e --accept-package-agreements --accept-source-agreements` command (and the `winget show --id <id> -e` package check); click Cancel and confirm nothing installs or runs. Reply OK, or paste the command shown or the error text.
 4. On Wallpapers, change the wallpaper, change the fit mode and pause/play a live wallpaper (and start/stop the slideshow interval): confirm they change on the PC and the page reflects the state. Reply OK, or paste the error text.
 5. Check the Windows appearance card: confirm the old Desktop controls (dark/light mode, accent, desktop icons, taskbar, display mode, restore previous and the read-only transparency note) are still present and behave as before. Reply OK, or list anything missing.
+
+### M39: Scenes, Island profiles, Settings page and background mode
+
+Scenes are stored as schema-1 JSON under `%APPDATA%\PadRemote\studio\scenes\`; validation bounds file size, scene count, steps, triggers, names, icons and supported actions. The five built-in scenes retain their existing actions. The Scenes page presents cards with an icon, name and one-line summary, plus Apply, Edit and New. The editor supports Look, Wallpaper, Windows theme, Desktop icons, Taskbar, Island profile, Tool start/stop, Performance mode and Island show/hide steps, rollback or continue on error, and persisted Time/App-start triggers. Phone, Power-source and Idle triggers remain disabled with an explanation because Studio has no reliable signal source.
+
+Island profiles save the current Island placement, size, shape, visibility, modules and behavior as schema-1 JSON under `%APPDATA%\PadRemote\studio\island_profiles\`. Save, list, apply, delete, export and import are supported with bounded file size and profile count. Scene Look and Island profile steps restore the prior settings when rollback is selected.
+
+Settings is grouped into General, Behaviour, Shortcuts, Taskbar, Privacy, Performance, Diagnostics and About. Shortcuts and Taskbar remain disabled with their M41/M49 reasons. Existing Island behavior and edge/alignment placement controls, autostart, Smooth Guard, clipboard controls, performance mode, log level, update check and redacted diagnostics export remain available. Privacy explains the data used by the opt-in GitHub Releases update check and paired-phone clipboard sync; clipboard history remains opt-in and memory-only, and privacy indicators read local Windows state. Update checks run off the UI thread.
+
+Studio uses a per-user `QLocalServer` named `padstudio-<username>` for single-instance activation and the `scene`, `toggle`, `look`, `profile`, `state`, `raise` and `quit` commands. Unknown commands and scene/look/profile IDs not present in the Studio stores are refused. `padstudio --studio --background` runs without showing a window; closing Studio can keep it alive with a tray entry to reopen or quit it. The background controller exits after the loopback server has remained unreachable for 60 seconds.
+
+Automated evidence: `server/tests/test_m39_scenes.py` covers scene storage/validation and caps, rollback (including Look, Island profile and live-wallpaper state), trigger replacement, profile round-trip/import/export and caps, command ID validation and a fake-client `QLocalServer` round trip, Settings sections and current Island placement controls, update-check thread dispatch and background exit/tray behavior. The full three-scale UI review passes 1,283 check entries (10,122 sub-checks, 0 failures, 283 images; self-test passes); evidence is saved in `docs/redesign/review/M39/full-ui/`. The full server suite ran 564 tests twice; each run had one failure in the existing Island idle-CPU threshold (1.3% and 1.2% against <1%), while a separate isolated rerun passed. The full-suite threshold result remains unresolved; no threshold was changed.
+
+Not verified on a real PC: applying a scene that combines a Look and Island profile and verifying rollback after failure; keeping Studio in the background while confirming phone Desktop remains responsive; the actual Windows tray, first-close prompt, autostart, native settings, real update request and diagnostics file; and visual/touch review of Scenes and Settings. The full server suite and offscreen harness do not establish these Windows behaviors. CI and owner acceptance are pending; M39 is not accepted.
+
+Owner checklist (pending; reply `OK` or paste the error text for each):
+
+1. Make and apply a scene containing a Look and Island profile; force a later step to fail and confirm rollback restores the original Look and profile.
+2. Close Studio and choose **Keep running**; confirm the tray can reopen Studio and the phone's Desktop tab still works.
+3. In Settings > Privacy, confirm each online feature is off by default and its data-use explanation is accurate; confirm clipboard history is opt-in and memory-only.
+4. Confirm the previous Settings controls still work: Island behavior, Smooth Guard, Island autostart, update check and diagnostics export.
 
 ### M33.4: Island page and preview
 

@@ -11,16 +11,19 @@ from pathlib import Path
 from PySide6.QtCore import QByteArray, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QColorDialog, QComboBox, QFileDialog, QFormLayout,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
-    QMessageBox, QPushButton, QSlider, QSpinBox, QStackedWidget, QTabWidget,
-    QVBoxLayout, QWidget,
+    QApplication, QColorDialog, QFileDialog, QHBoxLayout, QLabel, QMainWindow,
+    QMenu, QMessageBox, QPushButton, QSlider, QSpinBox, QStackedWidget,
+    QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
 from ..native.guarded import create_native_settings
 from ..core.catalog import ToolCatalog
 from ..core.runner import Runner
-from ..core.scenes import BUILTIN_SCENES, SceneExecutor
+from ..core.scenes import SceneExecutor, SceneStore
+from ..core.island_profiles import IslandProfileStore
+from ..core.studio_commands import StudioCommandDispatcher
+from ..core.studio_lifecycle import BackgroundExitMonitor
+from ..core.studio_server import StudioCommandServer, send_studio_command
 from ..core.settings import SettingsStore
 from ..core.theme.library import LookLibrary
 from ..core.theme.model import Overrides
@@ -45,10 +48,14 @@ from ..ui.services.ipc_worker import IpcWorker
 from ..ui.shell.pages import LegacyPage
 from ..ui.shell.window import StudioShell
 from ..ui.metrics import (
-    STUDIO_DEFAULT_HEIGHT, STUDIO_DEFAULT_WIDTH,
+    ICON_SIZE, STUDIO_BACKGROUND_POLL_MS, STUDIO_DEFAULT_HEIGHT,
+    STUDIO_DEFAULT_WIDTH, STUDIO_POLL_MS,
     STUDIO_MIN_HEIGHT, STUDIO_MIN_WIDTH,
 )
 from ..ui.theme_manager import ThemeManager
+from ..ui.pages.scenes import ScenesPage
+from ..ui.pages.settings import SettingsPage
+from ..ui.kit.icon import make_icon
 from ..ui.strings import text
 from ..winapi.windowstyle import apply_dark_title_bar
 from ..winapi.brightness import read_brightness
@@ -66,11 +73,10 @@ from ..winapi.notifications import (
     island_notification_verdict, quick_controls_verdict,
 )
 
-from .status_label import StatusLabel
-
-
 class StudioWindow(QMainWindow):
-    def __init__(self, initial_page: str | None = None) -> None:
+    def __init__(
+        self, initial_page: str | None = None, background: bool = False,
+    ) -> None:
         super().__init__()
         self.setWindowTitle(text("app_title"))
         self.resize(
@@ -81,6 +87,10 @@ class StudioWindow(QMainWindow):
         )
         settings = SettingsStore(server_config.SETTINGS_PATH)
         self.settings = settings
+        self._background_running = background
+        self._quit_requested = False
+        self._shutdown_complete = False
+        self.tray = None
         client = IpcClient(token_path=server_config.STUDIO_TOKEN_PATH)
         self.ipc = client
         self.tool_manager = ToolManager()
@@ -97,11 +107,6 @@ class StudioWindow(QMainWindow):
         self.smooth_guard = SmoothGuard(initial_smooth)
         self.slideshow_timer = QTimer(self)
         self.slideshow_timer.timeout.connect(self._slideshow_next)
-        self.scene_executor = SceneExecutor({
-            "theme": self._scene_theme,
-            "desktop_icons": self._scene_desktop_icons,
-            "wallpaper_pause": self._scene_wallpaper_pause,
-        })
         self.native_settings = create_native_settings(
             server_config.NATIVE_SETTINGS_JOURNAL_PATH
         )
@@ -113,160 +118,9 @@ class StudioWindow(QMainWindow):
             self.native_settings_ready = False
             recovery_error = str(exc)
         self.native_recovery_error = str(recovery_error or "")
-        tabs = QTabWidget()
-        dashboard = QWidget()
-        layout = QVBoxLayout(dashboard)
-        layout.addWidget(StatusLabel(client, auto_refresh=False))
-        open_island = QPushButton("Open Island")
-        open_island.clicked.connect(self._open_island)
-        layout.addWidget(open_island)
-        scenes_button = QPushButton("Scenes")
-        scenes_button.clicked.connect(lambda: tabs.setCurrentIndex(5))
-        layout.addWidget(scenes_button)
-        tool_hub_button = QPushButton("Tool Hub")
-        tool_hub_button.clicked.connect(lambda: tabs.setCurrentIndex(4))
-        layout.addWidget(tool_hub_button)
-        settings_button = QPushButton("Settings")
-        settings_button.clicked.connect(lambda: tabs.setCurrentIndex(6))
-        layout.addWidget(settings_button)
-        tabs.addTab(dashboard, "Dashboard")
-        island_placeholder = QLabel("Status, pairing QR and now-playing controls")
-        tabs.addTab(island_placeholder, "Island")
         widgets_placeholder = QLabel("Clock, battery, network, CPU and RAM widgets")
-        tabs.addTab(widgets_placeholder, "Widgets")
-        scenes_page = QWidget()
-        scenes_layout = QVBoxLayout(scenes_page)
-        self.scene_status = QLabel("Built-in scenes use guarded Windows settings.")
-        scenes_layout.addWidget(self.scene_status)
-        for scene in BUILTIN_SCENES:
-            button = QPushButton(scene.name)
-            button.clicked.connect(
-                lambda checked=False, selected=scene: self._run_scene(selected)
-            )
-            scenes_layout.addWidget(button)
-        scenes_layout.addWidget(QLabel("Scene triggers"))
-        time_trigger = QLineEdit("22:00")
-        time_scene = QComboBox()
-        time_scene.addItems([scene.id for scene in BUILTIN_SCENES])
-        add_time = QPushButton("Add time trigger")
-        add_time.clicked.connect(
-            lambda: self._add_time_trigger(
-                time_trigger.text(), time_scene.currentText()
-            )
-        )
-        scenes_layout.addWidget(time_trigger)
-        scenes_layout.addWidget(time_scene)
-        scenes_layout.addWidget(add_time)
-        exe_trigger = QLineEdit()
-        exe_trigger.setPlaceholderText("Game.exe")
-        exe_scene = QComboBox()
-        exe_scene.addItems([scene.id for scene in BUILTIN_SCENES])
-        add_exe = QPushButton("Add app-start trigger")
-        add_exe.clicked.connect(
-            lambda: self._add_process_trigger(
-                exe_trigger.text(), exe_scene.currentText()
-            )
-        )
-        scenes_layout.addWidget(exe_trigger)
-        scenes_layout.addWidget(exe_scene)
-        scenes_layout.addWidget(add_exe)
+        self.scene_status = QLabel("Choose a scene to apply.")
         self.scene_jitter = QLabel("Jitter: no packets")
-        scenes_layout.addWidget(self.scene_jitter)
-        tabs.addTab(scenes_page, "Scenes")
-        settings_page = QWidget()
-        settings_form = QFormLayout(settings_page)
-        position = QComboBox()
-        position.addItems(["top_center", "top_left", "top_right", "bottom_center"])
-        position.setCurrentText(settings.get("island_position"))
-        position.currentTextChanged.connect(
-            lambda value: self._save_setting(settings, "island_position", value)
-        )
-        open_on = QComboBox()
-        open_on.addItems(["click", "hover"])
-        open_on.setCurrentText(settings.get("island_open_on"))
-        open_on.currentTextChanged.connect(
-            lambda value: self._save_setting(settings, "island_open_on", value)
-        )
-        enabled = QCheckBox()
-        enabled.setChecked(settings.get("island_enabled"))
-        enabled.toggled.connect(
-            lambda value: self._save_setting(settings, "island_enabled", value)
-        )
-        hide_fullscreen = QCheckBox()
-        hide_fullscreen.setChecked(settings.get("island_hide_fullscreen"))
-        hide_fullscreen.toggled.connect(
-            lambda value: self._save_setting(settings, "island_hide_fullscreen", value)
-        )
-        clipboard_sync = QCheckBox()
-        clipboard_sync.setChecked(settings.get("clipboard_sync_enabled") is True)
-        clipboard_sync.toggled.connect(
-            lambda value: self._save_setting(
-                settings, "clipboard_sync_enabled", value
-            )
-        )
-        clipboard_history = QCheckBox()
-        clipboard_history.setChecked(settings.get("clipboard_history_enabled") is True)
-        clipboard_history.toggled.connect(
-            lambda value: self._save_setting(
-                settings, "clipboard_history_enabled", value
-            )
-        )
-        smooth_guard = QCheckBox()
-        smooth_guard.setChecked(settings.get("smooth_guard_enabled") is True)
-        smooth_guard.toggled.connect(
-            lambda value: self._save_setting(
-                settings, "smooth_guard_enabled", value
-            )
-        )
-        update_check = QCheckBox()
-        update_check.setChecked(settings.get("update_check_enabled") is True)
-        update_check.toggled.connect(
-            lambda value: self._save_setting(
-                settings, "update_check_enabled", value
-            )
-        )
-        island_autostart = QCheckBox()
-        island_autostart.setChecked(settings.get("island_autostart") is True)
-        island_autostart.toggled.connect(self._set_island_autostart)
-        update_status = QLabel("Update check is off until enabled.")
-        check_updates = QPushButton("Check for an update")
-        check_updates.clicked.connect(
-            lambda: update_status.setText(
-                self._check_for_update(settings)
-            )
-        )
-        diagnostics_status = QLabel("")
-        export_diagnostics_button = QPushButton("Export diagnostics")
-        export_diagnostics_button.clicked.connect(
-            lambda: self._export_diagnostics(settings, diagnostics_status)
-        )
-        settings_form.addRow("Island enabled", enabled)
-        settings_form.addRow("Position", position)
-        settings_form.addRow("Open on", open_on)
-        settings_form.addRow("Hide in full screen", hide_fullscreen)
-        settings_form.addRow("Allow clipboard text sync to phone", clipboard_sync)
-        settings_form.addRow("Clipboard history (memory only)", clipboard_history)
-        settings_form.addRow("Smooth Guard", smooth_guard)
-        settings_form.addRow("Island autostart", island_autostart)
-        settings_form.addRow("Update check (opt-in)", update_check)
-        settings_form.addRow("", check_updates)
-        settings_form.addRow("", update_status)
-        settings_form.addRow("", export_diagnostics_button)
-        settings_form.addRow("", diagnostics_status)
-        tabs.addTab(settings_page, "Settings")
-        legacy_widgets = {
-            "widgets": widgets_placeholder,
-            "scenes": scenes_page,
-            "settings": settings_page,
-        }
-        for index in reversed(range(tabs.count())):
-            widget = tabs.widget(index)
-            tabs.removeTab(index)
-            if index:
-                widget.setParent(None)
-            else:
-                widget.deleteLater()
-        tabs.deleteLater()
 
         data_dir = Path(__file__).resolve().parent.parent / "data"
         self.look_library = LookLibrary(
@@ -288,9 +142,30 @@ class StudioWindow(QMainWindow):
         if result.rejected:
             self.theme_manager.apply("midnight")
 
+        self.scene_store = SceneStore(server_config.STUDIO_SCENES_PATH)
+        self.profile_store = IslandProfileStore(server_config.ISLAND_PROFILES_PATH)
+        self._scene_history: dict[str, list[object]] = {}
+        self._scene_native_applied: set[str] = set()
+        self.scene_executor = SceneExecutor({
+            "theme": self._scene_theme,
+            "desktop_icons": self._scene_desktop_icons,
+            "wallpaper_pause": self._scene_wallpaper_pause,
+            "wallpaper": self._scene_wallpaper,
+            "taskbar": self._scene_taskbar,
+            "island_profile": self._scene_island_profile,
+            "look": self._scene_look,
+            "tool": self._scene_tool,
+            "performance": self._scene_performance,
+            "island": self._scene_island,
+        })
+        self._reload_scene_triggers()
+
         self.hub_worker = IpcWorker(client)
         self.hub = Hub(self.hub_worker)
         self.phone_worker = IpcWorker(client)
+        self.phone_worker.result.connect(self._handle_phone_poll_response)
+        self._studio_status_pending = False
+        self._studio_command_pending = False
         page_factories = {
             "home": lambda: HomePage(
                 self.settings, lambda page_id: self.shell.navigate(page_id),
@@ -307,14 +182,12 @@ class StudioWindow(QMainWindow):
                 ),
             ),
             "looks": lambda: LooksPage(self.settings, self.theme_manager),
+            "scenes": self._create_scenes_page,
+            "settings": self._create_settings_page,
             "tools": self._create_tools_page,
             "wallpapers": self._create_wallpapers_page,
+            "widgets": lambda: LegacyPage("widgets", widgets_placeholder),
         }
-        for page_id, content in legacy_widgets.items():
-            page_factories[page_id] = (
-                lambda selected=page_id, widget=content:
-                LegacyPage(selected, widget)
-            )
         self.shell = StudioShell(
             self.settings, self.hub, self.theme_manager,
             page_factories, initial_page,
@@ -329,6 +202,172 @@ class StudioWindow(QMainWindow):
         self._restore_studio_geometry()
         self.desk_timer = QTimer(self)
         self.desk_timer.timeout.connect(self._poll_phone_command)
+        self._background_monitor = BackgroundExitMonitor()
+        self._background_request_pending = False
+        self._background_worker = None
+        self.background_timer = QTimer(self)
+        self.background_timer.setInterval(STUDIO_BACKGROUND_POLL_MS)
+        self.background_timer.timeout.connect(self._check_background_server)
+        dispatcher = StudioCommandDispatcher(
+            self.scene_store, self.look_library, self.profile_store,
+            self._execute_studio_command,
+        )
+        self.command_server = StudioCommandServer(dispatcher, parent=self)
+        self.instance_primary = self.command_server.listen()
+        if not self.instance_primary:
+            QTimer.singleShot(0, self._activate_existing_instance)
+
+    def _create_scenes_page(self):
+        return ScenesPage(
+            self.scene_store, self.profile_store, self.look_library,
+            self.wallpaper_library, self.theme_manager, self.settings,
+            self._run_scene, self._reload_scene_triggers,
+            status=self.scene_status, scene_jitter=self.scene_jitter,
+        )
+
+    def _create_settings_page(self):
+        self.settings_page = SettingsPage(
+            self.settings, self._check_for_update,
+            lambda status: self._export_diagnostics(self.settings, status),
+            self._set_island_autostart,
+        )
+        return self.settings_page
+
+    def _activate_existing_instance(self) -> None:
+        result = send_studio_command({"command": "raise"})
+        if not result or result.get("ok") is not True:
+            from ..winapi.windowstyle import raise_existing_studio
+
+            raise_existing_studio()
+        application = QApplication.instance()
+        if application is not None:
+            application.quit()
+
+    def _execute_studio_command(
+        self, command: str, item_id: str | None, value: object,
+    ) -> object:
+        if command == "raise":
+            self._show_studio()
+            return True
+        if command == "quit":
+            self._request_quit()
+            return True
+        if command == "state":
+            return {
+                "ok": True,
+                "visible": self.isVisible(),
+                "island_enabled": self.settings.get("island_enabled") is True,
+                "scene_ids": [scene.id for scene in self.scene_store.list()],
+                "look_id": self.settings.get("look_id"),
+                "profile_ids": [
+                    profile["id"] for profile in self.profile_store.list()
+                ],
+            }
+        if command == "scene":
+            scene = self.scene_store.get(item_id)
+            if scene is None:
+                return {"ok": False, "error": "Unknown scene."}
+            self._run_scene(scene)
+            return {
+                "ok": self.scene_status.text().startswith(
+                    f"{scene.name} scene applied."
+                ),
+                "message": self.scene_status.text(),
+            }
+        if command == "look":
+            result = self._apply_look(item_id)
+            return {"ok": result, "error": "" if result else "Could not apply look."}
+        if command == "profile":
+            result = self.profile_store.apply(item_id, self.settings)
+            return {
+                "ok": result,
+                "error": "" if result else "Could not apply Island profile.",
+            }
+        if command == "toggle" and item_id == "island":
+            self.settings.set("island_enabled", value)
+            self.settings.save()
+            return True
+        if command == "toggle" and item_id == "dark_mode":
+            return self._scene_theme("dark" if value else "light")
+        if command == "toggle" and item_id == "desktop_icons":
+            return self._scene_desktop_icons("true" if value else "false")
+        if command == "toggle" and item_id == "taskbar_hide":
+            return self._scene_taskbar("false" if value else "true")
+        if command == "toggle" and item_id == "wallpaper_pause":
+            return self._scene_wallpaper_pause("true" if value else "false")
+        if command == "toggle" and item_id == "mute":
+            self.phone_worker.request({
+                "t": "media", "a": "mute", "v": value,
+            })
+            return {"ok": True, "queued": True}
+        return {"ok": False, "error": "Command is not available."}
+
+    def _show_studio(self) -> None:
+        self._background_running = False
+        application = QApplication.instance()
+        if application is not None:
+            application.setQuitOnLastWindowClosed(True)
+        self.background_timer.stop()
+        if self._background_worker is not None:
+            self._background_worker.stop()
+            self._background_worker = None
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        if self.tray is not None:
+            self.tray.hide()
+
+    def start_background(self) -> None:
+        self._background_running = True
+        application = QApplication.instance()
+        if application is not None:
+            application.setQuitOnLastWindowClosed(False)
+        if self.tray is None:
+            self.tray = QSystemTrayIcon(self)
+            theme = self.theme_manager.theme
+            self.tray.setIcon(make_icon(
+                "clapperboard", ICON_SIZE,
+                theme.colors["muted"], theme.colors["accent"],
+            ))
+            menu = QMenu()
+            open_action = menu.addAction("Open padstudio")
+            open_action.triggered.connect(self._show_studio)
+            menu.addSeparator()
+            quit_action = menu.addAction("Quit PadRemote Studio")
+            quit_action.triggered.connect(self._request_quit)
+            self.tray.setContextMenu(menu)
+            self.tray.setToolTip("PadRemote Studio")
+        self.tray.show()
+        if self._background_worker is None:
+            self._background_worker = IpcWorker(self.ipc)
+            self._background_worker.result.connect(
+                self._background_status_received
+            )
+        self.background_timer.start()
+        self.desk_timer.start(STUDIO_POLL_MS)
+
+    def _check_background_server(self) -> None:
+        if self._background_worker is None or self._background_request_pending:
+            return
+        self._background_request_pending = True
+        self._background_worker.request({"t": "status"})
+
+    def _background_status_received(self, response: object) -> None:
+        self._background_request_pending = False
+        reachable = (
+            isinstance(response, dict)
+            and response.get("ok") is not False
+            and "error" not in response
+        )
+        if self._background_monitor.update(reachable, time.monotonic()):
+            self._request_quit()
+
+    def _request_quit(self) -> None:
+        self._quit_requested = True
+        self.close()
+        application = QApplication.instance()
+        if application is not None:
+            application.quit()
 
     def _create_tools_page(self):
         from ..ui.pages.tools import ToolsPage
@@ -388,9 +427,11 @@ class StudioWindow(QMainWindow):
         try:
             set_island_autostart(enabled, executable)
         except (OSError, RuntimeError, KeyError) as exc:
-            self.native_status.setText(
-                f"Island autostart could not be changed: {exc}"
-            )
+            status = getattr(self, "settings_page", None)
+            if status is not None:
+                status.diagnostics_status.setText(
+                    f"Island autostart could not be changed: {exc}"
+                )
 
     def _check_for_update(self, settings: SettingsStore) -> str:
         if settings.get("update_check_enabled") is not True:
@@ -517,6 +558,8 @@ class StudioWindow(QMainWindow):
 
     def _run_scene(self, scene) -> None:
         self.scene_error = ""
+        self._scene_history.clear()
+        self._scene_native_applied.clear()
         if self.scene_executor.apply(scene):
             self.scene_status.setText(f"{scene.name} scene applied.")
             return
@@ -529,30 +572,240 @@ class StudioWindow(QMainWindow):
             details += "; " + "; ".join(self.scene_executor.rollback_errors)
         self.scene_status.setText(f"Could not apply {scene.name}: {details}")
 
+    def _reload_scene_triggers(self) -> None:
+        triggers = [
+            Trigger(
+                f"{scene.id}:{trigger.id}", trigger.kind,
+                trigger.value, scene.id,
+            )
+            for scene in self.scene_store.list()
+            for trigger in scene.triggers
+        ]
+        self.trigger_engine.replace(triggers)
+        self._fired_triggers.clear()
+
+    def _scene_history_push(self, key: str, values: object) -> None:
+        self._scene_history.setdefault(key, []).append(values)
+
+    def _scene_history_pop(self, key: str):
+        history = self._scene_history.get(key, [])
+        if not history:
+            return None
+        return history.pop()
+
     def _scene_theme(self, value: str | None) -> bool:
         if value is None:
+            if "theme" not in self._scene_native_applied:
+                return True
+            self._scene_native_applied.discard("theme")
             return self.native_settings.restore("theme")
         if value not in {"dark", "light"} or not self.native_settings_ready:
             return False
-        return self.native_settings.apply("theme", value == "dark")
+        applied = self.native_settings.apply("theme", value == "dark")
+        if applied:
+            self._scene_native_applied.add("theme")
+        return applied
 
     def _scene_desktop_icons(self, value: str | None) -> bool:
         if value is None:
+            if "desktop_icons" not in self._scene_native_applied:
+                return True
+            self._scene_native_applied.discard("desktop_icons")
             return self.native_settings.restore("desktop_icons")
         if value not in {"true", "false"} or not self.native_settings_ready:
             return False
-        return self.native_settings.apply("desktop_icons", value == "true")
+        applied = self.native_settings.apply(
+            "desktop_icons", value == "true",
+        )
+        if applied:
+            self._scene_native_applied.add("desktop_icons")
+        return applied
 
     def _scene_wallpaper_pause(self, value: str | None) -> bool:
-        action = "play" if value is None else "pause" if value == "true" else None
-        if action is None:
-            self.scene_error = "Invalid wallpaper pause action"
-            return False
+        if value is None:
+            previous = self._scene_history_pop("wallpaper_pause")
+            if previous is None:
+                return True
+            action = "pause" if previous else "play"
+        else:
+            if value not in {"true", "false"}:
+                return False
+            previous = self.settings.get("wallpaper_paused") is True
+            action = "pause" if value == "true" else "play"
         result = self.wallpaper_adapter.control(action)
         self.scene_error = result.message
         if result.ok:
+            if value is not None:
+                self._scene_history_push("wallpaper_pause", previous)
             self._save_setting(self.settings, "wallpaper_paused", action == "pause")
         return result.ok
+
+    def _scene_wallpaper(self, value: str | None) -> bool:
+        if value is None:
+            previous_id = self._scene_history_pop("wallpaper")
+            restored = True
+            if "wallpaper" in self._scene_native_applied:
+                self._scene_native_applied.discard("wallpaper")
+                restored = self.native_settings.restore("wallpaper")
+            if previous_id is not None:
+                self._save_setting(self.settings, "wallpaper_current_id", previous_id)
+            return restored
+        if not isinstance(value, str):
+            return False
+        wallpaper = self.wallpaper_library.find(value)
+        if wallpaper is None:
+            self.scene_error = "Unknown wallpaper."
+            return False
+        try:
+            applied = self.native_settings.apply("wallpaper", str(wallpaper.path))
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self.scene_error = str(exc)
+            return False
+        if applied:
+            self._scene_history_push(
+                "wallpaper", self.settings.get("wallpaper_current_id"),
+            )
+            self._scene_native_applied.add("wallpaper")
+            self._save_setting(self.settings, "wallpaper_current_id", wallpaper.id)
+        return applied
+
+    def _scene_taskbar(self, value: str | None) -> bool:
+        if value is None:
+            if "taskbar" not in self._scene_native_applied:
+                return True
+            self._scene_native_applied.discard("taskbar")
+            return self.native_settings.restore("taskbar")
+        if value not in {"true", "false"} or not self.native_settings_ready:
+            return False
+        applied = self.native_settings.apply("taskbar", value == "true")
+        if applied:
+            self._scene_native_applied.add("taskbar")
+        return applied
+
+    def _scene_island_profile(self, value: str | None) -> bool:
+        if value is None:
+            previous = self._scene_history_pop("island_profile")
+            if previous is None:
+                return True
+            self.settings.update_atomically(previous)
+            return True
+        profile = self.profile_store.get(value) if isinstance(value, str) else None
+        if profile is None:
+            self.scene_error = "Unknown Island profile."
+            return False
+        previous = {
+            key: self.settings.get(key)
+            for key in profile["settings"]
+        }
+        self._scene_history_push("island_profile", previous)
+        return self.profile_store.apply(value, self.settings)
+
+    def _apply_look(self, look_id: str | None) -> bool:
+        if not isinstance(look_id, str):
+            return False
+        if look_id not in {look.id for look in self.look_library.list()}:
+            return False
+        result = self.theme_manager.apply(look_id, Overrides())
+        if result.rejected:
+            return False
+        self.settings.update_atomically({
+            "look_id": look_id,
+            "look_accent": None,
+            "look_material": None,
+            "look_roundness": None,
+            "look_accent_source": None,
+        })
+        return True
+
+    def _scene_look(self, value: str | None) -> bool:
+        if value is None:
+            previous = self._scene_history_pop("look")
+            if previous is None:
+                return True
+            settings_values, look_id = previous
+            result = self.theme_manager.apply(look_id, Overrides(
+                accent=settings_values["look_accent"],
+                material=settings_values["look_material"],
+                roundness=settings_values["look_roundness"],
+            ))
+            if result.rejected:
+                return False
+            self.settings.update_atomically(settings_values)
+            return True
+        previous = {
+            key: self.settings.get(key)
+            for key in (
+                "look_id", "look_accent", "look_accent_source",
+                "look_material", "look_roundness",
+            )
+        }
+        previous_id = previous["look_id"]
+        self._scene_history_push("look", (previous, previous_id))
+        if not self._apply_look(value):
+            self.scene_error = f"Could not apply look {value}."
+            return False
+        return True
+
+    def _scene_tool(self, value) -> bool:
+        if value is None:
+            previous = self._scene_history_pop("tool")
+            if previous is None:
+                return True
+            tool_id, was_running = previous
+            result = (
+                self.tool_manager.start(tool_id)
+                if was_running
+                else self.tool_manager.stop(tool_id)
+            )
+            return result[0]
+        if (
+            not isinstance(value, dict)
+            or value.get("id") not in EXECUTABLES
+            or value.get("action") not in {"start", "stop"}
+        ):
+            return False
+        tool_id = value["id"]
+        was_running = self.tool_manager.is_running(tool_id)
+        result = (
+            self.tool_manager.start(tool_id)
+            if value["action"] == "start"
+            else self.tool_manager.stop(tool_id)
+        )
+        if result[0]:
+            self._scene_history_push("tool", (tool_id, was_running))
+        else:
+            self.scene_error = result[1]
+        return result[0]
+
+    def _scene_performance(self, value: str | None) -> bool:
+        if value is None:
+            previous = self._scene_history_pop("performance")
+            if previous is None:
+                return True
+            self._save_setting(self.settings, "performance_mode", previous)
+            return True
+        if value not in {"true", "false"}:
+            return False
+        self._scene_history_push(
+            "performance", self.settings.get("performance_mode"),
+        )
+        self._save_setting(self.settings, "performance_mode", value == "true")
+        return True
+
+    def _scene_island(self, value: str | None) -> bool:
+        if value is None:
+            previous = self._scene_history_pop("island")
+            if previous is None:
+                return True
+            self._save_setting(self.settings, "island_enabled", previous)
+            return True
+        if value not in {"show", "hide"}:
+            return False
+        self._scene_history_push(
+            "island", self.settings.get("island_enabled"),
+        )
+        self._save_setting(self.settings, "island_enabled", value == "show")
+        return True
 
     def _add_time_trigger(self, time_value: str, scene_id: str) -> None:
         try:
@@ -561,7 +814,7 @@ class StudioWindow(QMainWindow):
             self.scene_status.setText("Time trigger must use HH:MM.")
             return
         self.trigger_engine.add(
-            Trigger(f"time:{time_value}", "time", time_value, scene_id)
+            Trigger(f"{scene_id}:time:{time_value}", "time", time_value, scene_id)
         )
         self.scene_status.setText(f"Time trigger added for {time_value}.")
 
@@ -571,7 +824,7 @@ class StudioWindow(QMainWindow):
             return
         self.trigger_engine.add(
             Trigger(
-                f"process:{executable.lower()}",
+                f"{scene_id}:process:{executable.lower()}",
                 "process",
                 executable.lower(),
                 scene_id,
@@ -586,7 +839,8 @@ class StudioWindow(QMainWindow):
                 continue
             self._fired_triggers.add(trigger.id)
             scene = next(
-                (item for item in BUILTIN_SCENES if item.id == trigger.scene_id),
+                (item for item in self.scene_store.list()
+                 if item.id == trigger.scene_id),
                 None,
             )
             if scene is not None:
@@ -603,7 +857,7 @@ class StudioWindow(QMainWindow):
                     continue
                 self._fired_triggers.add(trigger.id)
                 scene = next(
-                    (item for item in BUILTIN_SCENES
+                    (item for item in self.scene_store.list()
                      if item.id == trigger.scene_id),
                     None,
                 )
@@ -613,8 +867,58 @@ class StudioWindow(QMainWindow):
                 self._fired_triggers.discard(trigger.id)
 
     def closeEvent(self, event) -> None:
+        if not self._quit_requested:
+            mode = self.settings.get("studio_background")
+            if mode == "yes":
+                event.ignore()
+                self.start_background()
+                self.hide()
+                return
+            if mode == "ask" and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
+                prompt = QMessageBox(self)
+                prompt.setWindowTitle("PadRemote Studio")
+                prompt.setText(
+                    "Keep PadRemote Studio running in the background…?"
+                )
+                keep = prompt.addButton(
+                    "Keep running", QMessageBox.ButtonRole.AcceptRole,
+                )
+                quit_now = prompt.addButton(
+                    "Quit", QMessageBox.ButtonRole.DestructiveRole,
+                )
+                dont_ask = prompt.addButton(
+                    "Don't ask again", QMessageBox.ButtonRole.RejectRole,
+                )
+                prompt.exec()
+                clicked = prompt.clickedButton()
+                if clicked is keep:
+                    self._save_setting(self.settings, "studio_background", "yes")
+                    event.ignore()
+                    self.start_background()
+                    self.hide()
+                    return
+                if clicked is dont_ask:
+                    self._save_setting(self.settings, "studio_background", "no")
+                elif clicked is not quit_now:
+                    event.ignore()
+                    return
+        self._shutdown_controller()
+        event.accept()
+        super().closeEvent(event)
+
+    def _shutdown_controller(self) -> None:
+        if self._shutdown_complete:
+            return
+        self._shutdown_complete = True
         self.desk_timer.stop()
         self.slideshow_timer.stop()
+        self.background_timer.stop()
+        if self._background_worker is not None:
+            self._background_worker.stop()
+            self._background_worker = None
+        self.command_server.close()
+        if self.tray is not None:
+            self.tray.hide()
         self.shell.router.hide_current()
         if getattr(self, "wallpapers_page", None) is not None:
             self.wallpapers_page.shutdown()
@@ -631,18 +935,21 @@ class StudioWindow(QMainWindow):
                 f"Windows settings could not all be restored: {exc}\n"
                 "Recovery data remains and will be retried the next time padstudio starts.",
             )
-        super().closeEvent(event)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self.hub.show()
         if not self.desk_timer.isActive():
-            self.desk_timer.start(500)
+            self.desk_timer.start(STUDIO_POLL_MS)
         apply_dark_title_bar(self)
 
     def hideEvent(self, event) -> None:
         self.hub.hide()
-        self.desk_timer.stop()
+        if self._background_running:
+            if not self.desk_timer.isActive():
+                self.desk_timer.start(STUDIO_POLL_MS)
+        else:
+            self.desk_timer.stop()
         super().hideEvent(event)
 
     def _restore_studio_geometry(self) -> None:
@@ -676,9 +983,20 @@ class StudioWindow(QMainWindow):
 
     def _poll_phone_command(self) -> None:
         self._poll_scene_triggers()
-        try:
-            status = self.ipc.request({"t": "status"})
-            jitter = status.get("jitter_p99_ms")
+        if not self._studio_status_pending:
+            self._studio_status_pending = True
+            self.phone_worker.request({"t": "status"})
+        if not self._studio_command_pending:
+            self._studio_command_pending = True
+            self.phone_worker.request({"t": "studio_poll"})
+
+    def _handle_phone_poll_response(self, response: object) -> None:
+        if not isinstance(response, dict):
+            return
+        kind = response.get("t")
+        if kind == "status":
+            self._studio_status_pending = False
+            jitter = response.get("jitter_p99_ms")
             if isinstance(jitter, (int, float)) and not isinstance(jitter, bool):
                 self.smooth_guard.enabled = (
                     self.settings.get("smooth_guard_enabled") is True
@@ -686,25 +1004,20 @@ class StudioWindow(QMainWindow):
                 self.scene_jitter.setText(
                     self.smooth_guard.readout(float(jitter))
                 )
-        except (OSError, ValueError):
-            pass
-        try:
-            response = self.ipc.request({"t": "studio_poll"}, timeout=0.5)
-        except (OSError, ValueError):
             return
-        if response.get("t") != "desk_command":
+        if kind not in {"desk_command", "idle", "studio_poll"}:
+            return
+        self._studio_command_pending = False
+        if kind != "desk_command":
             return
         request_id = response.get("request_id")
         ok, message = self._execute_phone_command(response)
-        try:
-            self.ipc.request({
-                "t": "studio_result",
-                "request_id": request_id,
-                "ok": ok,
-                "msg": message,
-            })
-        except (OSError, ValueError):
-            return
+        self.phone_worker.request({
+            "t": "studio_result",
+            "request_id": request_id,
+            "ok": ok,
+            "msg": message,
+        })
 
     def _execute_phone_command(self, command: dict) -> tuple[bool, str]:
         action = command.get("a")
@@ -735,7 +1048,7 @@ class StudioWindow(QMainWindow):
                     "Previous scene settings restored" if restored
                     else "Could not restore the previous scene settings"
                 )
-            scene = next((scene for scene in BUILTIN_SCENES if scene.id == item_id), None)
+            scene = self.scene_store.get(item_id)
             if scene is None:
                 return False, "Unknown scene"
             self._run_scene(scene)
@@ -743,9 +1056,10 @@ class StudioWindow(QMainWindow):
             return succeeded, self.scene_status.text()
         if action == "toggle" and item_id == "mute":
             value = command.get("v")
-            result = self.ipc.request({"t": "media", "a": "mute", "v": value})
-            succeeded = result.get("ok") is True
-            return succeeded, "PC mute updated" if succeeded else "PC mute unavailable"
+            self.phone_worker.request({
+                "t": "media", "a": "mute", "v": value,
+            })
+            return True, "PC mute update queued"
         if action == "toggle":
             value = command.get("v") is True
             if item_id == "dark_mode":
