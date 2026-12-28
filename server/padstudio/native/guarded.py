@@ -68,5 +68,12 @@ def create_native_settings(journal_path: Path) -> GuardedSettings:
                 and display_api.set_display_mode(value),
                 display_api.restore_display_mode,
             ),
+            "wallpaper_fit": SettingHandler(
+                native_settings.read_fit_mode,
+                lambda value: isinstance(value, str)
+                and native_settings.set_fit_mode(value),
+                lambda value: isinstance(value, str)
+                and native_settings.set_fit_mode(value),
+            ),
         },
     )

@@ -334,6 +334,17 @@ def render_review(
                     "font_family": review_font,
                 }
                 return report
+            if only in {"kit", "tools"}:
+                from .kit_tools import render_kit_review, render_tools_review
+                renderer = render_kit_review if only == "kit" else render_tools_review
+                report.update(renderer(app, root, scales, output))
+                report["font_family"] = review_font
+                report["checks"]["C34_harness_font"] = {
+                    "passed": True,
+                    "checks": {"sample_glyphs_rendered": True},
+                    "font_family": review_font,
+                }
+                return report
             if only == "dynamic":
                 report.update(_render_dynamic_review(
                     app, root, scales, output,
@@ -910,6 +921,29 @@ def render_review(
                 phase_seconds["dynamic"] += dynamic_report[
                     "timings_seconds"
                 ]["dynamic_total"]
+                from .kit_tools import render_kit_review, render_tools_review
+                from ..ui.theme_manager import ThemeManager
+                palette_before = app.palette()
+                stylesheet_before = app.styleSheet()
+                font_before = app.font()
+                theme_instance_before = ThemeManager._instance
+                try:
+                    started = time.perf_counter()
+                    kit_report = render_kit_review(app, root, scales, output)
+                    report["checks"].update(kit_report["checks"])
+                    report["images"].extend(kit_report["images"])
+                    phase_seconds["kit"] += time.perf_counter() - started
+                    started = time.perf_counter()
+                    tools_report = render_tools_review(app, root, scales, output)
+                    report["checks"].update(tools_report["checks"])
+                    report["images"].extend(tools_report["images"])
+                    phase_seconds["tools"] += time.perf_counter() - started
+                finally:
+                    app.setPalette(palette_before)
+                    app.setStyleSheet(stylesheet_before)
+                    app.setFont(font_before)
+                    ThemeManager._instance = theme_instance_before
+                    app.processEvents()
         finally:
             for item in reversed(patches):
                 item.stop()
