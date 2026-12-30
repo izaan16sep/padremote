@@ -84,6 +84,10 @@ _MODULES = {
         "clipboard",
     ),
     "shelf": ("island_module_shelf", "island_module_shelf_description", "folder-down"),
+    "scenes": (
+        "island_module_scenes", "island_module_scenes_description",
+        "clapperboard",
+    ),
 }
 _DEMO_SNAPSHOT = Snapshot(
     phone=PhoneSnapshot(connected=True, name="PadRemote demo", available=True),
@@ -388,6 +392,7 @@ class _IslandPreviewStage(QFrame):
             "island_idle_style": self.settings.get("island_idle_style"),
             "island_modules": enabled,
             "island_tab_icons": self.settings.get("island_tab_icons"),
+            "island_priority_mode": self.settings.get("island_priority_mode"),
             "island_style": spec.id,
             "preview_mode": self.mode,
             "active_module": self.active_module,
@@ -428,6 +433,9 @@ class _IslandPreviewStage(QFrame):
             bar_value=bar_value,
             bar_muted=False,
             style_id=spec.id,
+        )
+        self.island_view.set_priority_mode(
+            self.settings.get("island_priority_mode")
         )
         if state is IslandState.COMPACT:
             if spec.resting == "pods":
@@ -896,6 +904,16 @@ class IslandPage(Page):
         )
         self.idle_control = self.idle
         self.behaviour.add_row(self.idle_row)
+        self.priority_row, self.priority = self._segmented_row(
+            "island_priority_mode",
+            "island_priority_mode_description",
+            ("island_priority_auto", "island_priority_order"),
+            ("auto", "order"),
+            self.settings.get("island_priority_mode"),
+            "island_priority_mode",
+        )
+        self.priority_control = self.priority
+        self.behaviour.add_row(self.priority_row)
         self.open_on_row, self.open_on = self._segmented_row(
             "island_open_with",
             "island_open_with_description",
@@ -1419,6 +1437,7 @@ class IslandPage(Page):
             values.get("island_enabled"),
             values.get("island_tab_icons"),
             values.get("island_idle_style"),
+            values.get("island_priority_mode"),
             values.get("island_open_on"),
             values.get("island_bar_volume"),
             values.get("island_bar_brightness"),
@@ -1484,6 +1503,13 @@ class IslandPage(Page):
             ):
                 button.blockSignals(True)
                 button.setChecked(value == idle)
+                button.blockSignals(False)
+            priority = self.settings.get("island_priority_mode")
+            for value, button in zip(
+                ("auto", "order"), self.priority.buttons,
+            ):
+                button.blockSignals(True)
+                button.setChecked(value == priority)
                 button.blockSignals(False)
             open_on = self.settings.get("island_open_on")
             for value, button in zip(

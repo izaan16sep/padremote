@@ -16,7 +16,7 @@ from ..metrics import (
 
 MODULES = (
     "phone", "now", "system", "home", "controls", "apps", "settings",
-    "timers", "clipboard", "shelf",
+    "timers", "clipboard", "shelf", "scenes",
 )
 DEFAULT_MODULES = ("phone", "now", "system")
 BAR_KINDS = ("volume", "brightness")
@@ -38,8 +38,15 @@ class IslandState(str, Enum):
 
 
 def winning_glance(
-    modules: tuple[str, ...], priorities: Mapping[str, int],
+    modules: tuple[str, ...],
+    priorities: Mapping[str, int],
+    mode: str = "auto",
 ) -> str | None:
+    if mode == "order":
+        for module in modules:
+            if module in priorities:
+                return module
+        return None
     winner = None
     winning_priority = 0
     for module in modules:

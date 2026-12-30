@@ -81,6 +81,7 @@ DEFAULTS = {
     "island_bar_brightness": True,
     "island_idle_style": "compact",
     "island_tab_icons": "icons",
+    "island_priority_mode": "auto",
     "island_hover_delay_ms": 150,
     "island_modules": list(DEFAULT_MODULES),
 }
@@ -184,6 +185,8 @@ def migrate_settings(values: dict) -> dict:
         migrated["island_idle_style"] = "compact"
     if migrated.get("island_tab_icons") not in {"icons", "labels"}:
         migrated["island_tab_icons"] = "icons"
+    if migrated.get("island_priority_mode") not in {"auto", "order"}:
+        migrated["island_priority_mode"] = "auto"
     if migrated.get("island_visibility") not in {
         "always", "auto_hide", "edge_reveal", "when_active",
     }:

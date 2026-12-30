@@ -76,8 +76,10 @@ from ..winapi.notifications import (
 class StudioWindow(QMainWindow):
     def __init__(
         self, initial_page: str | None = None, background: bool = False,
+        *, audio_backend=None,
     ) -> None:
         super().__init__()
+        self._audio_backend = audio_backend
         self.setWindowTitle(text("app_title"))
         self.resize(
             STUDIO_DEFAULT_WIDTH, STUDIO_DEFAULT_HEIGHT,
@@ -247,22 +249,23 @@ class StudioWindow(QMainWindow):
         self, command: str, item_id: str | None, value: object,
     ) -> object:
         if command == "raise":
+            if item_id is not None and item_id not in self.shell.router.page_ids:
+                return {
+                    "ok": False,
+                    "error": "Unknown page.",
+                    "msg": "Unknown page.",
+                }
             self._show_studio()
+            if item_id is not None:
+                self.shell.navigate(item_id)
             return True
         if command == "quit":
             self._request_quit()
             return True
         if command == "state":
-            return {
-                "ok": True,
-                "visible": self.isVisible(),
-                "island_enabled": self.settings.get("island_enabled") is True,
-                "scene_ids": [scene.id for scene in self.scene_store.list()],
-                "look_id": self.settings.get("look_id"),
-                "profile_ids": [
-                    profile["id"] for profile in self.profile_store.list()
-                ],
-            }
+            return self._studio_command_state()
+        if command == "volume":
+            return self._studio_volume_step(value)
         if command == "scene":
             scene = self.scene_store.get(item_id)
             if scene is None:
@@ -283,24 +286,136 @@ class StudioWindow(QMainWindow):
                 "ok": result,
                 "error": "" if result else "Could not apply Island profile.",
             }
-        if command == "toggle" and item_id == "island":
-            self.settings.set("island_enabled", value)
-            self.settings.save()
-            return True
-        if command == "toggle" and item_id == "dark_mode":
-            return self._scene_theme("dark" if value else "light")
-        if command == "toggle" and item_id == "desktop_icons":
-            return self._scene_desktop_icons("true" if value else "false")
-        if command == "toggle" and item_id == "taskbar_hide":
-            return self._scene_taskbar("false" if value else "true")
-        if command == "toggle" and item_id == "wallpaper_pause":
-            return self._scene_wallpaper_pause("true" if value else "false")
-        if command == "toggle" and item_id == "mute":
-            self.phone_worker.request({
-                "t": "media", "a": "mute", "v": value,
-            })
-            return {"ok": True, "queued": True}
-        return {"ok": False, "error": "Command is not available."}
+        if command == "toggle":
+            if item_id in {"island", "island_visible"}:
+                self.settings.set("island_enabled", value)
+                self.settings.save()
+                return True
+            if item_id == "dark_mode":
+                return self._scene_theme("dark" if value else "light")
+            if item_id == "desktop_icons":
+                return self._scene_desktop_icons("true" if value else "false")
+            if item_id in {"taskbar_hide", "taskbar_autohide"}:
+                return self._scene_taskbar("false" if value else "true")
+            if item_id in {"wallpaper_pause", "wallpaper_paused"}:
+                return self._scene_wallpaper_pause(
+                    "true" if value else "false"
+                )
+            if item_id == "mute":
+                self.phone_worker.request({
+                    "t": "media", "a": "mute", "v": value,
+                })
+                return {"ok": True, "queued": True, "msg": "Mute update queued."}
+        return {"ok": False, "error": "Command is not available.", "msg": "Command is not available."}
+
+    def _studio_command_state(self) -> dict:
+        audio = self._studio_audio_sample()
+        scene_list = self.scene_store.list()
+        scenes = [{
+            "id": scene.id,
+            "name": scene.name,
+            "icon": scene.icon,
+            "summary": scene.summary,
+        } for scene in scene_list]
+        toggles = {
+            "dark_mode": self._read_native_dark_mode(),
+            "desktop_icons": self._read_native_bool("desktop_icons", False),
+            "taskbar_autohide": not self._read_native_bool("taskbar", True),
+            "wallpaper_paused": self.settings.get("wallpaper_paused") is True,
+            "mute": bool(audio[1]) if audio is not None else False,
+            "island_visible": self.settings.get("island_enabled") is True,
+        }
+        state = {
+            "visible": bool(self.isVisible())
+            if callable(getattr(self, "isVisible", None)) else False,
+            "island_enabled": self.settings.get("island_enabled") is True,
+            "scene_ids": [scene.id for scene in scene_list],
+            "scenes": scenes,
+            "look_id": self.settings.get("look_id"),
+            "profile_ids": [
+                profile["id"] for profile in self.profile_store.list()
+            ],
+            "toggles": toggles,
+            "volume": audio[0] if audio is not None else None,
+        }
+        return {"ok": True, "msg": "Ready.", "state": state, **state}
+
+    def _read_native_bool(self, key: str, default: bool) -> bool:
+        if not getattr(self, "native_settings_ready", False):
+            return default
+        try:
+            return bool(self.native_settings.read(key))
+        except Exception:
+            return default
+
+    def _read_native_dark_mode(self) -> bool:
+        if not getattr(self, "native_settings_ready", False):
+            return False
+        try:
+            values = self.native_settings.read("theme")
+        except Exception:
+            return False
+        if not isinstance(values, dict):
+            return False
+        value = values.get("AppsUseLightTheme")
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value == 0
+        return False
+
+    def _studio_audio_backend(self):
+        backend = getattr(self, "_audio_backend", None)
+        if backend is None:
+            try:
+                from padserver.media import WindowsMediaBackend
+                backend = WindowsMediaBackend()
+            except Exception:
+                backend = None
+            self._audio_backend = backend
+        return backend
+
+    def _studio_audio_sample(self) -> tuple[int, bool] | None:
+        backend = self._studio_audio_backend()
+        if backend is None:
+            return None
+        try:
+            sample = backend.read_volume_sample()
+        except Exception:
+            return None
+        if (
+            not isinstance(sample, (tuple, list))
+            or len(sample) < 2
+            or isinstance(sample[0], bool)
+            or not isinstance(sample[0], int)
+        ):
+            return None
+        return max(0, min(100, sample[0])), bool(sample[1])
+
+    def _studio_volume_step(self, step: object) -> dict:
+        if (
+            isinstance(step, bool)
+            or not isinstance(step, int)
+            or step not in {-5, 5}
+        ):
+            return {
+                "ok": False,
+                "error": "Volume step must be -5 or 5.",
+                "msg": "Volume step must be -5 or 5.",
+            }
+        sample = self._studio_audio_sample()
+        if sample is None:
+            message = "PC volume isn't available."
+            return {"ok": False, "error": message, "msg": message}
+        backend = self._studio_audio_backend()
+        target = max(0, min(100, sample[0] + step))
+        try:
+            applied = bool(backend.set_volume(target))
+        except Exception:
+            applied = False
+        if not applied:
+            message = "PC volume could not be changed."
+            return {"ok": False, "error": message, "msg": message}
+        message = f"Volume set to {target}%."
+        return {"ok": True, "msg": message, "volume": target}
 
     def _show_studio(self) -> None:
         self._background_running = False

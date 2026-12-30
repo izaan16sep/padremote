@@ -242,6 +242,61 @@ def _render_placement_review(output: Path, scales: list[float]) -> dict:
     }
 
 
+class _ReviewStudioCommands:
+    """Deterministic K10 replies for the Scenes module review (M40)."""
+
+    def __init__(self) -> None:
+        self.toggles = {
+            "dark_mode": False,
+            "desktop_icons": True,
+            "taskbar_autohide": False,
+            "wallpaper_paused": False,
+            "mute": False,
+            "island_visible": True,
+        }
+        self.volume = 62
+        self.scenes = [
+            {"id": "work", "name": "Work", "icon": "clapperboard",
+             "summary": "Switch Windows to light mode."},
+            {"id": "night", "name": "Night", "icon": "clapperboard",
+             "summary": "Switch Windows to dark mode."},
+            {"id": "game", "name": "Game", "icon": "clapperboard",
+             "summary": "Pause the live wallpaper."},
+            {"id": "presentation", "name": "Presentation",
+             "icon": "clapperboard", "summary": "Hide desktop icons."},
+            {"id": "clean", "name": "Clean", "icon": "clapperboard",
+             "summary": "Show desktop icons."},
+        ]
+
+    def _state(self) -> dict:
+        state = {
+            "scenes": self.scenes,
+            "scene_ids": [scene["id"] for scene in self.scenes],
+            "toggles": dict(self.toggles),
+            "volume": self.volume,
+        }
+        return {"ok": True, "msg": "Ready.", "state": state, **state}
+
+    def request(self, command: dict, callback, **_kwargs) -> None:
+        kind = command.get("c") if isinstance(command, dict) else None
+        if kind == "state":
+            callback(self._state())
+        elif kind == "toggle":
+            item_id = command.get("id")
+            if item_id in self.toggles:
+                self.toggles[item_id] = bool(command.get("v"))
+            callback({"ok": True, "msg": "Done."})
+        elif kind == "volume":
+            step = command.get("step")
+            if isinstance(step, int) and not isinstance(step, bool):
+                self.volume = max(0, min(100, self.volume + step))
+            callback({"ok": True, "msg": "Done.", "volume": self.volume})
+        elif kind == "scene":
+            callback({"ok": True, "msg": "Applied."})
+        else:
+            callback({"ok": False, "msg": "Command is not available."})
+
+
 def render_review(
     output: Path, scales: list[float], only: str | None = None,
     widths: list[int] | None = None,
@@ -398,6 +453,7 @@ def render_review(
                         settings=island_settings,
                         style_applier=lambda _window: False,
                         apps_loader=lambda: {},
+                        studio_command_client=_ReviewStudioCommands(),
                     )
                     phase_seconds["window_construction"] += (
                         time.perf_counter() - started
@@ -801,7 +857,7 @@ def render_review(
                             island.controller.click()
                         for module in (
                             "home", "controls", "apps", "settings",
-                            "timers", "clipboard", "shelf",
+                            "timers", "clipboard", "shelf", "scenes",
                         ):
                             started = time.perf_counter()
                             if not island.controller.select_tab(module):
@@ -1129,7 +1185,7 @@ def _check_island_page_contract(page: QWidget | None) -> dict[str, bool]:
         and len(getattr(page, "style_tiles", {})) == 10
         and set(page.module_cards) == {
             "phone", "now", "system", "home", "controls", "apps",
-            "settings", "timers", "clipboard", "shelf",
+            "settings", "timers", "clipboard", "shelf", "scenes",
         }
     )
     return {

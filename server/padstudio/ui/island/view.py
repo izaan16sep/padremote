@@ -40,6 +40,7 @@ from .modules import (
     HomeModule,
     NowModule,
     PhoneModule,
+    ScenesModule,
     SettingsModule,
     ShelfModule,
     SystemModule,
@@ -311,6 +312,7 @@ class IslandView(QWidget):
         self._bar_muted = False
         self._style_id = "float"
         self._icons_enabled = True
+        self._priority_mode = "auto"
         self.spec = style_for("float")
         self._enabled_modules = ("phone", "now", "system")
         self._controller = None
@@ -406,6 +408,7 @@ class IslandView(QWidget):
             ("timers", "island_module_timers", "timer"),
             ("clipboard", "island_module_clipboard", "clipboard"),
             ("shelf", "island_module_shelf", "folder-down"),
+            ("scenes", "island_module_scenes", "clapperboard"),
         ):
             button = IconChip(
                 icon_name,
@@ -513,6 +516,13 @@ class IslandView(QWidget):
             button.set_icons_enabled(enabled)
         self._layout_tabs()
 
+    def set_priority_mode(self, mode: object) -> None:
+        selected = mode if mode in {"auto", "order"} else "auto"
+        if selected == self._priority_mode:
+            return
+        self._priority_mode = selected
+        self.refresh_glance()
+
     def _layout_tabs(self) -> None:
         if not hasattr(self, "tab_buttons"):
             return
@@ -575,6 +585,7 @@ class IslandView(QWidget):
         selected = winning_glance(
             self._enabled_modules,
             {module: value[1] for module, value in glance_data.items()},
+            self._priority_mode,
         )
         if selected is None or selected not in glance_data:
             selected = next(iter(glance_data))

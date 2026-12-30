@@ -22,6 +22,9 @@ class GuardedSettings:
         self.journal = journal
         self.handlers = handlers
 
+    def read(self, key: str) -> object:
+        return self._handler(key).read()
+
     def apply(self, key: str, value: object) -> bool:
         handler = self._handler(key)
         original = handler.read()

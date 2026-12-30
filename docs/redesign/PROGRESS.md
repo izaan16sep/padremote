@@ -4,7 +4,7 @@
 
 M27-M33 Part 1 are merged to main through PR #10 (merge commit `e3e4a84ee46de70f91bac9f70bb5e469d1526223`); M33 Part 2 is split into M33.1 through M33.6 under the owner-supplied updated Part 2 plan. PR #13 merged M33.2 into the M33.1 stack; M33.4-M33.6 were merged to main through PR #14 after PR #15 merged into `izaanyaqoob57-hub-redesign-m33-3`. The M34 branch was created from `r25786808-ctrl-redesign-m33-4` before that merge. Manual/device acceptance remains separate from merge status; only the owner may mark a milestone Accepted.
 
-**Next free change number: C-70.**
+**Next free change number: C-71.**
 
 ### R36 line-count plan
 
@@ -37,6 +37,7 @@ C8 was specified but was not previously implemented in the harness. `server/pads
 | M37 | Locally complete; CI and owner checks pending | Dynamic colour is implemented on a branch stacked on M36: pure dominant-colour extraction, album-art accent decoding on the hub worker into `Snapshot.media.accent`, 10 s wallpaper polling only while a look or override uses `wallpaper`, validated `ThemeManager.apply_dynamic_accent` with a 400 ms cross-fade (instant under reduced motion, deferred while pad-active, never writes settings or enters Undo), painted Island accent/glow, and Looks page Accent source plus Match my wallpaper. The full server suite passes (509 tests) on Python 3.13; the full UI review passes 1,163 checks (8,730 sub-checks, 0 failures), including the `dynamic` group and C18. Real-PC wallpaper and album-art checks remain unverified; M37 is not accepted. |
 | M38 | Accepted (owner decision, 28 Dec 2026) | Kit v2 (`StatusChip`, `ToolCard`, `ThumbGrid`, `SearchField`, `Collapsible`, extended `Banner`) and the redesigned Tools and Wallpapers pages are implemented on a branch stacked on M37. Tools groups catalogue cards by slot with one state-matched action, collapsed Available to install, visible-only 5 s refresh and a catalogue-only winget confirmation flow showing the exact command and verifying with `winget show` first; Wallpapers adds a cached ThumbGrid, monitor picker, fit mode, slideshow, Live wallpaper card and moved Windows appearance controls. The full server suite passes (544 tests) on Python 3.13; the full UI review passes 1,283 checks (10,122 sub-checks, 0 failures), including the `kit` and `tools` groups and C4–C8/C22, and CI is green (build, review-fonts, windows-server). The owner skipped the manual real-PC checklist on 28 Dec 2026; real-PC tool, winget, wallpaper and Windows setting checks remain unverified. |
 | M39 | Implementation in progress. The full three-scale UI review passes 1,283 check entries (10,122 sub-checks, 0 failures, 283 images; self-test passes). Three full server-suite runs each passed 563/564 tests and failed only the existing Island idle-CPU threshold (1.3%, 1.2%, 1.9% against <1%). The threshold test passed 5 of 7 isolated attempts and failed twice at 1.2%, confirming intermittent behavior; no threshold was changed. Scenes and Island profiles, Settings, per-user Studio commands and background mode are implemented on a branch stacked on M38. CI, real-PC checks and owner acceptance remain pending; M39 is not accepted. |
+| M40 | Implementation in progress. The Scenes Island module (off by default) adds scene chips and quick toggles through K10, 1 Hz visible-only `state` refresh, a Studio-not-running EmptyState with **Open Studio in the background**, and a per-control spinner with a 3 s plain-language error. `island_priority_mode` (`auto`/`order`) and the Island page **Compact pill shows** control are implemented on a branch stacked on M39. The full server suite passes (577 tests) on Python 3.13 and the full three-scale UI review passes 1,286 check entries (10,149 sub-checks, 0 failures, 283 images; self-test passes). CI, real-PC checks and owner acceptance remain pending; M40 is not accepted. |
 
 ### M34: Island placement and shape
 
@@ -133,6 +134,27 @@ Owner checklist (pending; reply `OK` or paste the error text for each):
 2. Close Studio and choose **Keep running**; confirm the tray can reopen Studio and the phone's Desktop tab still works.
 3. In Settings > Privacy, confirm each online feature is off by default and its data-use explanation is accurate; confirm clipboard history is opt-in and memory-only.
 4. Confirm the previous Settings controls still work: Island behavior, Smooth Guard, Island autostart, update check and diagnostics export.
+
+### M40: Island modules 2 (Scenes and priority mode)
+
+M40 builds step 4 of the M40 plan only (AM-15): Timers, Clipboard and Shelf were built in M33.6 and were inspected and integrated unchanged.
+
+The Scenes module (`server/padstudio/ui/island/modules/scenes.py`, opt-in and off by default) shows a horizontal strip of scene-store chips and quick controls for dark mode, desktop icons, taskbar auto-hide, wallpaper pause/play, mute and volume −5/+5. Actions go through the K10 Studio command channel (`core/studio_commands.py` and `ui/services/studio_command_client.py` over the per-user `QLocalServer`): `scene` with a scene ID, `toggle` with the K10 IDs `dark_mode`, `desktop_icons`, `taskbar_autohide`, `wallpaper_paused`, `mute` and `island_visible`, and `volume` with `step` −5 or 5. The dispatcher accepts both the K10 short-field form (`c`, `id`, `v`, `step`, `page`) and the existing long-field form, refuses unknown commands, IDs and steps, and replies `{ok, msg, state}`. Studio maps `volume` to the PC audio backend (reading the current level, clamping to 0–100) and extends `state` with the scene list, the six toggle states and the volume; `raise` accepts an optional page ID. States come from `state` at 1 Hz only while the Scenes page is visible. When Studio is not running the module shows an EmptyState "Studio isn't running" with an **Open Studio in the background** button that launches `--studio --background`. Every action shows a spinner on its control until the reply; after 3 s without a reply, or on a refusal, the control reverts and a plain-language error is shown.
+
+`island_priority_mode` (`auto` default, `order`) selects the compact pill glance: `auto` keeps the existing module-priority rule, and `order` picks the first enabled module in `island_modules` that has a glance (`winning_glance` in `ui/island/state.py`, applied by `IslandView.set_priority_mode`). The Island page Behaviour section exposes it as the **Compact pill shows** segmented control (Auto / Order). Island profiles include the key; older profile files without it load as `auto`.
+
+Automated evidence: `server/tests/test_m40_island_modules.py` adds 13 tests covering Scenes-to-K10 mappings with a fake server, the K10 dispatcher validation and real `QLocalServer` round trip, the async client timeout, Studio's toggle/volume/state mapping, the 1 Hz visible-only state refresh, Studio-not-running EmptyState and background launch, the spinner timeout and plain-language errors, both priority modes with all modules enabled, the Island page **Compact pill shows** control, all-modules coexistence (including C23: no timer under 1 s while the Scenes page is idle) and legacy profile compatibility. Stale 10-module expectations in `test_island_productivity.py`, `test_island_window.py`, `test_m33_3_styles.py` and `test_m33_icon_tabs.py` were updated to the 11-module set, and the review harness C33 contract now expects the 11 module cards; existing timer/Pomodoro, clipboard, shelf and Part 1 characterization tests were kept. The full server suite passes (577 tests) on Python 3.13, including the Island idle-CPU test. The full three-scale UI review passes 1,286 check entries (10,149 sub-checks, 0 failures, 283 images; self-test passes), adding the `island-module-*-scenes-midnight-expanded` checks at 1.0x, 1.25x and 1.5x; evidence is saved in `docs/redesign/review/M40/`.
+
+Not verified on a real PC: clicking scene chips and quick toggles against a real running Studio and observing the actual Windows dark mode, desktop icons, taskbar auto-hide, live-wallpaper pause/play, mute and volume changes; opening Studio in the background from the Island EmptyState and confirming it stays in the tray; the real 3 s timeout against a hung Studio; and the owner's all-modules idle-CPU check. The full server suite and offscreen harness use fake servers and fixture adapters and do not establish these Windows behaviors. CI and owner acceptance are pending; M40 is not accepted.
+
+Owner checklist (pending; reply `OK` or paste the error text for each):
+
+1. Turn each module on in the Island page and use it.
+2. A timer finishing shows a Peek.
+3. Clipboard history is off until you turn it on; Clear all empties it.
+4. Drop a file on the Island and drag it out again.
+5. Scene chips and toggles work, and say clearly when the Studio isn't running.
+6. Idle CPU with all modules on stays under 0.5%.
 
 ### M33.4: Island page and preview
 
