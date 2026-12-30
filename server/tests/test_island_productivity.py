@@ -204,7 +204,7 @@ class ProductivityTests(unittest.TestCase):
             MODULES,
             (
                 "phone", "now", "system", "home", "controls", "apps",
-                "settings", "timers", "clipboard", "shelf",
+                "settings", "timers", "clipboard", "shelf", "scenes",
             ),
         )
 

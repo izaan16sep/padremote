@@ -237,6 +237,7 @@ class IslandWindowTests(unittest.TestCase):
             {
                 "phone", "now", "system", "home", "controls",
                 "apps", "settings", "timers", "clipboard", "shelf",
+                "scenes",
             },
         )
         window.close()

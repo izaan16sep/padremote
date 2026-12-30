@@ -25,7 +25,7 @@ PROFILE_KEYS = (
     "island_visibility", "island_autohide_s", "island_hide_apps",
     "island_hide_fullscreen", "island_open_on", "island_close_delay_ms",
     "island_idle_style", "island_hover_delay_ms", "island_modules",
-    "island_style", "island_tab_icons", "island_blur",
+    "island_priority_mode", "island_style", "island_tab_icons", "island_blur",
     "island_smart_glass", "island_privacy_dots",
     "island_bar_volume", "island_bar_brightness",
 )
@@ -190,9 +190,17 @@ def _validate_profile(value: object) -> dict:
         raise ValueError("Profile id must be a lowercase identifier.")
     if not isinstance(name, str) or not name.strip() or len(name) > 80:
         raise ValueError("Profile name must contain 1 to 80 characters.")
-    if not isinstance(settings, dict) or set(settings) != set(PROFILE_KEYS):
+    legacy_keys = set(PROFILE_KEYS) - {"island_priority_mode"}
+    if (
+        not isinstance(settings, dict)
+        or (
+            set(settings) != set(PROFILE_KEYS)
+            and set(settings) != legacy_keys
+        )
+    ):
         raise ValueError("Profile settings do not match the supported Island settings.")
     checked = dict(settings)
+    checked.setdefault("island_priority_mode", "auto")
     bool_keys = {
         "island_enabled", "island_locked", "island_hide_fullscreen",
         "island_smart_glass", "island_privacy_dots", "island_bar_volume",
@@ -210,6 +218,7 @@ def _validate_profile(value: object) -> dict:
         "island_idle_style": {"compact", "minimal"},
         "island_style": set(STYLE_IDS),
         "island_tab_icons": {"icons", "labels"},
+        "island_priority_mode": {"auto", "order"},
         "island_blur": {"off", "auto"},
     }
     for key, allowed in enums.items():

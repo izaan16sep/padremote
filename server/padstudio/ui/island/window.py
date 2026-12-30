@@ -88,6 +88,7 @@ from .modules import (
     HomeModule,
     NowModule,
     PhoneModule,
+    ScenesModule,
     SettingsModule,
     ShelfModule,
     SystemModule,
@@ -158,6 +159,7 @@ class IslandWindow(QWidget):
         wallpaper_reader: Callable[[], str] | None = None,
         backdrop_provider=None,
         transparency_reader=None,
+        studio_command_client=None,
     ) -> None:
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -302,6 +304,7 @@ class IslandWindow(QWidget):
             enabled=self.settings.get("island_clipboard_enabled") is True,
         )
         self.shelf_module = ShelfModule(theme_manager=self.theme_manager)
+        self.scenes_module = ScenesModule(client=studio_command_client)
         self.view = IslandView(
             self.theme_manager,
             self.phone_module,
@@ -316,6 +319,7 @@ class IslandWindow(QWidget):
                 "timers": self.timers_module,
                 "clipboard": self.clipboard_module,
                 "shelf": self.shelf_module,
+                "scenes": self.scenes_module,
             },
         )
         self.view.installEventFilter(self)
@@ -364,6 +368,9 @@ class IslandWindow(QWidget):
         self.settings_module.hide_requested.connect(self._hide_for_hour)
         self.settings_module.open_studio_requested.connect(
             self._open_studio_page
+        )
+        self.scenes_module.open_studio_requested.connect(
+            self._open_studio_background
         )
         self.timers_module.timer_finished.connect(self._timer_finished)
         self.phone_module.open_phone_page.connect(self._open_phone_page)
@@ -436,6 +443,9 @@ class IslandWindow(QWidget):
         )
         self.view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
+        )
+        self.view.set_priority_mode(
+            self.settings.get("island_priority_mode"),
         )
         self.view.update_snapshot(self.hub.snapshot)
         self.controls_module.set_volume(
@@ -1491,6 +1501,9 @@ class IslandWindow(QWidget):
         self.view.set_tab_icons(
             self.settings.get("island_tab_icons") == "icons",
         )
+        self.view.set_priority_mode(
+            self.settings.get("island_priority_mode"),
+        )
         self.view.set_privacy_dots_enabled(
             self.settings.get("island_privacy_dots") is True,
         )
@@ -1759,6 +1772,20 @@ class IslandWindow(QWidget):
                 "--studio",
                 "--page",
                 page,
+            ]
+        )
+        self.launch_worker.start(argv)
+
+    def _open_studio_background(self) -> None:
+        argv = (
+            [sys.executable, "--studio", "--background"]
+            if getattr(sys, "frozen", False)
+            else [
+                sys.executable,
+                "-m",
+                "padstudio",
+                "--studio",
+                "--background",
             ]
         )
         self.launch_worker.start(argv)

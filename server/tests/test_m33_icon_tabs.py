@@ -235,6 +235,7 @@ class IconTabsTests(unittest.TestCase):
                 "timers": "Timers",
                 "clipboard": "Clipboard",
                 "shelf": "Shelf",
+                "scenes": "Scenes",
             },
         )
 

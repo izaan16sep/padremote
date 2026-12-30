@@ -26,6 +26,7 @@ This records the pre-redesign features that later milestones must preserve. A te
 | `island_position` | `top_center` | Island placement |
 | `island_offset_dp` | `8` | Placement offset |
 | `island_tab_icons` | `"icons"` | Island tab display: `"icons"` or `"labels"` |
+| `island_priority_mode` | `"auto"` | Compact glance selection: `"auto"` by module priority or `"order"` by `island_modules` |
 | `island_open_on` | `click` | Click or hover open mode |
 | `island_close_delay_ms` | `600` | Close delay |
 | `island_peek_s` | `3` | Track-change peek duration |
@@ -103,7 +104,9 @@ The Studio Placement card uses `ScreenMap`, distance/shift sliders, lock, shape 
 
 ## M33.5/M33.6 Island modules
 
-Home, Controls, Apps and Settings are M33.5 modules. Timers, Clipboard and Shelf are M33.6 modules. The three original modules remain first; new module IDs are appended but the persisted module default remains `["phone", "now", "system"]`. Controls reuse the existing native audio/media actions and do not write brightness. Apps reuse `core/launcher.py` and `winapi/launcher.py`. Clipboard reuse `core/clipboard.py` and `winapi/clipboard.py`. Shelf reuse `core/shelf.py` and the existing launcher worker. Scenes and `island_priority_mode` are not implemented.
+Home, Controls, Apps and Settings are M33.5 modules. Timers, Clipboard and Shelf are M33.6 modules. The three original modules remain first; new module IDs are appended but the persisted module default remains `["phone", "now", "system"]`. Controls reuse the existing native audio/media actions and do not write brightness. Apps reuse `core/launcher.py` and `winapi/launcher.py`. Clipboard reuse `core/clipboard.py` and `winapi/clipboard.py`. Shelf reuse `core/shelf.py` and the existing launcher worker.
+
+M40 adds the `scenes` module off by default, using the K10 `scene`, `toggle`, `volume`, `state` and `raise` commands over the Studio local server. Its Expanded page shows scene-store chips and quick controls for dark mode, desktop icons, taskbar auto-hide, wallpaper pause/play, mute and volume −5/+5, with 1 Hz `state` refresh only while visible, per-control busy spinners, a 3 s plain-language timeout error, and an EmptyState with an **Open Studio in the background** action when Studio is unavailable. `island_priority_mode` defaults to `"auto"` and supports `"order"`; the Island page exposes it as **Compact pill shows**. Existing M39 profile files without the new key load with `"auto"`.
 
 ## Loopback IPC
 

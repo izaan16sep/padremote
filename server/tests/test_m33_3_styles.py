@@ -332,17 +332,18 @@ class M333GeometryContractTests(unittest.TestCase):
             [
                 "phone", "now", "system", "home", "controls",
                 "apps", "settings", "timers", "clipboard", "shelf",
+                "scenes",
             ],
         )
         window = self._window()
         window.machine.open()
         window.controller.refresh()
-        self.assertEqual(len(window.view.tab_buttons), 10)
+        self.assertEqual(len(window.view.tab_buttons), 11)
         self.assertEqual(
             sum(not button.isHidden() for button in window.view.tab_buttons.values()),
-            10,
+            11,
         )
-        self.assertEqual(window.geometry().height(), 256)
+        self.assertEqual(window.geometry().height(), 304)
         self.settings.set("island_tab_icons", "labels")
         window.controller.refresh()
         self.assertEqual(window.geometry().height(), 352)
