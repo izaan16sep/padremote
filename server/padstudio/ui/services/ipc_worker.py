@@ -88,5 +88,7 @@ class IpcWorker(QObject):
                     message, timeout=UI_IPC_TIMEOUT_S
                 )
             except (OSError, ValueError, TimeoutError):
-                response = {"ok": False, "error": "IPC unavailable"}
+                response = {
+                    "ok": False, "t": kind, "error": "IPC unavailable",
+                }
             self.result.emit(response)

@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from ...ui.metrics import (
+    BUTTON_HEIGHT,
+    ISLAND_BORDER_WIDTH,
     ISLAND_HIT,
     ISLAND_ICON_CHIP_PADDING,
     ISLAND_ICON_CHIP_FOCUS_BORDER,
     NAV_ITEM_HEIGHT,
     PILL_DOT_SIZE,
     PILL_HEIGHT,
+    TAB_GAP,
+    TAB_PADDING_X,
+    TAB_PADDING_Y,
 )
 
 
@@ -23,6 +28,25 @@ def build_qss(theme, scale: float = 1.0) -> str:
         "}",
         "QMainWindow, QWidget[role=\"background\"] {",
         f'  background: {colors["background"]};',
+        "}",
+        "QTabWidget::pane {",
+        f'  background: {colors["background"]};',
+        f'  border: {ISLAND_BORDER_WIDTH}px solid {colors["line"]};',
+        f'  border-radius: {small}px;',
+        "}",
+        "QTabBar::tab {",
+        f'  background: {colors["surface"]};',
+        f'  color: {colors["text"]};',
+        f'  border: {ISLAND_BORDER_WIDTH}px solid {colors["line"]};',
+        f'  border-radius: {small}px;',
+        f'  min-height: {round(BUTTON_HEIGHT * scale)}px;',
+        f'  margin-right: {round(TAB_GAP * scale)}px;',
+        f'  padding: {round(TAB_PADDING_Y * scale)}px '
+        f'{round(TAB_PADDING_X * scale)}px;',
+        "}",
+        "QTabBar::tab:selected, QTabBar::tab:hover {",
+        f'  background: {colors["raised"]};',
+        f'  border-color: {colors["accent"]};',
         "}",
         "QWidget[role=\"sidebar\"] {",
         f'  background: {colors["sidebar"]};',

@@ -82,20 +82,16 @@ class LauncherDispatchTests(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertEqual(parse_args(["--page", page]).page, page)
 
-    def test_duplicate_studio_requests_raise_the_existing_window(self):
-        class ExistingInstance:
-            def __init__(self, path):
-                self.path = path
-
-            def acquire(self):
-                return False
-
+    def test_studio_delegates_single_instance_handling_to_local_server(self):
         with (
-            patch("padstudio.core.single_instance.SingleInstance", ExistingInstance),
-            patch("padstudio.winapi.windowstyle.raise_existing_studio") as raise_window,
+            patch("padstudio.core.single_instance.SingleInstance") as file_lock,
+            patch("padstudio.ui.app.run", return_value=0) as run,
         ):
             self.assertEqual(studio_main(["--studio"]), 0)
-        raise_window.assert_called_once_with()
+        run.assert_called_once_with(
+            island=False, page=None, safe=False, background=False,
+        )
+        file_lock.assert_not_called()
 
 
 if __name__ == "__main__":
